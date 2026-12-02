@@ -1,0 +1,1555 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Cockpit · Stefan Hütt</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#14181d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cockpit">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+  :root {
+    --bg: #14181d; --bg-2: #1a1f26; --card: #1f252d; --card-2: #252c35;
+    --line: rgba(255,255,255,0.08); --line-2: rgba(255,255,255,0.14);
+    --text: #eef1f4; --muted: #9aa6b0; --dim: #6c7882;
+    --orange: #FF9E1B; --orange-2: #FFB859; --orange-soft: rgba(255,158,27,0.14);
+    --slate: #768692; --slate-2: #a3b0ba;
+    --green: #5fc39a; --red: #ef6b6b; --blue: #7aa7d6;
+    --radius: 14px;
+    --serif: 'Newsreader', Georgia, serif;
+    --sans: 'Inter', system-ui, 'Segoe UI', sans-serif;
+    --mono: 'IBM Plex Mono', ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--sans); background: var(--bg); color: var(--text); display: flex; height: 100vh; height: 100dvh; overflow: hidden; font-size: 14px; -webkit-font-smoothing: antialiased; }
+
+  /* Sidebar */
+  #sidebar { width: 236px; min-width: 236px; background: var(--bg-2); border-right: 1px solid var(--line); display: flex; flex-direction: column; }
+  #brand { padding: 26px 22px 22px; display: flex; gap: 12px; align-items: center; border-bottom: 1px solid var(--line); }
+  #brand .t1 { font-family: var(--serif); font-size: 19px; line-height: 1.1; }
+  #brand .t1 i { color: var(--orange); }
+  #brand .t2 { font-family: var(--mono); font-size: 10px; letter-spacing: .12em; color: var(--dim); text-transform: uppercase; margin-top: 4px; }
+  nav { flex: 1; padding: 14px 12px; display: flex; flex-direction: column; gap: 2px; }
+  nav button { display: flex; align-items: center; gap: 12px; width: 100%; background: none; border: none; color: var(--muted); cursor: pointer; padding: 10px 12px; font: 500 13.5px var(--sans); text-align: left; border-radius: 9px; transition: all .15s; }
+  nav button svg { width: 18px; height: 18px; flex-shrink: 0; }
+  nav button:hover { background: rgba(255,255,255,0.04); color: var(--text); }
+  nav button.active { background: var(--orange-soft); color: var(--orange-2); }
+  #sync-info { padding: 14px 22px; border-top: 1px solid var(--line); font: 10.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--dim); display: flex; align-items: center; gap: 8px; }
+  #sync-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+
+  /* Main */
+  #main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  #topbar { padding: 22px 34px 6px; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+  .eyebrow { font: 500 10.5px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+  .eyebrow::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--orange); }
+  #page-title { font-family: var(--serif); font-weight: 400; font-size: 30px; margin-top: 6px; letter-spacing: -.01em; }
+  #page-title i { color: var(--orange); }
+  #page-title b { font-weight: 600; }
+  #content { flex: 1; overflow-y: auto; padding: 20px 34px 40px; }
+
+  /* Generic */
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 22px; margin-bottom: 16px; position: relative; }
+  .card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 10px; }
+  .card-head h3 { font-family: var(--serif); font-weight: 400; font-size: 19px; }
+  .card-head h3 i { color: var(--orange); }
+  .num { font: 500 11px var(--mono); color: var(--dim); letter-spacing: .08em; }
+  .btn { padding: 9px 16px; border-radius: 9px; border: 1px solid transparent; cursor: pointer; font: 600 13px var(--sans); display: inline-flex; align-items: center; gap: 6px; transition: all .15s; }
+  .btn-primary { background: var(--orange); color: #1b1305; } .btn-primary:hover { background: var(--orange-2); }
+  .btn-ghost { background: transparent; color: var(--muted); border-color: var(--line-2); } .btn-ghost:hover { color: var(--text); border-color: var(--slate); }
+  .btn-icon { padding: 6px 8px; background: transparent; border: 1px solid var(--line); color: var(--muted); border-radius: 8px; cursor: pointer; display: inline-flex; }
+  .btn-icon:hover { color: var(--text); border-color: var(--line-2); }
+  .btn-icon.danger:hover { color: var(--red); border-color: rgba(239,107,107,.4); }
+  .btn-icon svg { width: 15px; height: 15px; }
+  .actions { display: flex; gap: 6px; }
+  .badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 20px; font: 500 10.5px var(--mono); letter-spacing: .06em; text-transform: uppercase; border: 1px solid; white-space: nowrap; }
+  .b-gray { color: var(--slate-2); border-color: rgba(163,176,186,.3); }
+  .b-blue { color: var(--blue); border-color: rgba(122,167,214,.35); }
+  .b-green { color: var(--green); border-color: rgba(95,195,154,.35); }
+  .b-red { color: var(--red); border-color: rgba(239,107,107,.35); }
+  .b-orange { color: var(--orange); border-color: rgba(255,158,27,.4); }
+  .bar { height: 5px; background: rgba(255,255,255,0.07); border-radius: 3px; overflow: hidden; }
+  .bar > div { height: 100%; border-radius: 3px; background: var(--orange); }
+  .empty { text-align: center; padding: 40px 20px; color: var(--dim); }
+  .muted { color: var(--muted); } .dim { color: var(--dim); }
+  .search { max-width: 320px; margin-bottom: 14px; }
+
+  /* Forms */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .fg { display: flex; flex-direction: column; gap: 6px; } .fg.full { grid-column: 1 / -1; }
+  label { font: 500 10.5px var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .1em; }
+  input, select, textarea { padding: 10px 12px; border: 1px solid var(--line-2); border-radius: 9px; font: 14px var(--sans); color: var(--text); background: var(--bg-2); outline: none; width: 100%; transition: border-color .15s; color-scheme: dark; }
+  input:focus, select:focus, textarea:focus { border-color: var(--orange); }
+  textarea { resize: vertical; min-height: 84px; }
+  input[type=range] { padding: 0; accent-color: var(--orange); border: none; background: none; }
+  .form-actions { grid-column: 1 / -1; display: flex; gap: 8px; justify-content: flex-end; margin-top: 6px; }
+  .modal-overlay { position: fixed; inset: 0; background: rgba(5,8,12,.65); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 16px; }
+  .modal { background: var(--card); border: 1px solid var(--line-2); border-radius: 16px; padding: 28px; width: 580px; max-width: 100%; max-height: 90vh; overflow-y: auto; }
+  .modal h3 { font-family: var(--serif); font-weight: 400; font-size: 24px; margin: 6px 0 22px; }
+
+  /* Dashboard */
+  .hero { display: grid; grid-template-columns: 1fr auto; gap: 28px; align-items: center; padding: 28px 30px; overflow: hidden; }
+  .hero h1 { font-family: var(--serif); font-weight: 400; font-size: 34px; line-height: 1.12; letter-spacing: -.01em; margin: 10px 0 10px; max-width: 720px; }
+  .hero h1 i { color: var(--orange); } .hero h1 b { font-weight: 600; }
+  .hero p { color: var(--muted); max-width: 640px; line-height: 1.55; }
+  .hero .meta { display: flex; gap: 22px; margin-top: 18px; flex-wrap: wrap; }
+  .hero .meta div { font: 11px var(--mono); letter-spacing: .06em; color: var(--dim); text-transform: uppercase; }
+  .hero .meta strong { display: block; font: 500 13.5px var(--sans); color: var(--text); text-transform: none; letter-spacing: 0; margin-top: 3px; }
+  .rings { position: absolute; right: -120px; top: -120px; width: 420px; height: 420px; pointer-events: none; opacity: .5; }
+  .ring-wrap { position: relative; width: 170px; height: 170px; z-index: 1; }
+  .ring-wrap .lbl { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .ring-wrap .pct { font-family: var(--serif); font-size: 42px; line-height: 1; }
+  .ring-wrap .sub { font: 10px var(--mono); letter-spacing: .12em; color: var(--muted); text-transform: uppercase; margin-top: 6px; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 16px; }
+  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; }
+  .kpi .v { font-family: var(--serif); font-size: 34px; line-height: 1; margin: 12px 0 6px; }
+  .kpi .v small { font-size: 18px; color: var(--dim); }
+  .kpi .s { font-size: 12.5px; color: var(--muted); }
+  .streams { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 16px; }
+  .stream { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; }
+  .stream .top { display: flex; justify-content: space-between; align-items: center; }
+  .stream .ico { width: 36px; height: 36px; border-radius: 10px; background: var(--orange-soft); color: var(--orange); display: flex; align-items: center; justify-content: center; }
+  .stream .ico svg { width: 19px; height: 19px; }
+  .stream h4 { font-family: var(--serif); font-weight: 400; font-size: 18px; }
+  .stream .desc { font-size: 12.5px; color: var(--muted); line-height: 1.45; flex: 1; }
+  .stream .row { display: flex; justify-content: space-between; font: 11px var(--mono); color: var(--dim); letter-spacing: .04em; }
+  .stream .row b { color: var(--text); font-weight: 500; }
+  .dots { display: flex; gap: 4px; flex-wrap: wrap; }
+  .dots span { width: 10px; height: 10px; border-radius: 3px; background: rgba(255,255,255,0.08); }
+  .dots span.on { background: var(--orange); } .dots span.mid { background: rgba(255,158,27,.4); }
+  .grid-2 { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; }
+  .phases { position: relative; padding: 8px 0 4px; }
+  .phase-track { position: relative; height: 54px; margin: 18px 0 8px; }
+  .phase-axis { position: absolute; left: 0; right: 0; top: 26px; height: 2px; background: var(--line-2); }
+  .phase-seg { position: absolute; top: 20px; height: 14px; border-radius: 7px; }
+  .phase-today { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--orange); }
+  .phase-today::after { content: 'Heute'; position: absolute; top: -16px; left: -16px; font: 10px var(--mono); color: var(--orange); letter-spacing: .08em; text-transform: uppercase; }
+  .phase-years { display: flex; justify-content: space-between; font: 10.5px var(--mono); color: var(--dim); }
+  .phase-list { margin-top: 14px; display: flex; flex-direction: column; }
+  .phase-item { display: grid; grid-template-columns: 34px 1fr auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+  .phase-item .n { font: 500 11px var(--mono); color: var(--dim); }
+  .phase-item .tt { font-weight: 500; font-size: 13.5px; }
+  .phase-item .dd { font: 11px var(--mono); color: var(--dim); margin-top: 2px; }
+  .phase-item.done .tt { color: var(--muted); }
+  .appt { display: flex; gap: 14px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
+  .appt:first-child { border-top: none; }
+  .appt .date { width: 52px; text-align: center; border: 1px solid var(--line-2); border-radius: 10px; padding: 6px 0; flex-shrink: 0; }
+  .appt .date .d { font-family: var(--serif); font-size: 22px; line-height: 1; }
+  .appt .date .m { font: 10px var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+  .appt .tt { font-weight: 500; }
+  .appt .ss { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .pubs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .pub { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; background: var(--bg-2); }
+  .pub .k { font: 500 10.5px var(--mono); color: var(--orange); letter-spacing: .1em; text-transform: uppercase; }
+  .pub .tt { font-family: var(--serif); font-size: 16px; margin: 6px 0 10px; line-height: 1.25; min-height: 40px; }
+  .pub .dd { font: 11px var(--mono); color: var(--dim); margin-top: 8px; }
+
+  /* Milestones */
+  .ms { display: grid; grid-template-columns: 54px 1fr auto; gap: 16px; align-items: start; }
+  .ms .code { font-family: var(--serif); font-size: 26px; color: var(--orange); line-height: 1; padding-top: 2px; }
+  .ms .tt { font-family: var(--serif); font-size: 19px; }
+  .ms .ds { color: var(--muted); font-size: 13px; margin-top: 4px; line-height: 1.5; }
+  .ms .mm { display: flex; gap: 16px; flex-wrap: wrap; margin: 10px 0; font: 11px var(--mono); color: var(--dim); letter-spacing: .04em; }
+  .group-title { margin: 24px 0 12px; }
+
+  /* Tables */
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; padding: 10px 12px; font: 500 10.5px var(--mono); text-transform: uppercase; letter-spacing: .1em; color: var(--dim); border-bottom: 1px solid var(--line-2); }
+  td { padding: 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: rgba(255,255,255,0.02); }
+  .avatar { width: 32px; height: 32px; border-radius: 50%; border: 1px solid rgba(255,158,27,.45); color: var(--orange); display: flex; align-items: center; justify-content: center; font: 500 12px var(--mono); flex-shrink: 0; }
+  .table-wrap { overflow-x: auto; }
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; align-items: center; }
+  .chip { padding: 6px 12px; border-radius: 20px; border: 1px solid var(--line-2); background: none; color: var(--muted); font: 500 12px var(--sans); cursor: pointer; }
+  .chip.on { background: var(--orange-soft); border-color: rgba(255,158,27,.45); color: var(--orange-2); }
+
+  /* Gantt */
+  .gantt-wrap { overflow-x: auto; }
+  .gantt-months { position: relative; height: 28px; margin-left: 240px; border-bottom: 1px solid var(--line-2); }
+  .gantt-month { position: absolute; top: 0; bottom: 6px; font: 10.5px var(--mono); color: var(--dim); padding-left: 6px; border-left: 1px solid var(--line); display: flex; align-items: flex-end; text-transform: uppercase; letter-spacing: .04em; }
+  .gantt-row { display: flex; align-items: center; height: 46px; border-bottom: 1px solid var(--line); }
+  .gantt-row:last-child { border-bottom: none; }
+  .gantt-label { width: 240px; flex-shrink: 0; padding-right: 14px; font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gantt-label span { font: 500 11px var(--mono); color: var(--orange); margin-right: 8px; }
+  .gantt-track { position: relative; height: 24px; }
+  .gantt-bar { position: absolute; top: 1px; height: 22px; border-radius: 6px; overflow: hidden; }
+  .gantt-today { position: absolute; top: -12px; bottom: -12px; width: 2px; background: var(--orange); z-index: 1; }
+  .legend { display: flex; gap: 18px; margin-bottom: 14px; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+  .legend span { display: inline-flex; align-items: center; gap: 7px; }
+  .legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+  .loading { display: flex; align-items: center; justify-content: center; height: 220px; color: var(--muted); gap: 12px; }
+  .spinner { width: 20px; height: 20px; border: 2px solid var(--line-2); border-top-color: var(--orange); border-radius: 50%; animation: spin .7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  #logout { margin-left: auto; background: none; border: 1px solid var(--line-2); color: var(--muted); font: 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; padding: 4px 8px; border-radius: 6px; cursor: pointer; }
+  #logout:hover { color: var(--text); border-color: var(--slate); }
+  #login { position: fixed; inset: 0; z-index: 200; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 20px; overflow: hidden; }
+  #login .box { position: relative; z-index: 1; width: 400px; max-width: 100%; background: var(--card); border: 1px solid var(--line-2); border-radius: 18px; padding: 34px 32px; }
+  #login h1 { font-family: var(--serif); font-weight: 400; font-size: 32px; margin: 10px 0 6px; }
+  #login h1 i { color: var(--orange); }
+  #login p { color: var(--muted); font-size: 13.5px; line-height: 1.5; margin-bottom: 22px; }
+  #login .err { color: var(--red); font-size: 13px; min-height: 18px; margin-top: 12px; }
+  .mobile-logout { display: none; }
+  @media (max-width: 1200px) { .streams, .kpis { grid-template-columns: repeat(2, 1fr); } .grid-2 { grid-template-columns: 1fr; } }
+  @media (max-width: 760px) {
+    body { flex-direction: column-reverse; }
+    #sidebar { width: 100%; min-width: 0; flex-direction: row; border-right: none; border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+    #brand, #sync-info { display: none; }
+    .mobile-logout { display: inline-flex; }
+    nav { flex-direction: row; justify-content: flex-start; padding: 6px; overflow-x: auto; gap: 2px; }
+    nav button { width: auto; min-width: 64px; flex-shrink: 0; }
+    .grid-2 { grid-template-columns: 1fr !important; }
+    nav button { flex-direction: column; gap: 4px; font-size: 10.5px; padding: 8px 4px; align-items: center; }
+    #topbar { padding: calc(14px + env(safe-area-inset-top)) 18px 4px; }
+    #page-title { font-size: 26px; }
+    #content { padding: 14px 16px 24px; }
+    .hero { grid-template-columns: 1fr; padding: 22px; } .hero h1 { font-size: 26px; }
+    .ring-wrap { margin: 0 auto; }
+    .streams, .kpis, .pubs { grid-template-columns: 1fr; }
+    .kpis { grid-template-columns: 1fr 1fr; }
+    .form-grid { grid-template-columns: 1fr; }
+    .ms { grid-template-columns: 40px 1fr; } .ms .actions { grid-column: 2; }
+    .gantt-label { width: 150px; } .gantt-months { margin-left: 150px; }
+  }
+
+  /* ---------- Cockpit ---------- */
+  nav .ngroup { font: 500 9.5px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--dim); padding: 16px 12px 6px; }
+  nav .ngroup:first-child { padding-top: 4px; }
+  .click { cursor: pointer; }
+  .kpi.click:hover, .appt.click:hover { border-color: var(--line-2); }
+  .appt.click:hover .tt { color: var(--orange-2); }
+  .kpi.alert .v { color: var(--red); }
+  .kpi.on { outline: 1.5px solid var(--orange); }
+  .warnline { display: inline-block; font-size: 12px; color: var(--red); background: rgba(239,107,107,.1); border-radius: 6px; padding: 2px 8px; }
+  .due { font: 11px var(--mono); color: var(--muted); white-space: nowrap; }
+  .due.late { color: var(--red); font-weight: 500; } .due.soon { color: var(--orange); font-weight: 500; }
+  .frow { display: flex; gap: 14px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); cursor: pointer; }
+  .frow:first-of-type { border-top: none; }
+  .card-head + .frow { border-top: none; }
+  .frow:hover .tt { color: var(--orange-2); }
+  .frow .fmain { flex: 1; min-width: 0; }
+  .frow .tt { font-weight: 500; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .frow .ss { font-size: 12.5px; color: var(--muted); margin-top: 3px; }
+  .frow .ss b { color: var(--text); font-weight: 500; }
+  .frow .fside { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; font-size: 12px; flex-shrink: 0; }
+  .quick { display: flex; gap: 8px; flex-wrap: wrap; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px; margin-bottom: 16px; }
+  .quick input { flex: 3 1 240px; border: none; background: transparent; }
+  .quick input.qb { flex: 1 1 140px; border-left: 1px solid var(--line); border-radius: 0; }
+  .seg { display: inline-flex; border: 1px solid var(--line-2); border-radius: 20px; overflow: hidden; }
+  .seg button { background: none; border: none; color: var(--muted); padding: 6px 13px; font: 500 12px var(--sans); cursor: pointer; }
+  .seg button.on { background: var(--orange-soft); color: var(--orange-2); }
+  .filters .seg { margin-left: auto; }
+  .gtabs { display: none; gap: 6px; margin-bottom: 12px; overflow-x: auto; }
+  .gboard { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; align-items: start; }
+  .gcol { background: var(--bg-2); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; min-height: 220px; transition: box-shadow .15s; }
+  .gcol.over { box-shadow: inset 0 0 0 2px var(--orange); }
+  .gcol h3 { display: flex; align-items: center; gap: 8px; font: 600 13px var(--sans); margin: 2px 4px 12px; }
+  .gcol h3::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+  .gcol h3 span { flex: 1; } .gcol h3 i { font: 500 11px var(--mono); font-style: normal; color: var(--dim); }
+  .glist { display: grid; gap: 10px; }
+  .gcard { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 13px; cursor: pointer; }
+  .gcard:hover { border-color: var(--slate); } .gcard.dragging { opacity: .4; }
+  .gmeta { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 6px; }
+  .gtag { font: 500 10.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--slate-2); }
+  .gcard h4 { font-family: var(--serif); font-weight: 400; font-size: 17px; line-height: 1.25; margin-bottom: 6px; }
+  .gcard .na { font-size: 13px; } .gcard .na small { display: block; font: 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--dim); margin-bottom: 1px; }
+  .gcard .warnline { margin-top: 8px; }
+  .gfoot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; }
+  .gprog { display: inline-flex; align-items: center; gap: 6px; font: 11px var(--mono); color: var(--dim); }
+  .gstep { display: flex; gap: 8px; align-items: center; margin-bottom: 4px; }
+  .gstep input[type=checkbox] { width: 18px; height: 18px; flex: none; accent-color: var(--orange); }
+  .gstep input[type=text] { flex: 1; }
+  .gstep.done input[type=text] { text-decoration: line-through; color: var(--dim); }
+  .chkl { display: flex; align-items: center; gap: 8px; min-height: 42px; font: 14px var(--sans); text-transform: none; letter-spacing: 0; color: var(--text); }
+  .chkl input { width: 18px; height: 18px; accent-color: var(--orange); }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+  .lgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+  .lmon { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 14px 10px; }
+  .lmon.cur { border-color: rgba(255,158,27,.55); box-shadow: 0 0 0 1px rgba(255,158,27,.25); }
+  .lmon.past { opacity: .62; }
+  .lhead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .lhead h4 { font-family: var(--serif); font-weight: 400; font-size: 19px; }
+  .lmon.cur .lhead h4 { color: var(--orange); }
+  .litem { border-left: 3px solid var(--c); background: var(--bg-2); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; cursor: pointer; }
+  .litem:hover { background: var(--card-2); }
+  .litem .tt { font-weight: 500; font-size: 13.5px; }
+  .lmeta { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 4px; }
+  .lmeta .ss { font-size: 11.5px; color: var(--muted); }
+  .lstat { width: auto; padding: 2px 8px; font: 500 10px var(--mono); letter-spacing: .06em; text-transform: uppercase; border-radius: 20px; cursor: pointer; background: transparent; }
+  .lstat.s-nicht-begonnen { color: var(--slate-2); } .lstat.s-in-arbeit { color: var(--orange); border-color: rgba(255,158,27,.45); } .lstat.s-fertig { color: var(--green); border-color: rgba(95,195,154,.4); }
+  .lempty { color: var(--dim); font-size: 12px; padding: 2px 2px 6px; }
+  @media (max-width: 1100px) { .gboard { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 760px) {
+    nav .ngroup { display: none; }
+    .gtabs { display: flex; } .gboard { grid-template-columns: minmax(0, 1fr); } .gcol { display: none; } .gcol.show { display: block; }
+    .filters .seg { margin-left: 0; }
+    .frow { flex-wrap: wrap; } .frow .fside { flex-direction: row; align-items: center; }
+  }
+</style>
+</head>
+<body>
+
+<div id="sidebar">
+  <div id="brand">
+    <svg width="36" height="36" viewBox="0 0 36 36" fill="none"><circle cx="18" cy="18" r="17" stroke="#768692" stroke-width="1"/><circle cx="18" cy="18" r="11.5" stroke="#FF9E1B" stroke-width="1.5"/><circle cx="18" cy="18" r="5" fill="#FF9E1B"/></svg>
+    <div><div class="t1">Cock<i>pit</i></div><div class="t2">Stefan Hütt</div></div>
+  </div>
+  <nav id="nav"></nav>
+  <div id="sync-info"><span id="sync-dot"></span><span id="sync-label">Verbunden</span><button id="logout" onclick="logout()" title="Abmelden">Abmelden</button></div>
+</div>
+
+<div id="main">
+  <div id="topbar">
+    <div><div class="eyebrow" id="page-eyebrow">Übersicht</div><h2 id="page-title"></h2></div>
+    <div id="topbar-actions"></div>
+  </div>
+  <div id="content"><div class="loading"><div class="spinner"></div> Lade Daten…</div></div>
+</div>
+
+<div id="login" style="display:none">
+  <svg style="position:absolute;width:900px;height:900px;opacity:.5" viewBox="0 0 420 420" fill="none"><circle cx="210" cy="210" r="200" stroke="rgba(118,134,146,.25)"/><circle cx="210" cy="210" r="150" stroke="rgba(118,134,146,.2)" stroke-dasharray="3 7"/><circle cx="210" cy="210" r="100" stroke="rgba(255,158,27,.22)"/><circle cx="360" cy="110" r="3" fill="#FF9E1B"/></svg>
+  <div class="box">
+    <svg width="40" height="40" viewBox="0 0 36 36" fill="none"><circle cx="18" cy="18" r="17" stroke="#768692"/><circle cx="18" cy="18" r="11.5" stroke="#FF9E1B" stroke-width="1.5"/><circle cx="18" cy="18" r="5" fill="#FF9E1B"/></svg>
+    <h1>Cock<i>pit</i></h1>
+    <p>Projekte, Lehre und Dissertation an einem Ort. Es gilt dasselbe Konto wie beim Dissertationsmanager und bei ClinADoc.</p>
+    <form class="form-grid" style="grid-template-columns:1fr" onsubmit="login(event)">
+      <div class="fg"><label>E-Mail</label><input type="email" name="email" required autocomplete="username"></div>
+      <div class="fg"><label>Passwort</label><input type="password" name="password" required autocomplete="current-password"></div>
+      <button class="btn btn-primary" type="submit" style="justify-content:center;margin-top:6px">Anmelden</button>
+    </form>
+    <div class="err" id="login-err"></div>
+  </div>
+</div>
+
+<div id="modal" class="modal-overlay" style="display:none" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modal-content"></div>
+</div>
+
+<script>
+const SUPABASE_URL = 'https://xzizwgtccknlbjijuavq.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_qIR0v_iUl_7Mgpdz_j5-Mg_JIi80BeV';
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+/* ---------- Projektdaten der Dissertation ---------- */
+const DISS = {
+  titel: 'Clinical Assessment <i>in der</i> <b>Pflege</b>',
+  untertitel: 'Im Spannungsfeld von Lehre, Lernen und Anwendung – eine qualitative Untersuchung curricularer, didaktischer und praktischer Perspektiven im österreichischen Hochschulkontext.',
+  betreuung: 'Univ.-Prof. Dr. Gerhard Müller · Univ.-Prof. Dr. Daniela Deufert',
+  format: 'Kumulativ · 2 Papers + Mantelschrift'
+};
+// Datenströme: key = Wert im Kontakt-Feld "Datenstrom", ms = Meilenstein-Code
+const STREAMS = [
+  { key: 'Dokumentenanalyse', ms: 'M2a', ziel: 0, einheit: 'recherchiert', desc: 'Curricula & Modulhandbücher von Bachelor, Master, CA-Kursen und Spezialisierungen. Inhaltlich-strukturierende Inhaltsanalyse.', icon: 'doc' },
+  { key: 'Fokusgruppen', ms: 'M2b', ziel: 14, einheit: 'Lehrende', desc: '2 Fokusgruppen à 6–8 Lehrende, online via Zoom, ca. 90 Minuten.', icon: 'group' },
+  { key: 'ESM', ms: 'M2c', ziel: 40, einheit: 'Lernende', desc: 'Qualitative Tagebuchstudie mit ExpiWell (signal-, intervall- und ereigniskontingent) mit 40 Lernenden.', icon: 'phone' },
+  { key: 'Einzelinterviews', ms: 'M2d', ziel: 10, einheit: 'DGKP', desc: '8–10 leitfadengestützte Interviews mit DGKP, maximale Variation der Settings.', icon: 'mic' }
+];
+const KATEGORIEN = ['Organisation','Empirie','Datenanalyse','Publikation','Schreiben'];
+const KAT_COLOR = { Organisation: '#a3b0ba', Empirie: '#FF9E1B', Datenanalyse: '#7aa7d6', Publikation: '#5fc39a', Schreiben: '#c79bf0' };
+const TERMIN_TYPEN = ['Interview','Fokusgruppe','Betreuungsgespräch','Konferenz','Sonstiges'];
+
+const ICONS = {
+  home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
+  flag: '<path d="M5 21V4m0 0h11l-2 4 2 4H5"/>',
+  chart: '<path d="M4 6h9M7 12h11M5 18h7"/>',
+  cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4m8-4v4"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.4 3.2-5.5 6.5-5.5s5.9 2.1 6.5 5.5"/><path d="M16 4.8a3.3 3.3 0 0 1 0 6.4M18.5 14.8c1.7.8 2.8 2.6 3 5.2"/>',
+  doc: '<path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>',
+  group: '<circle cx="12" cy="7" r="3"/><circle cx="5" cy="10" r="2.3"/><circle cx="19" cy="10" r="2.3"/><path d="M6.5 20c.5-3.3 2.8-5.3 5.5-5.3s5 2 5.5 5.3M1.5 18c.3-2 1.5-3.3 3.3-3.6M22.5 18c-.3-2-1.5-3.3-3.3-3.6"/>',
+  phone: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
+  edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
+  trash: '<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  report: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 17v-3M13 17v-5M16 17v-2"/>',
+  start: '<path d="M4 13a8 8 0 0 1 16 0"/><path d="M12 13l4-4"/><circle cx="12" cy="13" r="1.3"/><path d="M4 17h16"/>',
+  kanban: '<rect x="3.5" y="4" width="5" height="15" rx="1.5"/><rect x="9.5" y="4" width="5" height="10" rx="1.5"/><rect x="15.5" y="4" width="5" height="12.5" rx="1.5"/>',
+  teach: '<path d="M2.5 9 12 4.5 21.5 9 12 13.5z"/><path d="M6.5 11v4.5c1.5 1.5 3.4 2.2 5.5 2.2s4-.7 5.5-2.2V11M21.5 9v5"/>',
+  book: '<path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H19v15H5.5A1.5 1.5 0 0 0 4 19.5z"/><path d="M4 19.5A1.5 1.5 0 0 0 5.5 21H19v-3M8 7h7M8 10.5h5"/>'
+};
+function icon(n){ return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]}</svg>`; }
+
+const SECTIONS = [
+  { id: 'start', label: 'Start', icon: 'start', eyebrow: 'Cockpit', title: 'Mein <i>Cockpit</i>', group: 'Cockpit' },
+  { id: 'gtd', label: 'Projekte', icon: 'kanban', eyebrow: 'GTD · Projektübersicht', title: 'Pro<i>jekte</i>' },
+  { id: 'lehre', label: 'Lehre', icon: 'teach', eyebrow: 'Lehraufträge', title: 'Lehr<i>einsätze</i>' },
+  { id: 'dashboard', group: 'Dissertation', label: 'Übersicht', icon: 'home', eyebrow: 'Dashboard', title: 'Stand der <i>Dissertation</i>' },
+  { id: 'meilensteine', label: 'Meilensteine', icon: 'flag', eyebrow: 'Arbeitsplan', title: 'Meilen<i>steine</i>' },
+  { id: 'gantt', label: 'Zeitplan', icon: 'chart', eyebrow: 'Gantt', title: 'Zeit<i>plan</i>' },
+  { id: 'termine', label: 'Termine', icon: 'cal', eyebrow: 'Kalender', title: 'Termine & <i>Interviews</i>' },
+  { id: 'iv', label: 'Interviews', icon: 'mic', eyebrow: 'M2d · Pseudonymisiert', title: 'Einzel<i>interviews</i>' },
+  { id: 'pub', label: 'Publikationen', icon: 'book', eyebrow: 'Kumulative Dissertation', title: 'Publikations<i>planung</i>' },
+  { id: 'doku', label: 'Dokumente', icon: 'doc', eyebrow: 'M2a · Recherche-Checkliste', title: 'Dokumenten<i>analyse</i>' },
+  { id: 'berichte', label: 'Berichte', icon: 'report', eyebrow: 'Export', title: 'Berichte als <i>PDF</i>' },
+  { id: 'kontakte', label: 'Kontakte', icon: 'users', eyebrow: 'Rekrutierung', title: 'Teilnehmende & <i>Kontakte</i>' }
+];
+document.getElementById('nav').innerHTML = SECTIONS.map(s=>(s.group ? `<div class="ngroup">${s.group}</div>` : '') + `<button data-s="${s.id}" onclick="showSection('${s.id}')">${icon(s.icon)}<span>${s.label}</span></button>`).join('');
+
+let data = { meilensteine: [], termine: [], kontakte: [], doku: [], journals: [], auswahl: [], pubs: [], settings: {}, iv: [], gtd: [], lehre: [] };
+
+/* ---------- Supabase ---------- */
+function setSync(s) {
+  const st = { ok: ['var(--green)','Verbunden'], loading: ['var(--orange)','Speichert…'], error: ['var(--red)','Fehler'] }[s] || ['var(--green)','Verbunden'];
+  document.getElementById('sync-dot').style.background = st[0]; document.getElementById('sync-label').textContent = st[1];
+}
+async function loadAll() {
+  setSync('loading');
+  try {
+    const [m, t, k, d, jn, ja, pb, st, iv, gp, le] = await Promise.all([
+      sb.from('meilensteine').select('*').order('created_at'),
+      sb.from('termine').select('*').order('datum'),
+      sb.from('kontakte').select('*').order('name'),
+      sb.from('dokumentenanalyse').select('*').order('sort'),
+      sb.from('journals').select('*').order('nr'),
+      sb.from('journal_auswahl').select('*'),
+      sb.from('publikationen').select('*').order('sort'),
+      sb.from('diss_settings').select('*'),
+      sb.from('interviews').select('*').order('ip'),
+      sb.from('gtd_projekte').select('*'),
+      sb.from('lehre_einsaetze').select('*').order('jahr').order('monat')
+    ]);
+    data.meilensteine = m.data || []; data.termine = t.data || []; data.kontakte = k.data || []; data.doku = d.data || []; data.journals = jn.data || []; data.auswahl = ja.data || []; data.pubs = pb.data || []; data.iv = iv.data || []; data.gtd = gp.data || []; data.lehre = le.data || []; data.settings = Object.fromEntries((st.data || []).map(x => [x.key, x.value]));
+    setSync(m.error || t.error || k.error || d.error || gp.error || le.error ? 'error' : 'ok');
+  } catch (e) { setSync('error'); console.error(e); }
+}
+async function upsertItem(table, obj) {
+  setSync('loading');
+  const { error } = await sb.from(table).upsert(obj);
+  setSync(error ? 'error' : 'ok');
+  if (error) alert('Fehler beim Speichern: ' + error.message);
+  return !error;
+}
+async function deleteItem(list, id) {
+  if (!confirm('Wirklich löschen?')) return;
+  setSync('loading');
+  const tbl = { doku: 'dokumentenanalyse', pubs: 'publikationen', gtd: 'gtd_projekte', lehre: 'lehre_einsaetze' }[list] || list;
+  const { error } = await sb.from(tbl).delete().eq('id', id);
+  if (!error) { data[list] = data[list].filter(x => x.id !== id); renderCurrent(); }
+  setSync(error ? 'error' : 'ok');
+}
+function storeLocal(list, obj, id) {
+  if (id) { const i = data[list].findIndex(x => x.id === id); data[list][i] = { ...data[list][i], ...obj }; } else data[list].push(obj);
+}
+
+/* ---------- Helfer ---------- */
+const uid = () => Date.now().toString(36) + Math.random().toString(36).substr(2);
+const esc = s => s == null ? '' : String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const fmtDate = d => d ? new Date(String(d).length <= 10 ? d + 'T12:00:00' : d).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'}) : '—';
+const fmtDT = d => d ? new Date(d).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}) : '—';
+const fmtTime = d => new Date(d).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+function daysUntil(d) { if (!d) return null; const a = new Date(); a.setHours(0,0,0,0); const b = new Date(String(d).length <= 10 ? d + 'T12:00:00' : d); b.setHours(0,0,0,0); return Math.round((b - a) / 86400000); }
+function toLocalInput(d) { if (!d) return ''; const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0,16); }
+function msCode(t) { const m = /^\s*(M\d+[a-z]?)\s*[:\-–]?\s*/i.exec(t || ''); return m ? m[1].toUpperCase().replace(/([A-Z])$/, c=>c.toLowerCase()) : ''; }
+function msTitle(t) { return (t || '').replace(/^\s*M\d+[a-z]?\s*[:\-–]?\s*/i, ''); }
+function msSort(a, b) { return new Date(a.start || a.faellig || '9999') - new Date(b.start || b.faellig || '9999') || (a.titel||'').localeCompare(b.titel||''); }
+function streamOf(k) {
+  const v = (k.funktion || '').toLowerCase().trim();
+  if (v.startsWith('einzelinterview')) return 'Einzelinterviews';
+  if (v.startsWith('fokus')) return 'Fokusgruppen';
+  if (v.startsWith('esm') || v.includes('experience')) return 'ESM';
+  if (v.startsWith('doku')) return 'Dokumentenanalyse';
+  return 'Sonstige';
+}
+function findMs(code) { return data.meilensteine.find(m => msCode(m.titel).toLowerCase() === code.toLowerCase()); }
+
+const STATUS = { geplant: ['Geplant','b-gray'], in_bearbeitung: ['In Bearbeitung','b-blue'], abgeschlossen: ['Abgeschlossen','b-green'], verzoegert: ['Verzögert','b-red'] };
+const statusBadge = s => { const x = STATUS[s] || [s || '—','b-gray']; return `<span class="badge ${x[1]}">${x[0]}</span>`; };
+const IV = { offen: ['Offen','b-gray'], angefragt: ['Angefragt','b-orange'], zugesagt: ['Zugesagt','b-blue'], 'durchgeführt': ['Durchgeführt','b-green'], abgesagt: ['Abgesagt','b-red'] };
+const ivBadge = s => { const x = IV[s] || IV.offen; return `<span class="badge ${x[1]}">${x[0]}</span>`; };
+
+/* ---------- Navigation ---------- */
+let currentSection = SECTIONS.some(s => s.id === location.hash.slice(1)) ? location.hash.slice(1) : 'start';
+function showSection(s) { currentSection = s; try { history.replaceState(null, '', '#' + s); } catch (e) {} renderCurrent(); document.getElementById('content').scrollTop = 0; }
+window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h !== currentSection && SECTIONS.some(s => s.id === h)) { currentSection = h; if (document.getElementById('login').style.display === 'none') renderCurrent(); } });
+function renderCurrent() {
+  const s = SECTIONS.find(x => x.id === currentSection);
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.s === currentSection));
+  document.getElementById('page-eyebrow').textContent = s.eyebrow;
+  document.getElementById('page-title').innerHTML = s.title;
+  const act = document.getElementById('topbar-actions'), el = document.getElementById('content');
+  const add = { meilensteine: ['openMeilensteinModal()','Meilenstein'], termine: ['openTerminModal()','Termin'], kontakte: ['openKontaktModal()','Kontakt'], doku: ['openDokuModal()','Einheit'], pub: ['openPubModal()','Publikation'], iv: ['openIvModal()','Interview'], gtd: ['openGtdModal()','Projekt'], lehre: ['openLehreModal()','Einsatz'] }[currentSection];
+  act.innerHTML = (add ? `<button class="btn btn-primary" onclick="${add[0]}">${icon('plus').replace('<svg','<svg width="16" height="16"')} ${add[1]}</button>` : '') + (currentSection === 'start' ? '<button class="btn btn-ghost mobile-logout" onclick="logout()">Abmelden</button>' : '');
+  ({ start: renderStart, gtd: renderGtd, lehre: renderLehre, dashboard: renderDashboard, meilensteine: renderMeilensteine, gantt: renderGantt, termine: renderTermine, kontakte: renderKontakte, doku: renderDoku, pub: renderPub, berichte: renderBerichte, iv: renderIv })[currentSection](el);
+}
+
+/* ---------- Dashboard ---------- */
+function overallProgress() {
+  const ms = data.meilensteine; if (!ms.length) return 0;
+  // gewichtet nach geplanter Dauer
+  let w = 0, s = 0;
+  ms.forEach(m => { const d = Math.max(7, (new Date(m.faellig || m.start || Date.now()) - new Date(m.start || m.faellig || Date.now())) / 86400000); const p = m.status === 'abgeschlossen' ? 100 : (m.fortschritt || 0); w += d; s += d * p; });
+  return Math.round(s / w);
+}
+function ring(p) {
+  const r = 72, c = 2 * Math.PI * r, off = c * (1 - p / 100);
+  return `<div class="ring-wrap"><svg width="170" height="170" viewBox="0 0 170 170"><circle cx="85" cy="85" r="${r}" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="10"/><circle cx="85" cy="85" r="${r}" fill="none" stroke="#FF9E1B" stroke-width="10" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${off}" transform="rotate(-90 85 85)"/><circle cx="85" cy="85" r="56" fill="none" stroke="rgba(118,134,146,.35)" stroke-dasharray="2 5"/></svg><div class="lbl"><div class="pct">${p}<span style="font-size:22px;color:var(--dim)">%</span></div><div class="sub">Gesamt</div></div></div>`;
+}
+function currentPhase() {
+  const now = new Date();
+  const active = data.meilensteine.filter(m => m.status !== 'abgeschlossen' && m.start && new Date(m.start) <= now).sort(msSort);
+  return active.length ? active.map(m => msCode(m.titel) || msTitle(m.titel)).join(', ') : '—';
+}
+function streamStats(st) {
+  const ks = data.kontakte.filter(k => streamOf(k) === st.key);
+  const done = ks.filter(k => k.interview_status === 'durchgeführt').length;
+  const zug = ks.filter(k => k.interview_status === 'zugesagt').length;
+  const ang = ks.filter(k => k.interview_status === 'angefragt').length;
+  const ms = findMs(st.ms);
+  return { ks, done, zug, ang, ms, prog: ms ? (ms.status === 'abgeschlossen' ? 100 : ms.fortschritt || 0) : 0 };
+}
+function renderDashboard(el) {
+  const now = new Date();
+  const p = overallProgress();
+  const ms = [...data.meilensteine].sort(msSort);
+  const doneM = ms.filter(m => m.status === 'abgeschlossen').length;
+  const next = ms.filter(m => m.status !== 'abgeschlossen' && m.faellig).sort((a,b)=>new Date(a.faellig)-new Date(b.faellig))[0];
+  const upcoming = data.termine.filter(t => new Date(t.datum) >= now).sort((a,b)=>new Date(a.datum)-new Date(b.datum));
+  const ivDone = data.kontakte.filter(k => k.interview_status === 'durchgeführt').length;
+  const ivOpen = data.kontakte.filter(k => ['angefragt','zugesagt'].includes(k.interview_status)).length;
+  const end = ms.reduce((a, m) => m.faellig && new Date(m.faellig) > a ? new Date(m.faellig) : a, new Date(0));
+  const pubs = ms.filter(m => ['Publikation','Schreiben'].includes(m.kategorie));
+
+  // Phasen-Timeline
+  const dated = ms.filter(m => m.start || m.faellig);
+  let tl = '';
+  if (dated.length) {
+    const min = new Date(Math.min(...dated.map(m => +new Date(m.start || m.faellig))));
+    const max = new Date(Math.max(...dated.map(m => +new Date(m.faellig || m.start))));
+    min.setDate(1); max.setMonth(max.getMonth() + 1, 1);
+    const span = max - min, pos = d => ((new Date(d) - min) / span * 100);
+    const years = []; for (let y = min.getFullYear(); y <= max.getFullYear(); y++) years.push(y);
+    const lanes = KATEGORIEN.filter(k => dated.some(m => m.kategorie === k));
+    tl = `<div class="phase-track" style="height:${18 + lanes.length * 18}px">
+      ${dated.map(m => { const li = Math.max(0, lanes.indexOf(m.kategorie)); const a = pos(m.start || m.faellig), b = pos(m.faellig || m.start); const col = KAT_COLOR[m.kategorie] || '#a3b0ba';
+        return `<div class="phase-seg" title="${esc(m.titel)}" style="top:${8 + li*18}px;height:10px;left:${a}%;width:${Math.max(1, b - a)}%;background:${m.status==='abgeschlossen'?col:col+'55'};border:1px solid ${col}"></div>`; }).join('')}
+      ${now >= min && now <= max ? `<div class="phase-today" style="left:${pos(now)}%"></div>` : ''}
+    </div>
+    <div class="phase-years">${years.map(y=>`<span>${y}</span>`).join('')}</div>
+    <div class="legend" style="margin:14px 0 0">${lanes.map(k=>`<span><i style="background:${KAT_COLOR[k]}"></i>${k}</span>`).join('')}</div>`;
+  }
+
+  el.innerHTML = `
+  <div class="card hero">
+    <svg class="rings" viewBox="0 0 420 420" fill="none"><circle cx="210" cy="210" r="200" stroke="rgba(118,134,146,.25)"/><circle cx="210" cy="210" r="150" stroke="rgba(118,134,146,.2)" stroke-dasharray="3 7"/><circle cx="210" cy="210" r="100" stroke="rgba(255,158,27,.25)"/><circle cx="360" cy="110" r="4" fill="#FF9E1B"/><circle cx="90" cy="330" r="3" fill="#768692"/></svg>
+    <div style="position:relative;z-index:1">
+      <div class="eyebrow">Doktoratsstudium Pflegewissenschaft</div>
+      <h1>${DISS.titel}</h1>
+      <p>${DISS.untertitel}</p>
+      <div class="meta">
+        <div>Aktuelle Phase<strong>${esc(currentPhase())}</strong></div>
+        <div>Format<strong>${DISS.format}</strong></div>
+        <div>Geplanter Abschluss<strong>${end.getTime() ? end.toLocaleDateString('de-DE',{month:'long',year:'numeric'}) : '—'}</strong></div>
+      </div>
+    </div>
+    ${ring(p)}
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="eyebrow">Meilensteine</div><div class="v">${doneM}<small> / ${ms.length}</small></div><div class="s">abgeschlossen</div></div>
+    <div class="kpi"><div class="eyebrow">Nächste Deadline</div><div class="v">${next ? daysUntil(next.faellig) : '—'}<small>${next ? ' Tage' : ''}</small></div><div class="s">${next ? esc(msCode(next.titel) + ' · ' + msTitle(next.titel)) + ' · ' + fmtDate(next.faellig) : 'Keine offene Deadline'}</div></div>
+    <div class="kpi"><div class="eyebrow">Erhebungen</div><div class="v">${ivDone}<small> durchgeführt</small></div><div class="s">${ivOpen} weitere angefragt oder zugesagt</div></div>
+    <div class="kpi"><div class="eyebrow">Termine</div><div class="v">${upcoming.length}</div><div class="s">${upcoming[0] ? 'Nächster: ' + fmtDate(upcoming[0].datum) : 'keine anstehenden'}</div></div>
+  </div>
+
+  <div class="card-head" style="margin:22px 2px 12px"><h3>Vier <i>Datenströme</i> · Triangulation</h3><span class="num">M2a – M2d</span></div>
+  <div class="streams">
+    ${STREAMS.map(st => { const s = streamStats(st); const isDoc = st.key === 'Dokumentenanalyse'; const ziel = isDoc ? data.doku.length : st.ziel; const n = isDoc ? data.doku.filter(x => x.status === 'abgeschlossen').length : s.done; if (isDoc) { s.zug = data.doku.filter(x => x.status === 'in Arbeit').length; s.ang = 0; } const cells = Math.min(ziel, 40); st = { ...st, ziel };
+      return `<div class="stream">
+        <div class="top"><div class="ico">${icon(st.icon)}</div>${s.ms ? statusBadge(s.ms.status) : '<span class="badge b-gray">—</span>'}</div>
+        <div><span class="num">${st.ms}</span><h4>${st.key === 'ESM' ? 'Experience Sampling' : st.key}</h4></div>
+        <div class="desc">${st.desc}</div>
+        <div class="dots">${Array.from({length: cells}, (_, i) => { const v = st.ziel > 40 ? i * st.ziel / 40 : i; return `<span class="${v < n ? 'on' : v < n + s.zug + s.ang ? 'mid' : ''}"></span>`; }).join('')}</div>
+        <div class="row"><span><b>${n}</b> / ${st.ziel} ${st.einheit}</span><span>${isDoc ? data.doku.filter(x => x.einschluss === 'ja').length + ' im Einschluss' : (s.zug + s.ang) + ' in Planung'}</span></div>
+        <div class="bar"><div style="width:${s.prog}%"></div></div>
+        <div class="row"><span>Fortschritt</span><b>${s.prog}%</b></div>
+      </div>`; }).join('')}
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-head"><h3>Phasen <i>im Überblick</i></h3><button class="btn btn-ghost" onclick="showSection('gantt')">Zeitplan</button></div>
+      ${tl || '<div class="empty">Noch keine datierten Meilensteine.</div>'}
+      <div class="phase-list">${ms.map(m => `<div class="phase-item ${m.status==='abgeschlossen'?'done':''}"><div class="n">${esc(msCode(m.titel) || '·')}</div><div><div class="tt">${esc(msTitle(m.titel))}</div><div class="dd">${fmtDate(m.start)} – ${fmtDate(m.faellig)} · ${m.status==='abgeschlossen'?100:(m.fortschritt||0)}%</div></div>${statusBadge(m.status)}</div>`).join('')}</div>
+    </div>
+    <div>
+      <div class="card">
+        <div class="card-head"><h3>Nächste <i>Termine</i></h3><button class="btn btn-ghost" onclick="showSection('termine')">Alle</button></div>
+        ${upcoming.length ? upcoming.slice(0,4).map(t => { const d = new Date(t.datum), dd = daysUntil(t.datum); return `<div class="appt"><div class="date"><div class="d">${d.getDate()}</div><div class="m">${d.toLocaleDateString('de-DE',{month:'short'})}</div></div><div style="flex:1;min-width:0"><div class="tt">${esc(t.titel)}</div><div class="ss">${fmtTime(t.datum)} · ${esc(t.typ || '')}${t.person ? ' · ' + esc(t.person) : ''}</div></div><span class="badge ${dd<=2?'b-red':dd<=7?'b-orange':'b-gray'}">${dd===0?'Heute':dd===1?'Morgen':'in '+dd+' T'}</span></div>`; }).join('') : '<div class="empty">Keine anstehenden Termine.</div>'}
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Publikations<i>pfad</i></h3><span class="num">Kumulativ</span></div>
+        <div class="pubs" style="grid-template-columns:1fr">${pubs.length ? pubs.sort(msSort).map((m,i) => `<div class="pub"><div class="k">${esc(msCode(m.titel))} · ${esc(m.kategorie)}</div><div class="tt" style="min-height:0">${esc(msTitle(m.titel).replace(/^Publikation \d+:\s*/,''))}</div>${(() => { const pb = data.pubs.find(x => x.meilenstein === msCode(m.titel)); const z = pb && jById(pb.zieljournal); return pb ? `<div style="font-size:12px;color:var(--muted);margin:-4px 0 10px">${esc(pb.status)}${z ? ' · ' + esc(z.name) + ' ' + katBadge(z.kat) : ''}</div>` : ''; })()}<div class="bar"><div style="width:${m.status==='abgeschlossen'?100:(m.fortschritt||0)}%"></div></div><div class="dd">Fällig ${fmtDate(m.faellig)}</div></div>`).join('') : '<div class="empty">Keine Publikations-Meilensteine.</div>'}</div>
+      </div>
+    </div>
+  </div>
+  <div class="dim" style="font:11px var(--mono);letter-spacing:.06em;margin-top:10px">BETREUUNG · ${DISS.betreuung.toUpperCase()}</div>`;
+}
+
+/* ---------- Meilensteine ---------- */
+function renderMeilensteine(el) {
+  const ms = [...data.meilensteine].sort(msSort);
+  if (!ms.length) { el.innerHTML = '<div class="card empty">Füge deinen ersten Meilenstein hinzu.</div>'; return; }
+  const groups = KATEGORIEN.concat([...new Set(ms.map(m => m.kategorie || 'Ohne Kategorie'))].filter(k => !KATEGORIEN.includes(k)));
+  el.innerHTML = groups.map(g => {
+    const items = ms.filter(m => (m.kategorie || 'Ohne Kategorie') === g); if (!items.length) return '';
+    return `<div class="eyebrow group-title">${esc(g)}</div>` + items.map(m => { const p = m.status==='abgeschlossen' ? 100 : (m.fortschritt||0); const late = m.status !== 'abgeschlossen' && m.faellig && daysUntil(m.faellig) < 0;
+      return `<div class="card ms">
+        <div class="code">${esc(msCode(m.titel) || '·')}</div>
+        <div>
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div class="tt">${esc(msTitle(m.titel))}</div>${statusBadge(m.status)}${late ? '<span class="badge b-red">Überfällig</span>' : ''}</div>
+          ${m.beschreibung ? `<div class="ds">${esc(m.beschreibung)}</div>` : ''}
+          <div class="mm"><span>START ${fmtDate(m.start)}</span><span>FÄLLIG ${fmtDate(m.faellig)}</span><span>${p}%</span></div>
+          <div class="bar"><div style="width:${p}%;background:${KAT_COLOR[m.kategorie] || 'var(--orange)'}"></div></div>
+        </div>
+        <div class="actions"><button class="btn-icon" title="Bearbeiten" onclick="openMeilensteinModal('${m.id}')">${icon('edit')}</button><button class="btn-icon danger" title="Löschen" onclick="deleteItem('meilensteine','${m.id}')">${icon('trash')}</button></div>
+      </div>`; }).join('');
+  }).join('');
+}
+function openMeilensteinModal(id) {
+  const m = id ? data.meilensteine.find(x => x.id === id) : null;
+  const kats = [...new Set(KATEGORIEN.concat(m?.kategorie ? [m.kategorie] : []))];
+  showModal(`<div class="eyebrow">Meilenstein</div><h3>${m ? 'Bearbeiten' : 'Neu anlegen'}</h3>
+    <form class="form-grid" onsubmit="saveMeilenstein(event,'${id||''}')">
+      <div class="fg full"><label>Titel * (z. B. „M2c: Experience Sampling“)</label><input name="titel" required value="${esc(m?.titel)}"></div>
+      <div class="fg full"><label>Beschreibung</label><textarea name="beschreibung">${esc(m?.beschreibung)}</textarea></div>
+      <div class="fg"><label>Start</label><input type="date" name="start" value="${m?.start||''}"></div>
+      <div class="fg"><label>Fällig</label><input type="date" name="faellig" value="${m?.faellig||''}"></div>
+      <div class="fg"><label>Kategorie</label><select name="kategorie">${kats.map(k=>`<option ${m?.kategorie===k?'selected':''}>${esc(k)}</option>`).join('')}</select></div>
+      <div class="fg"><label>Status</label><select name="status">${Object.entries(STATUS).map(([k,v])=>`<option value="${k}" ${(m?.status||'geplant')===k?'selected':''}>${v[0]}</option>`).join('')}</select></div>
+      <div class="fg full"><label>Fortschritt: <span id="pv">${m?.fortschritt ?? 0}</span>%</label><input type="range" name="fortschritt" min="0" max="100" step="5" value="${m?.fortschritt ?? 0}" oninput="pv.textContent=this.value"></div>
+      <div class="form-actions"><button type="button" class="btn btn-ghost" onclick="closeModal()">Abbrechen</button><button type="submit" class="btn btn-primary">Speichern</button></div>
+    </form>`);
+}
+async function saveMeilenstein(e, id) {
+  e.preventDefault(); const f = new FormData(e.target);
+  const obj = { id: id || uid(), titel: f.get('titel'), beschreibung: f.get('beschreibung'), start: f.get('start') || null, faellig: f.get('faellig') || null, kategorie: f.get('kategorie'), status: f.get('status'), fortschritt: parseInt(f.get('fortschritt')) || 0 };
+  if (obj.status === 'abgeschlossen') obj.fortschritt = 100;
+  if (await upsertItem('meilensteine', obj)) { storeLocal('meilensteine', obj, id); closeModal(); renderCurrent(); }
+}
+
+/* ---------- Zeitplan / Gantt ---------- */
+function renderGantt(el) {
+  const items = data.meilensteine.filter(m => m.faellig).map(m => {
+    const end = new Date(m.faellig + 'T12:00:00');
+    let start = m.start ? new Date(m.start + 'T12:00:00') : new Date(end - 14 * 86400000);
+    if (start >= end) start = new Date(end - 7 * 86400000);
+    return { ...m, s: start, e: end };
+  }).sort((a, b) => a.s - b.s || (a.titel||'').localeCompare(b.titel||''));
+  if (!items.length) { el.innerHTML = '<div class="card empty">Trage bei Meilensteinen ein Fälligkeitsdatum ein, um sie hier zu sehen.</div>'; return; }
+  const today = new Date(); today.setHours(0,0,0,0);
+  const min = new Date(Math.min(...items.map(i => +i.s), +today)); min.setDate(1);
+  const max = new Date(Math.max(...items.map(i => +i.e), +today)); max.setMonth(max.getMonth() + 1, 1);
+  const days = Math.round((max - min) / 86400000), dw = days > 900 ? 2.4 : days > 500 ? 3.5 : days > 250 ? 6 : 10, W = days * dw;
+  const months = []; for (let c = new Date(min); c < max; c.setMonth(c.getMonth() + 1)) { const x = (c - min) / 86400000 * dw; const lbl = c.getMonth() === 0 || months.length === 0 ? c.toLocaleDateString('de-DE',{month:'short',year:'2-digit'}) : (dw >= 3.5 ? c.toLocaleDateString('de-DE',{month:'short'}) : ''); months.push(`<div class="gantt-month" style="left:${x}px">${lbl}</div>`); }
+  const tx = (today - min) / 86400000 * dw;
+  el.innerHTML = `<div class="legend">${KATEGORIEN.map(k=>`<span><i style="background:${KAT_COLOR[k]}"></i>${k}</span>`).join('')}<span><i style="background:var(--orange);width:2px"></i>Heute</span></div>
+    <div class="card"><div class="gantt-wrap"><div style="min-width:${W + 240}px">
+      <div class="gantt-months" style="width:${W}px">${months.join('')}</div>
+      ${items.map(m => { const x = (m.s - min) / 86400000 * dw, w = Math.max(dw * 3, (m.e - m.s) / 86400000 * dw), col = KAT_COLOR[m.kategorie] || '#a3b0ba', p = m.status === 'abgeschlossen' ? 100 : (m.fortschritt || 0);
+        return `<div class="gantt-row"><div class="gantt-label" title="${esc(m.titel)}"><span>${esc(msCode(m.titel))}</span>${esc(msTitle(m.titel))}</div>
+          <div class="gantt-track" style="width:${W}px"><div class="gantt-today" style="left:${tx}px"></div>
+          <div class="gantt-bar" title="${fmtDate(m.start)} – ${fmtDate(m.faellig)} · ${p}%" style="left:${x}px;width:${w}px;background:${col}26;border:1px solid ${col}"><div style="height:100%;width:${p}%;background:${col}"></div></div></div></div>`; }).join('')}
+    </div></div></div>`;
+}
+
+/* ---------- Termine ---------- */
+function renderTermine(el) {
+  const now = new Date();
+  const up = data.termine.filter(t => new Date(t.datum) >= now).sort((a,b)=>new Date(a.datum)-new Date(b.datum));
+  const past = data.termine.filter(t => new Date(t.datum) < now).sort((a,b)=>new Date(b.datum)-new Date(a.datum));
+  const tbl = (arr, title) => !arr.length ? '' : `<div class="card"><div class="card-head"><h3>${title}</h3><span class="num">${arr.length}</span></div><div class="table-wrap"><table><thead><tr><th>Termin</th><th>Datum</th><th>Typ</th><th>Person</th><th>Ort / Link</th><th></th></tr></thead><tbody>
+    ${arr.map(t => { const d = daysUntil(t.datum); const link = /^https?:\/\//.test(t.ort || '');
+      return `<tr><td><strong>${esc(t.titel)}</strong>${t.notizen ? `<div class="dim" style="font-size:12px;margin-top:2px">${esc(t.notizen)}</div>` : ''}</td>
+      <td style="white-space:nowrap">${fmtDT(t.datum)}${d >= 0 ? `<div style="font:11px var(--mono);color:${d<=2?'var(--red)':d<=7?'var(--orange)':'var(--dim)'}">${d===0?'HEUTE':d===1?'MORGEN':'IN '+d+' TAGEN'}</div>` : ''}</td>
+      <td><span class="badge b-gray">${esc(t.typ || '—')}</span></td><td>${esc(t.person || '—')}</td>
+      <td style="font-size:12.5px">${link ? `<a href="${esc(t.ort)}" target="_blank" rel="noopener" style="color:var(--orange)">Link öffnen</a>` : esc(t.ort || '—')}</td>
+      <td><div class="actions"><button class="btn-icon" onclick="openTerminModal('${t.id}')">${icon('edit')}</button><button class="btn-icon danger" onclick="deleteItem('termine','${t.id}')">${icon('trash')}</button></div></td></tr>`; }).join('')}
+    </tbody></table></div></div>`;
+  el.innerHTML = !up.length && !past.length ? '<div class="card empty">Füge deinen ersten Termin hinzu.</div>' : tbl(up, 'Anstehend') + tbl(past, '<i>Vergangen</i>');
+}
+function openTerminModal(id) {
+  const t = id ? data.termine.find(x => x.id === id) : null;
+  const typen = [...new Set(TERMIN_TYPEN.concat(t?.typ ? [t.typ] : []))];
+  showModal(`<div class="eyebrow">Termin</div><h3>${t ? 'Bearbeiten' : 'Neu anlegen'}</h3>
+    <form class="form-grid" onsubmit="saveTermin(event,'${id||''}')">
+      <div class="fg full"><label>Titel *</label><input name="titel" required value="${esc(t?.titel)}" placeholder="z. B. Einzelinterview IP10"></div>
+      <div class="fg"><label>Datum & Uhrzeit *</label><input type="datetime-local" name="datum" required value="${toLocalInput(t?.datum)}"></div>
+      <div class="fg"><label>Typ</label><select name="typ">${typen.map(x=>`<option ${t?.typ===x?'selected':''}>${esc(x)}</option>`).join('')}</select></div>
+      <div class="fg full"><label>Person</label><input name="person" value="${esc(t?.person)}" list="kontaktliste"><datalist id="kontaktliste">${data.kontakte.map(k=>`<option value="${esc(k.name)}">`).join('')}</datalist></div>
+      <div class="fg full"><label>Ort / Meeting-Link</label><input name="ort" value="${esc(t?.ort)}"></div>
+      <div class="fg full"><label>Notizen</label><textarea name="notizen">${esc(t?.notizen)}</textarea></div>
+      <div class="form-actions"><button type="button" class="btn btn-ghost" onclick="closeModal()">Abbrechen</button><button type="submit" class="btn btn-primary">Speichern</button></div>
+    </form>`);
+}
+async function saveTermin(e, id) {
+  e.preventDefault(); const f = new FormData(e.target);
+  const obj = { id: id || uid(), titel: f.get('titel'), datum: new Date(f.get('datum')).toISOString(), typ: f.get('typ'), person: f.get('person'), ort: f.get('ort'), notizen: f.get('notizen') };
+  if (await upsertItem('termine', obj)) { storeLocal('termine', obj, id); closeModal(); renderCurrent(); }
+}
+
+/* ---------- Kontakte ---------- */
+let kFilter = 'Alle', kQuery = '';
+function renderKontakte(el) {
+  const streams = ['Alle', ...STREAMS.map(s => s.key), 'Sonstige'].filter(s => s === 'Alle' || data.kontakte.some(k => streamOf(k) === s) || STREAMS.some(x => x.key === s));
+  const list = data.kontakte.filter(k => (kFilter === 'Alle' || streamOf(k) === kFilter) && (!kQuery || [k.name,k.institution,k.email,k.notiz].join(' ').toLowerCase().includes(kQuery)));
+  const counts = Object.keys(IV).map(s => [s, list.filter(k => (k.interview_status || 'offen') === s).length]).filter(x => x[1]);
+  el.innerHTML = `
+    <div class="filters">${streams.map(s => `<button class="chip ${kFilter===s?'on':''}" onclick="kFilter='${s}';renderCurrent()">${s === 'ESM' ? 'ESM' : s}${s!=='Alle' ? ' · ' + data.kontakte.filter(k=>streamOf(k)===s).length : ''}</button>`).join('')}
+      <input class="search" style="margin:0 0 0 auto" placeholder="Suchen…" value="${esc(kQuery)}" oninput="kQuery=this.value.toLowerCase();renderKontakteTable()"></div>
+    <div class="dim" style="font:11px var(--mono);letter-spacing:.06em;margin:0 2px 12px">${counts.map(([s,n]) => `${IV[s][0].toUpperCase()} ${n}`).join(' · ') || '—'}</div>
+    <div class="card" id="ktbl"></div>`;
+  renderKontakteTable();
+}
+function renderKontakteTable() {
+  const list = data.kontakte.filter(k => (kFilter === 'Alle' || streamOf(k) === kFilter) && (!kQuery || [k.name,k.institution,k.email,k.notiz].join(' ').toLowerCase().includes(kQuery)));
+  const box = document.getElementById('ktbl'); if (!box) return;
+  box.innerHTML = !list.length ? '<div class="empty">Keine Kontakte in dieser Auswahl.</div>' : `<div class="table-wrap"><table><thead><tr><th>Name</th><th>Datenstrom</th><th>Institution</th><th>Kontakt</th><th>Status</th><th>Datum</th><th></th></tr></thead><tbody>
+    ${list.map(k => { const ini = (k.name || '?').trim().split(/\s+/).map(w => w[0]).slice(0,2).join('').toUpperCase();
+      return `<tr><td><div style="display:flex;align-items:center;gap:10px"><div class="avatar">${esc(ini)}</div><div><strong>${esc(k.name)}</strong>${k.notiz ? `<div class="dim" style="font-size:12px">${esc(k.notiz)}</div>` : ''}</div></div></td>
+      <td>${esc(streamOf(k))}</td><td>${esc(k.institution && !/^-+$/.test(k.institution) ? k.institution : '—')}</td>
+      <td style="font-size:12.5px">${k.email ? `<a href="mailto:${esc(k.email)}" style="color:var(--orange)">${esc(k.email)}</a>` : ''}${k.telefon ? `<div class="muted">${esc(k.telefon)}</div>` : ''}${!k.email && !k.telefon ? '—' : ''}</td>
+      <td>${ivBadge(k.interview_status)}</td><td style="white-space:nowrap">${fmtDate(k.interview_datum)}</td>
+      <td><div class="actions"><button class="btn-icon" onclick="openKontaktModal('${k.id}')">${icon('edit')}</button><button class="btn-icon danger" onclick="deleteItem('kontakte','${k.id}')">${icon('trash')}</button></div></td></tr>`; }).join('')}
+    </tbody></table></div>`;
+}
+function openKontaktModal(id) {
+  const k = id ? data.kontakte.find(x => x.id === id) : null;
+  const st = k ? streamOf(k) : (kFilter !== 'Alle' ? kFilter : 'Einzelinterviews');
+  showModal(`<div class="eyebrow">Kontakt</div><h3>${k ? 'Bearbeiten' : 'Neu anlegen'}</h3>
+    <form class="form-grid" onsubmit="saveKontakt(event,'${id||''}')">
+      <div class="fg full"><label>Name *</label><input name="name" required value="${esc(k?.name)}"></div>
+      <div class="fg"><label>Datenstrom</label><select name="funktion">${STREAMS.map(s=>s.key).concat(['Sonstige']).map(s=>`<option ${st===s?'selected':''}>${s}</option>`).join('')}</select></div>
+      <div class="fg"><label>Institution / Setting</label><input name="institution" value="${esc(k?.institution)}"></div>
+      <div class="fg"><label>E-Mail</label><input type="email" name="email" value="${esc(k?.email)}"></div>
+      <div class="fg"><label>Telefon</label><input name="telefon" value="${esc(k?.telefon)}"></div>
+      <div class="fg"><label>Status</label><select name="interview_status">${Object.entries(IV).map(([v,x])=>`<option value="${v}" ${(k?.interview_status||'offen')===v?'selected':''}>${x[0]}</option>`).join('')}</select></div>
+      <div class="fg"><label>Erhebungsdatum</label><input type="date" name="interview_datum" value="${k?.interview_datum||''}"></div>
+      <div class="fg full"><label>Notizen (z. B. Pseudonym IP-Nr.)</label><textarea name="notiz">${esc(k?.notiz)}</textarea></div>
+      <div class="form-actions"><button type="button" class="btn btn-ghost" onclick="closeModal()">Abbrechen</button><button type="submit" class="btn btn-primary">Speichern</button></div>
+    </form>`);
+}
+async function saveKontakt(e, id) {
+  e.preventDefault(); const f = new FormData(e.target);
+  const obj = { id: id || uid(), name: f.get('name'), institution: f.get('institution'), funktion: f.get('funktion'), email: f.get('email'), telefon: f.get('telefon'), interview_status: f.get('interview_status'), interview_datum: f.get('interview_datum') || null, notiz: f.get('notiz') };
+  if (await upsertItem('kontakte', obj)) { storeLocal('kontakte', obj, id); closeModal(); renderCurrent(); }
+}
+
+
+/* ---------- Dokumentenanalyse ---------- */
+const DOK_FIELDS = {
+  studienplan: ['Studienplan / Curriculum verfügbar', ['ja','nein','nur auf Anfrage','offen']],
+  modulhandbuch: ['Modulhandbuch verfügbar', ['ja','nein','nur auf Anfrage','offen']],
+  ca_nachweis: ['CA im Curriculum nachweisbar', ['ja','nein','unklar','offen']],
+  dokument: ['Dokument beschafft', ['ja','nein','angefordert','offen']],
+  anfrage: ['Anfrage an Hochschule nötig', ['ja','nein','offen']],
+  einschluss: ['Einschluss Dokumentenanalyse (F1)', ['ja','nein','offen']],
+  relevanz_esm: ['Relevanz ESM (CA-Format ≥ 2 ECTS)', ['ja','nein','offen']],
+  relevanz_fokus: ['Relevanz Fokusgruppe (Lehrende CA)', ['ja','nein','offen']],
+  status: ['Recherchestatus', ['offen','in Arbeit','abgeschlossen','nicht relevant']]
+};
+const DOK_KAT = ['Bachelor GuKP','Bachelor weitere','Master / Lehrgang','CA-Kurs','Spezialisierung §17'];
+let dFilter = { kat: 'Alle', prio: 'Alle', status: 'Alle', ca: 'Alle' }, dQuery = '';
+function ynBadge(v) {
+  if (!v) return '<span class="dim">—</span>';
+  const c = { ja: 'b-green', nein: 'b-red', 'nur auf Anfrage': 'b-orange', angefordert: 'b-orange', unklar: 'b-orange', offen: 'b-gray', abgeschlossen: 'b-green', 'in Arbeit': 'b-blue', 'nicht relevant': 'b-gray' }[v] || 'b-gray';
+  return `<span class="badge ${c}">${esc(v)}</span>`;
+}
+function dokList() {
+  return data.doku.filter(x => (dFilter.kat === 'Alle' || x.kategorie === dFilter.kat) && (dFilter.prio === 'Alle' || x.prio === dFilter.prio)
+    && (dFilter.status === 'Alle' || (x.status || 'offen') === dFilter.status) && (dFilter.ca === 'Alle' || (x.ca_nachweis || 'offen') === dFilter.ca)
+    && (!dQuery || [x.id, x.hochschule, x.studiengang, x.bundesland, x.notiz, x.naechster_schritt].join(' ').toLowerCase().includes(dQuery)));
+}
+function renderDoku(el) {
+  const D = data.doku, cnt = f => D.filter(f).length, tot = D.length || 1;
+  const abg = cnt(x => x.status === 'abgeschlossen');
+  const kpi = (lbl, v, sub) => `<div class="kpi"><div class="eyebrow">${lbl}</div><div class="v">${v}</div><div class="s">${sub}</div></div>`;
+  const chips = (key, vals) => vals.map(v => `<button class="chip ${dFilter[key]===v?'on':''}" onclick="dFilter.${key}='${v}';renderCurrent()">${v === 'Alle' ? 'Alle' : esc(v)}</button>`).join('');
+  el.innerHTML = `
+    <div class="kpis">
+      ${kpi('Recherche', `${abg}<small> / ${D.length}</small>`, `${Math.round(abg / tot * 100)} % abgeschlossen · ${cnt(x => x.status === 'offen' || !x.status)} offen`)}
+      ${kpi('CA nachweisbar', `${cnt(x => x.ca_nachweis === 'ja')}<small> ja</small>`, `${cnt(x => x.ca_nachweis === 'nein')} nein · ${cnt(x => !x.ca_nachweis || x.ca_nachweis === 'offen' || x.ca_nachweis === 'unklar')} offen/unklar`)}
+      ${kpi('Dokumente', `${cnt(x => x.dokument === 'ja')}<small> beschafft</small>`, `${cnt(x => x.anfrage === 'ja')} Anfragen an Hochschulen nötig`)}
+      ${kpi('Einschluss F1', `${cnt(x => x.einschluss === 'ja')}`, `Prio A: ${cnt(x => x.prio === 'A')} · B: ${cnt(x => x.prio === 'B')} · C: ${cnt(x => x.prio === 'C')}`)}
+    </div>
+    <div class="card">
+      <div class="card-head"><h3>Fortschritt <i>nach Kategorie</i></h3><span class="num">Recherche abgeschlossen</span></div>
+      ${DOK_KAT.map(k => { const all = D.filter(x => x.kategorie === k), d = all.filter(x => x.status === 'abgeschlossen').length, p = all.length ? Math.round(d / all.length * 100) : 0;
+        return `<div style="display:grid;grid-template-columns:170px 1fr 80px;gap:14px;align-items:center;padding:7px 0"><div style="font-size:13px">${esc(k)}</div><div class="bar" style="height:8px"><div style="width:${p}%"></div></div><div style="font:12px var(--mono);color:var(--muted);text-align:right">${d}/${all.length}</div></div>`; }).join('')}
+    </div>
+    <div class="filters">${chips('kat', ['Alle', ...DOK_KAT])}</div>
+    <div class="filters">
+      <span class="eyebrow" style="margin-right:4px">Prio</span>${chips('prio', ['Alle','A','B','C'])}
+      <span class="eyebrow" style="margin:0 4px 0 12px">Status</span>${chips('status', ['Alle','offen','in Arbeit','abgeschlossen'])}
+      <span class="eyebrow" style="margin:0 4px 0 12px">CA</span>${chips('ca', ['Alle','ja','nein','offen','unklar'])}
+      <input class="search" style="margin:0 0 0 auto" placeholder="Hochschule, Studiengang…" value="${esc(dQuery)}" oninput="dQuery=this.value.toLowerCase();renderDokuTable()">
+    </div>
+    <div class="card" id="dtbl"></div>`;
+  renderDokuTable();
+}
+function renderDokuTable() {
+  const box = document.getElementById('dtbl'); if (!box) return;
+  const list = dokList();
+  box.innerHTML = !list.length ? '<div class="empty">Keine Einheiten in dieser Auswahl.</div>' : `<div class="num" style="margin-bottom:8px">${list.length} Einheiten</div><div class="table-wrap"><table><thead><tr><th>ID</th><th>Hochschule · Studiengang</th><th>Abschluss</th><th>Curriculum</th><th>CA</th><th>Dokument</th><th>Einschluss</th><th>Status</th><th></th></tr></thead><tbody>
+    ${list.map(x => `<tr style="cursor:pointer" onclick="openDokuModal('${esc(x.id)}')">
+      <td style="font:500 12px var(--mono);color:var(--orange);white-space:nowrap">${esc(x.id)}<div class="dim">Prio ${esc(x.prio || '—')}</div></td>
+      <td><strong>${esc(x.studiengang)}</strong><div class="muted" style="font-size:12px;margin-top:2px">${esc(x.hochschule)} · ${esc(x.bundesland || '')}</div>${x.naechster_schritt ? `<div style="font-size:12px;color:var(--orange-2);margin-top:4px">→ ${esc(x.naechster_schritt)}</div>` : ''}</td>
+      <td style="font-size:12.5px">${esc(x.abschluss || '—')}<div class="dim">${x.ects && x.ects !== 'k.A.' ? esc(x.ects) + ' ECTS' : ''}</div></td>
+      <td>${ynBadge(x.studienplan)}</td><td>${ynBadge(x.ca_nachweis)}</td><td>${ynBadge(x.dokument)}</td><td>${ynBadge(x.einschluss)}</td><td>${ynBadge(x.status)}</td>
+      <td><button class="btn-icon" onclick="event.stopPropagation();openDokuModal('${esc(x.id)}')">${icon('edit')}</button></td></tr>`).join('')}
+    </tbody></table></div>`;
+}
+function openDokuModal(id) {
+  const x = id ? data.doku.find(d => d.id === id) : null;
+  const sel = k => `<div class="fg"><label>${DOK_FIELDS[k][0]}</label><select name="${k}"><option value="">—</option>${DOK_FIELDS[k][1].map(v => `<option ${x?.[k] === v ? 'selected' : ''}>${v}</option>`).join('')}</select></div>`;
+  const txt = (k, l, full) => `<div class="fg ${full ? 'full' : ''}"><label>${l}</label><input name="${k}" value="${esc(x?.[k])}"></div>`;
+  showModal(`<div class="eyebrow">${x ? esc(x.id) + ' · ' + esc(x.kategorie) + ' · Prio ' + esc(x.prio) : 'Analyseeinheit'}</div><h3>${x ? esc(x.studiengang) : 'Neue Einheit'}</h3>
+    ${x ? `<div style="font-size:13px;color:var(--muted);line-height:1.6;margin:-10px 0 18px;padding:12px 14px;background:var(--bg-2);border-radius:10px;border:1px solid var(--line)">
+      <div><b style="color:var(--text)">${esc(x.hochschule)}</b> · ${esc(x.bundesland || '')} · ${esc(x.abschluss || '')}${x.ects ? ' · ' + esc(x.ects) + ' ECTS' : ''}</div>
+      ${x.leitung ? `<div style="margin-top:6px">${esc(x.leitung)}</div>` : ''}${x.kontakt ? `<div class="dim">${esc(x.kontakt)}</div>` : ''}
+      ${x.url ? `<div style="margin-top:6px"><a href="${esc(x.url)}" target="_blank" rel="noopener" style="color:var(--orange)">Website öffnen</a></div>` : ''}</div>` : ''}
+    <form class="form-grid" onsubmit="saveDoku(event,'${id ? esc(id) : ''}')">
+      ${x ? '' : `${txt('id','ID * (z. B. MA-67)')}<div class="fg"><label>Kategorie</label><select name="kategorie">${DOK_KAT.map(k=>`<option>${k}</option>`).join('')}</select></div>
+        <div class="fg"><label>Prio</label><select name="prio"><option>A</option><option>B</option><option>C</option></select></div>${txt('bundesland','Bundesland')}
+        ${txt('hochschule','Hochschule / Anbieter *',true)}${txt('studiengang','Studiengang / Kurs *',true)}${txt('abschluss','Abschluss')}${txt('ects','ECTS')}${txt('url','Quell-URL',true)}`}
+      ${sel('status')}<div class="fg"><label>Website geprüft am</label><input type="date" name="geprueft_am" value="${x?.geprueft_am || ''}"></div>
+      ${sel('studienplan')}${sel('modulhandbuch')}${sel('ca_nachweis')}${sel('dokument')}${sel('anfrage')}${sel('einschluss')}${sel('relevanz_esm')}${sel('relevanz_fokus')}
+      ${txt('dateiname','Dateiname / Ablageort',true)}${txt('beschaffungsweg','Beschaffungsweg',true)}${txt('naechster_schritt','Offener Punkt / nächster Schritt',true)}
+      <div class="fg full"><label>Notiz</label><textarea name="notiz">${esc(x?.notiz)}</textarea></div>
+      <div class="form-actions">${x ? `<button type="button" class="btn btn-ghost" style="margin-right:auto;color:var(--red)" onclick="closeModal();deleteItem('doku','${esc(x.id)}')">Löschen</button>` : ''}<button type="button" class="btn btn-ghost" onclick="closeModal()">Abbrechen</button><button type="submit" class="btn btn-primary">Speichern</button></div>
+    </form>`);
+}
+async function saveDoku(e, id) {
+  e.preventDefault(); const f = new FormData(e.target); const obj = {};
+  for (const [k, v] of f.entries()) obj[k] = v === '' ? null : v;
+  if (id) obj.id = id; else { if (!obj.id || !obj.hochschule || !obj.studiengang) { alert('Bitte ID, Hochschule und Studiengang ausfüllen.'); return; } obj.sort = data.doku.length; }
+  if (await upsertItem('dokumentenanalyse', obj)) { storeLocal('doku', obj, id); closeModal(); renderCurrent(); }
+}
+
+
+/* ---------- Publikationsplanung ---------- */
+const PUB_STATUS = ['Idee','Konzept','Manuskript','Review Co-Autor:innen','Eingereicht','In Begutachtung','Revision','Akzeptiert','Publiziert','Abgelehnt'];
+const PUB_TYP = ['Methodenpaper','Ergebnispaper','Review','Konferenzbeitrag','Sonstiges'];
+const KAT_INFO = { A: 'Top-Zeitschrift (JCR, oberes Quartil)', B: 'Hohe Standards & internationale Sichtbarkeit', C: 'Hohe Standards', D: 'Mittlere Qualität', E: 'Minimale Standards', F: 'Unzureichender oder kein Peer Review', '–': 'Keine Einstufung' };
+const KAT_CLS = { A: 'b-green', B: 'b-blue', C: 'b-orange', D: 'b-gray', E: 'b-red', F: 'b-red', '–': 'b-gray' };
+const katBadge = k => k ? `<span class="badge ${KAT_CLS[k] || 'b-gray'}" title="${esc(KAT_INFO[k] || '')}">Kat. ${esc(k)}</span>` : '';
+const jById = nr => data.journals.find(j => j.nr === +nr);
+const FACH = /nurs|pflege|health|gesund|educ|bildung|qualitat|midwi|simulation|sozialforschung/i;
+let jQuery = '', jKat = 'Alle', jFach = true, jLimit = 40;
+function pubStep(st) {
+  if (st === 'Abgelehnt') return `<span class="badge b-red">Abgelehnt</span>`;
+  const i = PUB_STATUS.indexOf(st); const steps = PUB_STATUS.slice(0, 9);
+  return `<div style="display:flex;gap:3px;margin:10px 0 6px">${steps.map((x, k) => `<div title="${x}" style="flex:1;height:5px;border-radius:3px;background:${k <= i ? 'var(--orange)' : 'rgba(255,255,255,0.08)'}"></div>`).join('')}</div><div style="font:11px var(--mono);color:var(--muted);letter-spacing:.04em">${esc(st || 'Idee')} · Schritt ${Math.max(1, i + 1)} von 9</div>`;
+}
+function renderPub(el) {
+  const P = [...data.pubs].sort((a, b) => (a.sort || 0) - (b.sort || 0) || (a.titel || '').localeCompare(b.titel || ''));
+  const eing = P.filter(p => ['Eingereicht','In Begutachtung','Revision'].includes(p.status)).length, akz = P.filter(p => ['Akzeptiert','Publiziert'].includes(p.status)).length;
+  const A = data.auswahl.map(a => ({ ...a, j: jById(a.nr) })).filter(a => a.j).sort((a, b) => (a.prio || 'z').localeCompare(b.prio || 'z') || a.j.kat.localeCompare(b.j.kat) || a.j.name.localeCompare(b.j.name));
+  const strat = data.settings.publikationsstrategie || '';
+  const anf = data.settings.anforderungen || '';
+  el.innerHTML = `
+    <div class="kpis">
+      <div class="kpi"><div class="eyebrow">Publikationen</div><div class="v">${P.length}</div><div class="s">geplant für die kumulative Dissertation</div></div>
+      <div class="kpi"><div class="eyebrow">Eingereicht</div><div class="v">${eing}</div><div class="s">eingereicht, in Begutachtung oder Revision</div></div>
+      <div class="kpi"><div class="eyebrow">Akzeptiert</div><div class="v">${akz}<small> / 2</small></div><div class="s">Ziel laut Plan: 2 Papers + Mantelschrift</div></div>
+      <div class="kpi"><div class="eyebrow">Shortlist</div><div class="v">${A.length}</div><div class="s">Journals aus der UMIT-Liste (${data.journals.length})</div></div>
+    </div>
+    <div class="grid-2" style="grid-template-columns:1fr 1fr">
+      <div class="card"><div class="card-head"><h3>Publikations<i>strategie</i></h3><button class="btn btn-ghost" onclick="openSettingModal('publikationsstrategie','Publikationsstrategie')">Bearbeiten</button></div>
+        <div style="white-space:pre-wrap;line-height:1.6;font-size:13.5px;color:${strat ? 'var(--text)' : 'var(--dim)'}">${esc(strat) || 'Noch keine Strategie notiert.'}</div></div>
+      <div class="card"><div class="card-head"><h3>Anforderungen <i>UMIT</i></h3><button class="btn btn-ghost" onclick="openSettingModal('anforderungen','Anforderungen laut Merkblatt / Promotionsordnung')">Bearbeiten</button></div>
+        <div style="white-space:pre-wrap;line-height:1.6;font-size:13.5px;color:${anf ? 'var(--text)' : 'var(--dim)'}">${esc(anf) || 'Noch keine Anforderungen notiert.'}</div>
+        <div style="margin-top:14px;display:grid;grid-template-columns:auto 1fr;gap:6px 10px;font-size:12px;color:var(--muted)">${Object.entries(KAT_INFO).filter(([k]) => k !== '–').map(([k, v]) => `${katBadge(k)}<span>${v}</span>`).join('')}</div></div>
+    </div>
+    <div class="card-head" style="margin:22px 2px 12px"><h3>Publikations<i>pipeline</i></h3><span class="num">${P.length} Vorhaben</span></div>
+    ${P.length ? `<div class="streams" style="grid-template-columns:repeat(auto-fill,minmax(340px,1fr))">${P.map(p => { const z = jById(p.zieljournal); const alts = (p.alternativen || '').split(',').map(x => jById(x.trim())).filter(Boolean);
+      return `<div class="stream" style="cursor:pointer" onclick="openPubModal('${esc(p.id)}')">
+        <div class="top"><span class="num">${esc(p.meilenstein || '')} · ${esc(p.typ || '')}</span><span class="badge ${p.status === 'Akzeptiert' || p.status === 'Publiziert' ? 'b-green' : p.status === 'Abgelehnt' ? 'b-red' : 'b-gray'}">${esc(p.sprache || '')}</span></div>
+        <h4>${esc(p.titel)}</h4>
+        ${p.fragestellung ? `<div class="desc">${esc(p.fragestellung)}</div>` : '<div class="desc"></div>'}
+        <div style="font-size:12.5px;line-height:1.7">
+          <div><span class="dim">Zieljournal</span> ${z ? `<b>${esc(z.name)}</b> ${katBadge(z.kat)}` : '<span class="dim">noch offen</span>'}</div>
+          ${alts.length ? `<div><span class="dim">Ausweich</span> ${alts.map(a => `${esc(a.name)} ${katBadge(a.kat)}`).join(' → ')}</div>` : ''}
+          ${p.datenbasis ? `<div><span class="dim">Daten</span> ${esc(p.datenbasis)}</div>` : ''}
+          <div><span class="dim">Einreichung geplant</span> ${fmtDate(p.einreichung_geplant)}${p.einreichung_ist ? ` · <span class="dim">eingereicht</span> ${fmtDate(p.einreichung_ist)}` : ''}</div>
+        </div>
+        ${pubStep(p.status)}
+      </div>`; }).join('')}</div>` : '<div class="card empty">Lege dein erstes Publikationsvorhaben an.</div>'}
+    <div class="card" style="margin-top:6px">
+      <div class="card-head"><h3>Journal-<i>Shortlist</i></h3><span class="num">Kandidaten für deine Papers</span></div>
+      ${A.length ? `<div class="table-wrap"><table><thead><tr><th>Journal</th><th>Kat.</th><th>Eignung für</th><th>Sprache</th><th>Prio</th><th>OA / APC</th><th>Notiz</th><th></th></tr></thead><tbody>
+        ${A.map(a => `<tr style="cursor:pointer" onclick="openAuswahlModal(${a.nr})"><td><strong>${esc(a.j.name)}</strong><div class="dim" style="font-size:12px">${esc(a.j.verlag || '')}${a.vorschlag ? ' · <span style="color:var(--orange-2)">Vorschlag</span>' : ''}</div></td><td>${katBadge(a.j.kat)}</td><td style="font-size:12.5px">${esc(a.eignung || '—')}</td><td style="font-size:12.5px">${esc(a.sprache || '—')}</td><td>${a.prio ? `<span class="badge b-orange">${esc(a.prio)}</span>` : '—'}</td><td style="font-size:12.5px">${esc(a.oa_apc || '—')}</td><td style="font-size:12.5px;max-width:260px">${esc(a.notiz || '')}</td>
+        <td><div class="actions">${a.j.url ? `<a class="btn-icon" href="${esc(a.j.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="Website"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>` : ''}<button class="btn-icon danger" title="Von Shortlist entfernen" onclick="event.stopPropagation();removeAuswahl(${a.nr})">${icon('trash')}</button></div></td></tr>`).join('')}
+      </tbody></table></div>` : '<div class="empty">Noch keine Journals auf der Shortlist. Unten in der UMIT-Liste mit „+“ hinzufügen.</div>'}
+    </div>
+    <div class="card">
+      <div class="card-head"><h3>UMIT-<i>Zeitschriftenliste</i></h3><span class="num">Anlage 2 · Stand 01.07.2026</span></div>
+      <div class="filters">${['Alle','A','B','C','D','E','F'].map(k => `<button class="chip ${jKat===k?'on':''}" onclick="jKat='${k}';jLimit=40;renderJournalList()">${k === 'Alle' ? 'Alle' : 'Kat. ' + k}</button>`).join('')}
+        <button class="chip ${jFach?'on':''}" onclick="jFach=!jFach;jLimit=40;renderCurrent()">Pflege, Gesundheit, Bildung</button>
+        <input class="search" style="margin:0 0 0 auto" placeholder="Journal, Verlag, ISSN…" value="${esc(jQuery)}" oninput="jQuery=this.value.toLowerCase();jLimit=40;renderJournalList()"></div>
+      <div id="jlist"></div>
+    </div>`;
+  renderJournalList();
+}
+function renderJournalList() {
+  const box = document.getElementById('jlist'); if (!box) return;
+  document.querySelectorAll('#jlist').forEach(() => {});
+  const L = data.journals.filter(j => (jKat === 'Alle' || j.kat === jKat) && (!jFach || FACH.test(j.name)) && (!jQuery || [j.name, j.verlag, j.issn].join(' ').toLowerCase().includes(jQuery)));
+  const inA = new Set(data.auswahl.map(a => a.nr));
+  box.innerHTML = !data.journals.length ? '<div class="empty">Zeitschriftenliste ist noch nicht importiert.</div>' : !L.length ? '<div class="empty">Keine Treffer.</div>' : `<div class="num" style="margin-bottom:8px">${L.length} Journals</div><div class="table-wrap"><table><thead><tr><th>Nr.</th><th>Journal</th><th>Kat.</th><th>Verlag · ISSN</th><th>Eingestuft</th><th></th></tr></thead><tbody>
+    ${L.slice(0, jLimit).map(j => `<tr><td class="dim" style="font:12px var(--mono)">${j.nr}</td><td><strong>${j.url ? `<a href="${esc(j.url)}" target="_blank" rel="noopener" style="color:var(--text);text-decoration:none">${esc(j.name)}</a>` : esc(j.name)}</strong>${j.hinweis ? `<div style="font-size:12px;color:var(--orange-2);margin-top:3px">${esc(j.hinweis)}</div>` : ''}</td><td>${katBadge(j.kat)}</td><td style="font-size:12.5px">${esc(j.verlag || '—')}<div class="dim">${esc(j.issn || '')}</div></td><td style="font:12px var(--mono);color:var(--dim)">${esc(j.datum || '—')}</td>
+    <td>${inA.has(j.nr) ? '<span class="badge b-green">Shortlist</span>' : `<button class="btn-icon" title="Zur Shortlist" onclick="openAuswahlModal(${j.nr})">${icon('plus')}</button>`}</td></tr>`).join('')}
+    </tbody></table></div>${L.length > jLimit ? `<div style="text-align:center;margin-top:12px"><button class="btn btn-ghost" onclick="jLimit+=60;renderJournalList()">Weitere ${Math.min(60, L.length - jLimit)} anzeigen</button></div>` : ''}`;
+}
+function openSettingModal(key, label) {
+  showModal(`<div class="eyebrow">Publikationsplanung</div><h3>${esc(label)}</h3>
+    <form class="form-grid" style="grid-template-columns:1fr" onsubmit="saveSetting(event,'${key}')"><div class="fg"><textarea name="v" style="min-height:260px">${esc(data.settings[key] || '')}</textarea></div>
+    <div class="form-actions"><button type="button" class="btn btn-ghost" onclick="closeModal()">Abbrechen</button><button class="btn btn-primary" type="submit">Speichern</button></div></form>`);
+}
+async function saveSetting(e, key) {
+  e.preventDefault(); const v = new FormData(e.target).get('v');
+  if (await upsertItem('diss_settings', { key, value: v, updated_at: new Date().toISOString() })) { data.settings[key] = v; closeModal(); renderCurrent(); }
+}
+function journalOptions(sel) {
+  const A = data.auswahl.map(a => jById(a.nr)).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name));
+  return `<option value="">— offen —</option><optgroup label="Shortlist">${A.map(j => `<option value="${j.nr}" ${+sel === j.nr ? 'selected' : ''}>${esc(j.name)} (Kat. ${j.kat})</option>`).join('')}</optgroup>
+    ${sel && !A.some(j => j.nr === +sel) && jById(sel) ? `<option value="${sel}" selected>${esc(jById(sel).name)}</option>` : ''}`;
+}
+function openPubModal(id) {
+  const p = id ? data.pubs.find(x => x.id === id) : null;
+  const ms = [...data.meilensteine].sort(msSort).map(m => msCode(m.titel)).filter(Boolean);
+  const alts = (p?.alternativen || '').split(',').map(x => x.trim()).filter(Boolean);
+  const A = data.auswahl.map(a => jById(a.nr)).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name));
+  showModal(`<div class="eyebrow">Publikation</div><h3>${p ? 'Bearbeiten' : 'Neues Vorhaben'}</h3>
+    <form class="form-grid" onsubmit="savePub(event,'${p ? esc(p.id) : ''}')">
+      <div class="fg full"><label>Arbeitstitel *</label><input name="titel" required value="${esc(p?.titel)}"></div>
+      <div class="fg"><label>Typ</label><select name="typ">${PUB_TYP.map(x => `<option ${p?.typ === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
+      <div class="fg"><label>Meilenstein</label><select name="meilenstein"><option value="">—</option>${ms.map(x => `<option ${p?.meilenstein === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
+      <div class="fg"><label>Status</label><select name="status">${PUB_STATUS.map(x => `<option ${(p?.status || 'Idee') === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
+      <div class="fg"><label>Sprache</label><select name="sprache">${['Englisch','Deutsch'].map(x => `<option ${p?.sprache === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
+      <div class="fg full"><label>Fragestellung / Kernaussage</label><textarea name="fragestellung">${esc(p?.fragestellung)}</textarea></div>
+      <div class="fg full"><label>Datenbasis</label><input name="datenbasis" value="${esc(p?.datenbasis)}" placeholder="z. B. M2c Tagebuchstudie, M2d Einzelinterviews"></div>
+      <div class="fg full"><label>Autor:innen (Reihenfolge)</label><input name="autor_innen" value="${esc(p?.autor_innen)}"></div>
+      <div class="fg full"><label>Zieljournal (aus der Shortlist)</label><select name="zieljournal">${journalOptions(p?.zieljournal)}</select></div>
+      <div class="fg full"><label>Ausweich-Journals (Reihenfolge der Einreichung)</label>
+        <div style="display:flex;flex-wrap:wrap;gap:6px">${A.length ? A.map(j => `<label class="chip ${alts.includes(String(j.nr)) ? 'on' : ''}" style="text-transform:none;letter-spacing:0;font:500 12px var(--sans);display:inline-flex;gap:6px;align-items:center"><input type="checkbox" name="alt" value="${j.nr}" ${alts.includes(String(j.nr)) ? 'checked' : ''} style="width:auto;accent-color:var(--orange)">${esc(j.name)}</label>`).join('') : '<span class="dim" style="font-size:12.5px">Zuerst Journals auf die Shortlist setzen.</span>'}</div></div>
+      <div class="fg"><label>Einreichung geplant</label><input type="date" name="einreichung_geplant" value="${p?.einreichung_geplant || ''}"></div>
+      <div class="fg"><label>Eingereicht am</label><input type="date" name="einreichung_ist" value="${p?.einreichung_ist || ''}"></div>
+      <div class="fg"><label>Entscheidung am</label><input type="date" name="entscheidung" value="${p?.entscheidung || ''}"></div>
+      <div class="fg"><label>DOI</label><input name="doi" value="${esc(p?.doi)}"></div>
+      <div class="fg full"><label>Notizen</label><textarea name="notizen">${esc(p?.notizen)}</textarea></div>
+      <div class="form-actions">${p ? `<button type="button" class="btn btn-ghost" style="margin-right:auto;color:var(--red)" onclick="closeModal();deleteItem('pubs','${esc(p.id)}')">Löschen</button>` : ''}<button type="button" class="btn btn-ghost" onclick="closeModal()">Abbrechen</button><button class="btn btn-primary" type="submit">Speichern</button></div>
+    </form>`);
+}
+async function savePub(e, id) {
+  e.preventDefault(); const f = new FormData(e.target); const obj = { id: id || uid() };
+  ['titel','typ','meilenstein','status','sprache','fragestellung','datenbasis','autor_innen','einreichung_geplant','einreichung_ist','entscheidung','doi','notizen'].forEach(k => obj[k] = f.get(k) || null);
+  obj.zieljournal = f.get('zieljournal') ? +f.get('zieljournal') : null;
+  obj.alternativen = f.getAll('alt').join(',') || null;
+  if (!id) obj.sort = data.pubs.length;
+  if (await upsertItem('publikationen', obj)) { storeLocal('pubs', obj, id); closeModal(); renderCurrent(); }
+}
+function openAuswahlModal(nr) {
+  const j = jById(nr), a = data.auswahl.find(x => x.nr === nr);
+  showModal(`<div class="eyebrow">Shortlist · Nr. ${nr}</div><h3>${esc(j.name)}</h3>
+    <div style="font-size:13px;color:var(--muted);margin:-10px 0 18px">${katBadge(j.kat)} ${esc(KAT_INFO[j.kat] || '')}<br>${esc(j.verlag || '')} ${j.issn ? '· ISSN ' + esc(j.issn) : ''} ${j.url ? `· <a href="${esc(j.url)}" target="_blank" rel="noopener" style="color:var(--orange)">Website</a>` : ''}${j.hinweis ? `<div style="color:var(--orange-2);margin-top:6px">${esc(j.hinweis)}</div>` : ''}</div>
+    <form class="form-grid" onsubmit="saveAuswahl(event,${nr})">
+      <div class="fg"><label>Eignung für</label><select name="eignung">${['','Methodenpaper','Ergebnispaper','Beide'].map(x => `<option ${a?.eignung === x ? 'selected' : ''} value="${x}">${x || '—'}</option>`).join('')}</select></div>
+      <div class="fg"><label>Priorität</label><select name="prio">${['','1. Wahl','2. Wahl','3. Wahl','Rückfall'].map(x => `<option ${a?.prio === x ? 'selected' : ''} value="${x}">${x || '—'}</option>`).join('')}</select></div>
+      <div class="fg"><label>Sprache</label><select name="sprache">${['','Englisch','Deutsch','Deutsch/Englisch'].map(x => `<option ${a?.sprache === x ? 'selected' : ''} value="${x}">${x || '—'}</option>`).join('')}</select></div>
+      <div class="fg"><label>Open Access / APC</label><input name="oa_apc" value="${esc(a?.oa_apc)}" placeholder="z. B. Hybrid, APC ca. …"></div>
+      <div class="fg full"><label>Review-Dauer (laut Journal)</label><input name="review_dauer" value="${esc(a?.review_dauer)}"></div>
+      <div class="fg full"><label>Notiz (Scope, Wortlimit, qualitative Studien?)</label><textarea name="notiz">${esc(a?.notiz)}</textarea></div>
+      <div class="form-actions">${a ? `<button type="button" class="btn btn-ghost" style="margin-right:auto;color:var(--red)" onclick="closeModal();removeAuswahl(${nr})">Entfernen</button>` : ''}<button type="button" class="btn btn-ghost" onclick="closeModal()">Abbrechen</button><button class="btn btn-primary" type="submit">${a ? 'Speichern' : 'Zur Shortlist'}</button></div>
+    </form>`);
+}
+async function saveAuswahl(e, nr) {
+  e.preventDefault(); const f = new FormData(e.target); const old = data.auswahl.find(x => x.nr === nr);
+  const obj = { nr, vorschlag: old ? old.vorschlag : false }; ['eignung','prio','sprache','oa_apc','review_dauer','notiz'].forEach(k => obj[k] = f.get(k) || null);
+  if (await upsertItem('journal_auswahl', obj)) { if (old) Object.assign(old, obj); else data.auswahl.push(obj); closeModal(); renderCurrent(); }
+}
+async function removeAuswahl(nr) {
+  if (!confirm('Von der Shortlist entfernen?')) return;
+  setSync('loading'); const { error } = await sb.from('journal_auswahl').delete().eq('nr', nr); setSync(error ? 'error' : 'ok');
+  if (!error) { data.auswahl = data.auswahl.filter(x => x.nr !== nr); renderCurrent(); }
+}
+async function importJournals(list) {
+  for (let i = 0; i < list.length; i += 200) { const { error } = await sb.from('journals').upsert(list.slice(i, i + 200)); if (error) return 'Fehler: ' + error.message; }
+  return 'ok ' + list.length;
+}
+
+
+/* ---------- Berichte ---------- */
+const REPORTS = {
+  fortschritt: { t: 'Fortschrittsbericht', d: 'Gesamtstand für Betreuungsgespräche: Meilensteine, Datenströme, Dokumentenanalyse, Publikationen, nächste Termine.' },
+  meilensteine: { t: 'Arbeits- und Zeitplan', d: 'Alle Meilensteine mit Zeitraum, Status, Fortschritt und Zeitleiste.' },
+  erhebung: { t: 'Stand der Datenerhebung', d: 'Rekrutierung und Termine je Datenstrom, pseudonymisiert (nur IP-Nummern).' },
+  doku: { t: 'Dokumentenanalyse', d: 'Kennzahlen der Recherche-Checkliste und vollständige Tabelle der Analyseeinheiten.' },
+  pub: { t: 'Publikationsplanung', d: 'Strategie, Anforderungen, Pipeline mit Einreichketten und Journal-Shortlist.' }
+};
+let repSel = 'fortschritt', repOpt = { anlass: '', notiz: '', docFilter: 'Alle', inclStrat: true };
+function renderBerichte(el) {
+  el.innerHTML = `
+    <div class="streams" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr))">${Object.entries(REPORTS).map(([k, r]) => `
+      <div class="stream" style="cursor:pointer;${repSel === k ? 'border-color:rgba(255,158,27,.6);background:linear-gradient(180deg,rgba(255,158,27,.08),var(--card))' : ''}" onclick="repSel='${k}';renderCurrent()">
+        <div class="top"><div class="ico">${icon('report')}</div>${repSel === k ? '<span class="badge b-orange">Ausgewählt</span>' : ''}</div>
+        <h4>${r.t}</h4><div class="desc">${r.d}</div></div>`).join('')}</div>
+    <div class="card"><div class="card-head"><h3>Optionen</h3><span class="num">${REPORTS[repSel].t}</span></div>
+      <div class="form-grid">
+        <div class="fg"><label>Anlass / Empfänger:in</label><input id="rep-anlass" value="${esc(repOpt.anlass)}" placeholder="z. B. Betreuungsgespräch mit Prof. Müller" oninput="repOpt.anlass=this.value"></div>
+        ${repSel === 'doku' ? `<div class="fg"><label>Einheiten</label><select onchange="repOpt.docFilter=this.value">${['Alle','Prio A','Einschluss F1','Offen'].map(x => `<option ${repOpt.docFilter === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div>` : '<div></div>'}
+        <div class="fg full"><label>Anmerkungen / Fragen (erscheinen im Bericht)</label><textarea placeholder="z. B. Fragen für das Gespräch, Entscheidungen, die anstehen" oninput="repOpt.notiz=this.value">${esc(repOpt.notiz)}</textarea></div>
+        <div class="form-actions" style="justify-content:space-between"><span class="dim" style="font-size:12.5px;align-self:center">Namen von Interviewpartner:innen erscheinen in keinem Bericht.</span>
+          <div style="display:flex;gap:8px"><button class="btn btn-ghost" onclick="buildReport()">Vorschau aktualisieren</button><button class="btn btn-primary" onclick="exportReport()">${icon('report').replace('<svg','<svg width="16" height="16"')} Als PDF speichern</button></div></div>
+      </div></div>
+    <div class="card" style="padding:0;overflow:hidden;background:#e9e6e0"><iframe id="rep-frame" title="Berichtsvorschau" style="width:100%;height:1100px;border:0;display:block"></iframe></div>`;
+  buildReport();
+}
+const R_CSS = `
+@page { size: A4; margin: 18mm 16mm 20mm 16mm; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { background: #e9e6e0; }
+body { font: 10pt/1.5 'Inter', Arial, sans-serif; color: #1d232a; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.page { background: #fff; max-width: 210mm; margin: 14px auto; padding: 18mm 16mm; box-shadow: 0 2px 18px rgba(0,0,0,.12); }
+@media print { html { background: #fff; } .page { margin: 0; padding: 0; box-shadow: none; max-width: none; } }
+.head { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1.5px solid #1d232a; padding-bottom: 10px; margin-bottom: 18px; }
+.eyebrow { font: 500 7.5pt 'IBM Plex Mono', monospace; letter-spacing: .14em; text-transform: uppercase; color: #5b6770; }
+.eyebrow b { color: #e8890c; font-weight: 500; }
+h1 { font: 400 24pt/1.1 'Newsreader', Georgia, serif; margin: 6px 0 4px; letter-spacing: -.01em; }
+h1 i { color: #e8890c; } h1 b { font-weight: 600; }
+.sub { color: #5b6770; font-size: 9.5pt; max-width: 125mm; }
+.meta { text-align: right; font: 8pt 'IBM Plex Mono', monospace; color: #5b6770; line-height: 1.7; white-space: nowrap; }
+h2 { font: 400 14pt 'Newsreader', Georgia, serif; margin: 20px 0 8px; break-after: avoid; }
+h2 .n { font: 500 8pt 'IBM Plex Mono', monospace; color: #e8890c; margin-right: 8px; vertical-align: 2px; }
+h2 i { color: #e8890c; }
+h3 { font: 600 10pt 'Inter', sans-serif; margin: 12px 0 4px; break-after: avoid; }
+p { margin: 4px 0; }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 6px 0 4px; }
+.kpi { border: 1px solid #d9dde1; border-radius: 6px; padding: 8px 10px; break-inside: avoid; }
+.kpi .v { font: 400 18pt/1.1 'Newsreader', Georgia, serif; margin: 3px 0 1px; }
+.kpi .v small { font-size: 10pt; color: #8a949c; }
+.kpi .l { font: 500 7pt 'IBM Plex Mono', monospace; letter-spacing: .1em; text-transform: uppercase; color: #5b6770; }
+.kpi .s { font-size: 8pt; color: #5b6770; }
+table { width: 100%; border-collapse: collapse; margin: 6px 0; font-size: 8.5pt; }
+thead { display: table-header-group; }
+th { text-align: left; font: 500 7pt 'IBM Plex Mono', monospace; letter-spacing: .08em; text-transform: uppercase; color: #5b6770; border-bottom: 1px solid #1d232a; padding: 5px 6px; }
+td { padding: 5px 6px; border-bottom: 1px solid #e3e6e9; vertical-align: top; }
+tr { break-inside: avoid; }
+.code { font: 500 8pt 'IBM Plex Mono', monospace; color: #e8890c; white-space: nowrap; }
+.bar { height: 4px; background: #eceef0; border-radius: 2px; overflow: hidden; margin-top: 3px; min-width: 50px; }
+.bar > div { height: 100%; background: #e8890c; }
+.pill { display: inline-block; font: 500 7pt 'IBM Plex Mono', monospace; letter-spacing: .05em; text-transform: uppercase; padding: 1px 6px; border-radius: 10px; border: 1px solid #c9ced3; color: #4a555e; white-space: nowrap; }
+.pill.g { border-color: #7cc5a5; color: #23784f; } .pill.o { border-color: #f0b25e; color: #a85f00; } .pill.b { border-color: #8db3db; color: #2c5d8f; } .pill.r { border-color: #e9a0a0; color: #a33a3a; }
+.box { border-left: 3px solid #e8890c; background: #fbf6ee; padding: 8px 12px; margin: 8px 0; white-space: pre-wrap; break-inside: avoid; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.card { border: 1px solid #d9dde1; border-radius: 6px; padding: 10px 12px; break-inside: avoid; margin-bottom: 8px; }
+.card .k { font: 500 7pt 'IBM Plex Mono', monospace; letter-spacing: .1em; text-transform: uppercase; color: #e8890c; }
+.card .t { font: 400 12pt/1.25 'Newsreader', Georgia, serif; margin: 3px 0 6px; }
+.small { font-size: 8.5pt; color: #5b6770; }
+.tl { position: relative; height: 0; margin: 8px 0 4px; }
+.foot { margin-top: 22px; padding-top: 8px; border-top: 1px solid #d9dde1; font: 7.5pt 'IBM Plex Mono', monospace; color: #8a949c; display: flex; justify-content: space-between; }
+.pb { break-before: page; }
+`;
+const rPill = (v, map) => { const c = (map || {})[v] || ({ ja: 'g', nein: 'r', abgeschlossen: 'g', 'in Arbeit': 'b', offen: '', 'nur auf Anfrage': 'o', angefordert: 'o', unklar: 'o' })[v] || ''; return v ? `<span class="pill ${c}">${esc(v)}</span>` : '<span class="small">—</span>'; };
+const rStatus = s => rPill((STATUS[s] || [s])[0], { 'Abgeschlossen': 'g', 'In Bearbeitung': 'b', 'Verzögert': 'r', 'Geplant': '' });
+const rKat = k => k ? `<span class="pill ${({ A: 'g', B: 'b', C: 'o', D: '', E: 'r', F: 'r' })[k] || ''}">Kat. ${esc(k)}</span>` : '';
+function rKpi(l, v, sm) { return `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${sm || ''}</div></div>`; }
+function rMilestones() {
+  const ms = [...data.meilensteine].sort(msSort);
+  return `<table><thead><tr><th>Nr.</th><th>Meilenstein</th><th>Kategorie</th><th>Zeitraum</th><th>Status</th><th style="width:70px">Fortschritt</th></tr></thead><tbody>${ms.map(m => { const p = m.status === 'abgeschlossen' ? 100 : (m.fortschritt || 0);
+    return `<tr><td class="code">${esc(msCode(m.titel))}</td><td><b>${esc(msTitle(m.titel))}</b>${m.beschreibung ? `<div class="small">${esc(m.beschreibung)}</div>` : ''}</td><td>${esc(m.kategorie || '')}</td><td style="white-space:nowrap">${fmtDate(m.start)} – ${fmtDate(m.faellig)}</td><td>${rStatus(m.status)}</td><td>${p} %<div class="bar"><div style="width:${p}%"></div></div></td></tr>`; }).join('')}</tbody></table>`;
+}
+function rTimeline() {
+  const ms = [...data.meilensteine].filter(m => m.start || m.faellig).sort(msSort); if (!ms.length) return '';
+  const min = new Date(Math.min(...ms.map(m => +new Date(m.start || m.faellig)))); min.setDate(1);
+  const max = new Date(Math.max(...ms.map(m => +new Date(m.faellig || m.start)))); max.setMonth(max.getMonth() + 1, 1);
+  const pos = d => (new Date(d) - min) / (max - min) * 100, now = new Date();
+  const years = []; for (let y = min.getFullYear(); y <= max.getFullYear(); y++) years.push(y);
+  const col = { Organisation: '#8a949c', Empirie: '#e8890c', Datenanalyse: '#4f86c0', Publikation: '#2f9a6b', Schreiben: '#9a6fd0' };
+  return `<div style="position:relative;margin:10px 0 4px">${ms.map(m => { const a = pos(m.start || m.faellig), b = pos(m.faellig || m.start), c = col[m.kategorie] || '#8a949c', done = m.status === 'abgeschlossen';
+    return `<div style="display:grid;grid-template-columns:42mm 1fr;align-items:center;height:15px;font-size:7.5pt"><div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span class="code">${esc(msCode(m.titel))}</span> ${esc(msTitle(m.titel))}</div><div style="position:relative;height:9px;background:repeating-linear-gradient(90deg,#f3f4f5 0 1px,transparent 1px 8.33%)"><div style="position:absolute;top:0;bottom:0;left:${a}%;width:${Math.max(.8, b - a)}%;background:${done ? c : c + '40'};border:1px solid ${c};border-radius:3px"></div>${now >= min && now <= max ? `<div style="position:absolute;top:-3px;bottom:-3px;left:${pos(now)}%;width:1.5px;background:#1d232a"></div>` : ''}</div></div>`; }).join('')}
+    <div style="display:grid;grid-template-columns:42mm 1fr;font:7pt 'IBM Plex Mono',monospace;color:#8a949c;margin-top:3px"><span></span><div style="display:flex;justify-content:space-between">${years.map(y => `<span>${y}</span>`).join('')}</div></div>
+    <div class="small" style="margin-top:4px">Senkrechte Linie: heute (${fmtDate(new Date().toISOString().slice(0,10))}). Gefüllte Balken: abgeschlossen.</div></div>`;
+}
+function rStreams() {
+  return `<table><thead><tr><th>Datenstrom</th><th>Umfang laut Konzept</th><th>Stand</th><th>Status</th><th style="width:70px">Fortschritt</th></tr></thead><tbody>${STREAMS.map(st => { const m = findMs(st.ms); const ks = data.kontakte.filter(k => streamOf(k) === st.key); const p = m ? (m.status === 'abgeschlossen' ? 100 : m.fortschritt || 0) : 0;
+    const stand = st.key === 'Dokumentenanalyse' ? `${data.doku.filter(x => x.status === 'abgeschlossen').length} von ${data.doku.length} Einheiten recherchiert, ${data.doku.filter(x => x.einschluss === 'ja').length} im Einschluss` : `${ks.filter(k => k.interview_status === 'durchgeführt').length} durchgeführt, ${ks.filter(k => ['zugesagt','angefragt'].includes(k.interview_status)).length} zugesagt oder angefragt`;
+    return `<tr><td><span class="code">${st.ms}</span> <b>${st.key === 'ESM' ? 'Tagebuchstudie' : st.key}</b></td><td class="small">${esc(st.desc)}</td><td>${stand}</td><td>${m ? rStatus(m.status) : ''}</td><td>${p} %<div class="bar"><div style="width:${p}%"></div></div></td></tr>`; }).join('')}</tbody></table>`;
+}
+function ipOf(t) { const m = /IP\s?\d+/i.exec(t.titel || ''); return m ? m[0].toUpperCase().replace(/\s/, '') : null; }
+function rTermineSafe(list) {
+  return `<table><thead><tr><th>Datum</th><th>Termin</th><th>Typ</th><th>Format</th></tr></thead><tbody>${list.map(t => { const ip = ipOf(t); const title = ip ? `Einzelinterview ${ip}` : (t.typ === 'Interview' || t.typ === 'Fokusgruppe' ? (t.typ === 'Fokusgruppe' ? 'Fokusgruppe' : 'Interview') : t.titel);
+    const fmt = /zoom|teams|http/i.test(t.ort || '') ? 'Online' : (t.ort ? 'Vor Ort' : '—');
+    return `<tr><td style="white-space:nowrap">${fmtDT(t.datum)}</td><td>${esc(title)}</td><td>${esc(t.typ || '')}</td><td>${fmt}</td></tr>`; }).join('')}</tbody></table>`;
+}
+function rDokuKpis() {
+  const D = data.doku, c = f => D.filter(f).length, abg = c(x => x.status === 'abgeschlossen');
+  return `<div class="kpis">${rKpi('Recherche', `${abg}<small> / ${D.length}</small>`, `${D.length ? Math.round(abg / D.length * 100) : 0} % abgeschlossen`)}${rKpi('CA nachweisbar', `${c(x => x.ca_nachweis === 'ja')}<small> ja</small>`, `${c(x => x.ca_nachweis === 'nein')} nein · ${c(x => !x.ca_nachweis || ['offen','unklar'].includes(x.ca_nachweis))} offen/unklar`)}${rKpi('Dokumente', `${c(x => x.dokument === 'ja')}`, 'beschafft')}${rKpi('Einschluss F1', `${c(x => x.einschluss === 'ja')}`, `Prio A ${c(x => x.prio === 'A')} · B ${c(x => x.prio === 'B')} · C ${c(x => x.prio === 'C')}`)}</div>
+  <table><thead><tr><th>Kategorie</th><th>Einheiten</th><th>Recherche abgeschlossen</th><th>CA ja</th><th>Einschluss</th></tr></thead><tbody>${DOK_KAT.map(k => { const a = D.filter(x => x.kategorie === k), d = a.filter(x => x.status === 'abgeschlossen').length;
+    return `<tr><td><b>${esc(k)}</b></td><td>${a.length}</td><td>${d} (${a.length ? Math.round(d / a.length * 100) : 0} %)<div class="bar"><div style="width:${a.length ? d / a.length * 100 : 0}%"></div></div></td><td>${a.filter(x => x.ca_nachweis === 'ja').length}</td><td>${a.filter(x => x.einschluss === 'ja').length}</td></tr>`; }).join('')}</tbody></table>`;
+}
+function rPubs(full) {
+  const P = [...data.pubs].sort((a, b) => (a.sort || 0) - (b.sort || 0));
+  if (!P.length) return '<p class="small">Noch keine Publikationsvorhaben angelegt.</p>';
+  return P.map(p => { const z = jById(p.zieljournal), alts = (p.alternativen || '').split(',').map(x => jById(x.trim())).filter(Boolean);
+    return `<div class="card"><div class="k">${esc(p.meilenstein || '')} · ${esc(p.typ || '')} · ${esc(p.sprache || '')}</div><div class="t">${esc(p.titel)}</div>
+      ${p.fragestellung ? `<p class="small">${esc(p.fragestellung)}</p>` : ''}
+      <table style="margin-top:6px"><tbody>
+        <tr><td style="width:36mm" class="small">Status</td><td>${rPill(p.status, { Akzeptiert: 'g', Publiziert: 'g', Abgelehnt: 'r', Eingereicht: 'b', 'In Begutachtung': 'b', Revision: 'o' })}</td></tr>
+        <tr><td class="small">Zieljournal</td><td>${z ? `${esc(z.name)} ${rKat(z.kat)}` : '<span class="small">noch offen</span>'}</td></tr>
+        ${alts.length ? `<tr><td class="small">Einreichkette danach</td><td>${alts.map((a, i) => `${i + 2}. ${esc(a.name)} ${rKat(a.kat)}`).join('<br>')}</td></tr>` : ''}
+        ${p.datenbasis ? `<tr><td class="small">Datenbasis</td><td>${esc(p.datenbasis)}</td></tr>` : ''}
+        ${full && p.autor_innen ? `<tr><td class="small">Autor:innen</td><td>${esc(p.autor_innen)}</td></tr>` : ''}
+        <tr><td class="small">Einreichung</td><td>geplant ${fmtDate(p.einreichung_geplant)}${p.einreichung_ist ? ` · erfolgt ${fmtDate(p.einreichung_ist)}` : ''}${p.entscheidung ? ` · Entscheidung ${fmtDate(p.entscheidung)}` : ''}${p.doi ? ` · DOI ${esc(p.doi)}` : ''}</td></tr>
+        ${full && p.notizen ? `<tr><td class="small">Notizen</td><td>${esc(p.notizen)}</td></tr>` : ''}
+      </tbody></table></div>`; }).join('');
+}
+function rHead(title, sub) {
+  const today = new Date().toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  return `<div class="head"><div><div class="eyebrow"><b>●</b> Dissertation · UMIT TIROL · Dr. phil. Pflegewissenschaft</div><h1>${title}</h1><div class="sub">${sub}</div></div>
+    <div class="meta">Stefan Hütt, BSc, MSc<br>Stand ${today}${repOpt.anlass ? `<br>${esc(repOpt.anlass)}` : ''}</div></div>`;
+}
+function rFoot() { return `<div class="foot"><span>Clinical Assessment in der Pflege · Dissertationsmanager</span><span>Erstellt am ${new Date().toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })}</span></div>`; }
+function rNotes() { return repOpt.notiz.trim() ? `<h2><span class="n">●</span>Anmerkungen und <i>Fragen</i></h2><div class="box">${esc(repOpt.notiz.trim())}</div>` : ''; }
+function reportBody(k) {
+  const now = new Date();
+  const ms = [...data.meilensteine].sort(msSort);
+  const sub = 'Clinical Assessment in der Pflege im Spannungsfeld von Lehre, Lernen und Anwendung';
+  let n = 0; const H = (a, b) => `<h2><span class="n">${String(++n).padStart(2, '0')}</span>${a}${b ? `<i>${b}</i>` : ''}</h2>`;
+  if (k === 'fortschritt') {
+    const up = data.termine.filter(t => new Date(t.datum) >= now).sort((a, b) => new Date(a.datum) - new Date(b.datum)).slice(0, 8);
+    const next = ms.filter(m => m.status !== 'abgeschlossen' && m.faellig).sort((a, b) => new Date(a.faellig) - new Date(b.faellig))[0];
+    const late = ms.filter(m => m.status !== 'abgeschlossen' && m.faellig && daysUntil(m.faellig) < 0);
+    const stale = ms.filter(m => m.status === 'geplant' && m.start && new Date(m.start) <= now);
+    const ivDone = data.kontakte.filter(k => k.interview_status === 'durchgeführt').length;
+    return rHead('Fortschritts<i>bericht</i>', sub) + rNotes() +
+      H('Überblick') + `<div class="kpis">${rKpi('Gesamtfortschritt', overallProgress() + '<small> %</small>', 'gewichtet nach Dauer')}${rKpi('Meilensteine', `${ms.filter(m => m.status === 'abgeschlossen').length}<small> / ${ms.length}</small>`, 'abgeschlossen')}${rKpi('Nächste Deadline', next ? daysUntil(next.faellig) + '<small> Tage</small>' : '—', next ? esc(msCode(next.titel)) + ' · ' + fmtDate(next.faellig) : '')}${rKpi('Interviews', ivDone, 'durchgeführt')}</div>
+      <p class="small" style="margin-top:6px">Aktuelle Phase: ${esc(currentPhase())} · Format: ${DISS.format} · Betreuung: ${DISS.betreuung}</p>` +
+      H('Zeit', 'plan') + rTimeline() +
+      H('Meilen', 'steine') + rMilestones() +
+      (late.length || stale.length ? `<h3>Abweichungen</h3><ul style="margin-left:16px">${late.map(m => `<li>${esc(msCode(m.titel))} ${esc(msTitle(m.titel))}: Fälligkeit ${fmtDate(m.faellig)} überschritten.</li>`).join('')}${stale.map(m => `<li>${esc(msCode(m.titel))} ${esc(msTitle(m.titel))}: Start ${fmtDate(m.start)}, Status noch „Geplant“.</li>`).join('')}</ul>` : '') +
+      H('Daten', 'erhebung') + rStreams() +
+      H('Dokumenten', 'analyse') + rDokuKpis() +
+      H('Publikations', 'planung') + rPubs(false) +
+      H('Nächste ', 'Termine') + (up.length ? rTermineSafe(up) : '<p class="small">Keine anstehenden Termine.</p>') + rFoot();
+  }
+  if (k === 'meilensteine') return rHead('Arbeits- und <i>Zeitplan</i>', sub) + rNotes() + H('Zeit', 'leiste') + rTimeline() + H('Meilen', 'steine') + rMilestones() + rFoot();
+  if (k === 'erhebung') {
+    const iv = data.termine.filter(t => ['Interview','Fokusgruppe'].includes(t.typ) || ipOf(t)).sort((a, b) => new Date(a.datum) - new Date(b.datum));
+    return rHead('Stand der <i>Datenerhebung</i>', sub) + rNotes() + H('Daten', 'ströme') + rStreams() +
+      (data.iv.length ? H('Einzel', 'interviews') + rInterviews() : '') + H('Erhebungs', 'termine') + (iv.length ? rTermineSafe(iv) : '<p class="small">Keine Termine.</p>') +
+      `<p class="small" style="margin-top:8px">Pseudonymisiert: Interviewpartner:innen erscheinen nur mit IP-Nummer.</p>` + rFoot();
+  }
+  if (k === 'doku') {
+    const f = { 'Alle': () => true, 'Prio A': x => x.prio === 'A', 'Einschluss F1': x => x.einschluss === 'ja', 'Offen': x => x.status !== 'abgeschlossen' }[repOpt.docFilter];
+    const L = data.doku.filter(f);
+    return rHead('Dokumenten<i>analyse</i>', 'Recherche-Checkliste der Analyseeinheiten (M2a) · ' + esc(repOpt.docFilter)) + rNotes() + H('Kenn', 'zahlen') + rDokuKpis() +
+      H('Analyse', 'einheiten') + `<table><thead><tr><th>ID</th><th>Hochschule · Studiengang</th><th>Abschluss</th><th>Curriculum</th><th>CA</th><th>Dokument</th><th>Einschluss</th><th>Status</th></tr></thead><tbody>${L.map(x => `<tr><td class="code">${esc(x.id)}</td><td><b>${esc(x.studiengang)}</b><div class="small">${esc(x.hochschule)} · ${esc(x.bundesland || '')}</div>${x.naechster_schritt ? `<div class="small" style="color:#a85f00">→ ${esc(x.naechster_schritt)}</div>` : ''}</td><td>${esc(x.abschluss || '')}${x.ects && x.ects !== 'k.A.' ? `<div class="small">${esc(x.ects)} ECTS</div>` : ''}</td><td>${rPill(x.studienplan)}</td><td>${rPill(x.ca_nachweis)}</td><td>${rPill(x.dokument)}</td><td>${rPill(x.einschluss)}</td><td>${rPill(x.status)}</td></tr>`).join('')}</tbody></table>` + rFoot();
+  }
+  if (k === 'pub') {
+    const A = data.auswahl.map(a => ({ ...a, j: jById(a.nr) })).filter(a => a.j).sort((a, b) => (a.prio || 'z').localeCompare(b.prio || 'z'));
+    return rHead('Publikations<i>planung</i>', sub + ' · kumulative Dissertation') + rNotes() +
+      (data.settings.publikationsstrategie ? H('Strate', 'gie') + `<div class="box">${esc(data.settings.publikationsstrategie)}</div>` : '') +
+      (data.settings.anforderungen ? H('Anforderungen ', 'UMIT') + `<div class="box" style="border-color:#5b6770;background:#f4f5f6">${esc(data.settings.anforderungen)}</div>` : '') +
+      H('Publikations', 'vorhaben') + rPubs(true) +
+      H('Journal-', 'Shortlist') + `<table><thead><tr><th>Journal</th><th>Kat.</th><th>Eignung</th><th>Prio</th><th>Sprache</th><th>Notiz</th></tr></thead><tbody>${A.map(a => `<tr><td><b>${esc(a.j.name)}</b><div class="small">${esc(a.j.verlag || '')}${a.j.issn ? ' · ISSN ' + esc(a.j.issn) : ''}</div></td><td>${rKat(a.j.kat)}</td><td>${esc(a.eignung || '')}</td><td>${esc(a.prio || '')}</td><td>${esc(a.sprache || '')}</td><td class="small">${esc(a.notiz || '')}</td></tr>`).join('')}</tbody></table>
+      <p class="small">Kategorien laut Anlage 1 des Merkblatts zu kumulativen Dissertationen (AGFE, UMIT TIROL); Einstufungen laut Anlage 2, Stand 01.07.2026.</p>` + rFoot();
+  }
+  return '';
+}
+function reportHTML() {
+  const today = new Date().toISOString().slice(0, 10);
+  return `<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>${today} ${REPORTS[repSel].t} Dissertation Hütt</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+    <style>${R_CSS}</style></head><body><div class="page">${reportBody(repSel)}</div></body></html>`;
+}
+function buildReport() { const f = document.getElementById('rep-frame'); if (f) f.srcdoc = reportHTML(); }
+function exportReport() {
+  const f = document.getElementById('rep-frame');
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (isIOS || !f) { const w = window.open('', '_blank'); if (!w) { alert('Bitte Pop-ups erlauben.'); return; } w.document.write(reportHTML()); w.document.close(); setTimeout(() => w.print(), 900); return; }
+  f.srcdoc = reportHTML();
+  f.onload = () => { f.onload = null; setTimeout(() => { try { f.contentWindow.document.fonts.ready.then(() => { f.contentWindow.focus(); f.contentWindow.print(); }); } catch (e) { f.contentWindow.print(); } }, 300); };
+}
+
+
+/* ---------- Interviews (pseudonymisiert) ---------- */
+const IV_STEPS = [['transkript_geprueft','Transkript geprüft'],['pseudonymisiert','Pseudonymisiert'],['in_maxqda','In MAXQDA'],['kodiert','Kodiert']];
+const IV_MODUS = ['Video (Zoom)','Video (MS Teams)','Telefon','persönlich','Sonstiges'];
+function ivStats() {
+  const I = data.iv, dur = I.map(x => x.dauer_min).filter(Boolean), tot = dur.reduce((a, b) => a + b, 0);
+  return { n: I.length, tot, avg: dur.length ? Math.round(tot / dur.length) : 0, min: dur.length ? Math.min(...dur) : 0, max: dur.length ? Math.max(...dur) : 0 };
+}
+function renderIv(el) {
+  const I = [...data.iv].sort((a, b) => a.ip.localeCompare(b.ip, 'de', { numeric: true })), S = ivStats();
+  const by = f => I.reduce((m, x) => { const k = f(x) || 'nicht angegeben'; m[k] = (m[k] || 0) + 1; return m; }, {});
+  const set = by(x => x.setting), mod = by(x => x.modus);
+  const stepDone = k => I.filter(x => x[k]).length;
+  const bars = o => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div style="display:grid;grid-template-columns:130px 1fr 28px;gap:10px;align-items:center;padding:4px 0;font-size:13px"><span>${esc(k)}</span><div class="bar" style="height:8px"><div style="width:${v / Math.max(1, I.length) * 100}%"></div></div><span class="num" style="text-align:right">${v}</span></div>`).join('');
+  el.innerHTML = `
+    <div class="card" style="border-color:rgba(255,158,27,.35);padding:14px 18px;font-size:13px;color:var(--muted);line-height:1.55">
+      <b style="color:var(--orange-2)">Pseudonymisiert.</b> Hier stehen nur Pseudonyme (IP-Codes). Die Zuordnungsliste mit Klarnamen und Kontaktdaten bleibt laut Forschungskonzept und Ethikfreigabe getrennt und verschlüsselt außerhalb des Managers.</div>
+    <div class="kpis">
+      <div class="kpi"><div class="eyebrow">Interviews</div><div class="v">${S.n}<small> / 8–10</small></div><div class="s">geführt laut Liste</div></div>
+      <div class="kpi"><div class="eyebrow">Material</div><div class="v">${Math.floor(S.tot / 60)}<small> h ${S.tot % 60} min</small></div><div class="s">Audiomaterial gesamt</div></div>
+      <div class="kpi"><div class="eyebrow">Dauer</div><div class="v">${S.avg}<small> min</small></div><div class="s">Durchschnitt · ${S.min}–${S.max} min</div></div>
+      <div class="kpi"><div class="eyebrow">Kodiert</div><div class="v">${stepDone('kodiert')}<small> / ${S.n}</small></div><div class="s">${stepDone('in_maxqda')} in MAXQDA importiert</div></div>
+    </div>
+    <div class="grid-2" style="grid-template-columns:1fr 1fr 1fr">
+      <div class="card"><div class="card-head"><h3>Settings <i>(Variation)</i></h3></div>${bars(set) || '<div class="empty">—</div>'}</div>
+      <div class="card"><div class="card-head"><h3>Modus</h3></div>${bars(mod) || '<div class="empty">—</div>'}</div>
+      <div class="card"><div class="card-head"><h3>Aufbereitung</h3><span class="num">bis zur Kodierung</span></div>${IV_STEPS.map(([k, l]) => { const d = stepDone(k); return `<div style="display:grid;grid-template-columns:130px 1fr 40px;gap:10px;align-items:center;padding:4px 0;font-size:13px"><span>${l}</span><div class="bar" style="height:8px"><div style="width:${S.n ? d / S.n * 100 : 0}%"></div></div><span class="num" style="text-align:right">${d}/${S.n}</span></div>`; }).join('')}</div>
+    </div>
+    <div class="card">${!I.length ? '<div class="empty">Noch keine Interviews erfasst.</div>' : `<div class="table-wrap"><table><thead><tr><th>Code</th><th>Setting</th><th>Einverständnis</th><th>Interview</th><th>Dauer</th><th>Modus</th><th>Dateien</th>${IV_STEPS.map(([, l]) => `<th style="text-align:center">${l.replace(' ', '<br>')}</th>`).join('')}<th></th></tr></thead><tbody>
+      ${I.map(x => `<tr style="cursor:pointer" onclick="openIvModal('${esc(x.ip)}')"><td style="font:500 13px var(--mono);color:var(--orange)">${esc(x.ip)}</td><td>${esc(x.setting || '—')}${x.anmerkung ? `<div class="dim" style="font-size:12px">${esc(x.anmerkung)}</div>` : ''}</td>
+        <td style="white-space:nowrap">${fmtDate(x.einverstaendnis)}</td><td style="white-space:nowrap">${fmtDate(x.datum)}</td><td>${x.dauer_min ? x.dauer_min + ' min' : '—'}</td><td style="font-size:12.5px">${esc(x.modus || '—')}</td>
+        <td style="font:11px var(--mono);color:var(--dim);line-height:1.6">Audio ${esc(x.audio || '—')}<br>Transkript ${esc(x.transkript || '—')}<br>MAXQDA ${esc(x.maxqda || '—')}</td>
+        ${IV_STEPS.map(([k]) => `<td style="text-align:center" onclick="event.stopPropagation();toggleIv('${esc(x.ip)}','${k}')"><span style="display:inline-flex;width:20px;height:20px;border-radius:6px;align-items:center;justify-content:center;border:1px solid ${x[k] ? 'var(--green)' : 'var(--line-2)'};background:${x[k] ? 'rgba(95,195,154,.18)' : 'transparent'};color:var(--green);cursor:pointer">${x[k] ? '✓' : ''}</span></td>`).join('')}
+        <td><button class="btn-icon" onclick="event.stopPropagation();openIvModal('${esc(x.ip)}')">${icon('edit')}</button></td></tr>`).join('')}
+    </tbody></table></div>`}</div>
+    ${S.n ? `<div class="dim" style="font-size:12.5px;margin:4px 2px">Einverständnis bei allen ${I.filter(x => x.einverstaendnis).length === S.n ? 'dokumentiert' : 'noch nicht vollständig dokumentiert (' + I.filter(x => !x.einverstaendnis).map(x => x.ip).join(', ') + ')'}. Tipp: Häkchen direkt in der Tabelle anklicken.</div>` : ''}`;
+}
+async function toggleIv(ip, k) {
+  const x = data.iv.find(i => i.ip === ip); const v = !x[k];
+  setSync('loading'); const { error } = await sb.from('interviews').update({ [k]: v }).eq('ip', ip); setSync(error ? 'error' : 'ok');
+  if (!error) { x[k] = v; renderCurrent(); }
+}
+function openIvModal(ip) {
+  const x = ip ? data.iv.find(i => i.ip === ip) : null;
+  const next = 'IP' + String((data.iv.map(i => parseInt(i.ip.replace(/\D/g, '')) || 0).reduce((a, b) => Math.max(a, b), 0)) + 1).padStart(2, '0');
+  showModal(`<div class="eyebrow">Einzelinterview · pseudonymisiert</div><h3>${x ? esc(x.ip) : 'Neues Interview'}</h3>
+    <form class="form-grid" onsubmit="saveIv(event,'${x ? esc(x.ip) : ''}')">
+      ${x ? '' : `<div class="fg"><label>Pseudonym (Code) *</label><input name="ip" required value="${next}"></div>`}
+      <div class="fg ${x ? 'full' : ''}"><label>Setting (ohne Institutionsnamen)</label><input name="setting" value="${esc(x?.setting)}" placeholder="z. B. Intensiv, Notfall, Langzeitpflege"></div>
+      <div class="fg"><label>Einverständnis erhalten am</label><input type="date" name="einverstaendnis" value="${x?.einverstaendnis || ''}"></div>
+      <div class="fg"><label>Datum Interview</label><input type="date" name="datum" value="${x?.datum || ''}"></div>
+      <div class="fg"><label>Dauer (Min.)</label><input type="number" min="0" name="dauer_min" value="${x?.dauer_min ?? ''}"></div>
+      <div class="fg"><label>Modus / Ort</label><select name="modus"><option value="">—</option>${IV_MODUS.map(m => `<option ${x?.modus === m ? 'selected' : ''}>${m}</option>`).join('')}</select></div>
+      <div class="fg"><label>Audiodatei (PLAUD)</label><input name="audio" value="${esc(x?.audio)}"></div>
+      <div class="fg"><label>Transkript-Dateiname</label><input name="transkript" value="${esc(x?.transkript)}"></div>
+      <div class="fg"><label>MAXQDA-Fall-ID</label><input name="maxqda" value="${esc(x?.maxqda)}"></div>
+      <div class="fg full"><label>Anmerkungen (keine personenbezogenen Daten)</label><textarea name="anmerkung">${esc(x?.anmerkung)}</textarea></div>
+      <div class="fg full"><label>Aufbereitung</label><div style="display:flex;gap:8px;flex-wrap:wrap">${IV_STEPS.map(([k, l]) => `<label class="chip ${x?.[k] ? 'on' : ''}" style="text-transform:none;letter-spacing:0;font:500 12px var(--sans);display:inline-flex;gap:6px;align-items:center"><input type="checkbox" name="${k}" ${x?.[k] ? 'checked' : ''} style="width:auto;accent-color:var(--orange)">${l}</label>`).join('')}</div></div>
+      <div class="form-actions">${x ? `<button type="button" class="btn btn-ghost" style="margin-right:auto;color:var(--red)" onclick="closeModal();deleteIv('${esc(x.ip)}')">Löschen</button>` : ''}<button type="button" class="btn btn-ghost" onclick="closeModal()">Abbrechen</button><button class="btn btn-primary" type="submit">Speichern</button></div>
+    </form>`);
+}
+async function saveIv(e, ip) {
+  e.preventDefault(); const f = new FormData(e.target);
+  const obj = { ip: ip || f.get('ip').trim().toUpperCase() };
+  ['setting','einverstaendnis','datum','modus','audio','transkript','maxqda','anmerkung'].forEach(k => obj[k] = f.get(k) || null);
+  obj.dauer_min = f.get('dauer_min') ? +f.get('dauer_min') : null;
+  IV_STEPS.forEach(([k]) => obj[k] = !!f.get(k));
+  if (!ip && data.iv.some(i => i.ip === obj.ip)) { alert('Dieser Code existiert bereits.'); return; }
+  if (await upsertItem('interviews', obj)) { const o = data.iv.find(i => i.ip === obj.ip); if (o) Object.assign(o, obj); else data.iv.push(obj); closeModal(); renderCurrent(); }
+}
+async function deleteIv(ip) {
+  if (!confirm('Interview ' + ip + ' wirklich löschen?')) return;
+  setSync('loading'); const { error } = await sb.from('interviews').delete().eq('ip', ip); setSync(error ? 'error' : 'ok');
+  if (!error) { data.iv = data.iv.filter(i => i.ip !== ip); renderCurrent(); }
+}
+function rInterviews() {
+  const I = [...data.iv].sort((a, b) => a.ip.localeCompare(b.ip, 'de', { numeric: true })); if (!I.length) return '';
+  const S = ivStats();
+  return `<p class="small">${S.n} Interviews · ${Math.floor(S.tot / 60)} h ${S.tot % 60} min Audiomaterial · Ø ${S.avg} min (${S.min}–${S.max} min)</p>
+  <table><thead><tr><th>Code</th><th>Setting</th><th>Datum</th><th>Dauer</th><th>Modus</th>${IV_STEPS.map(([, l]) => `<th>${l}</th>`).join('')}</tr></thead><tbody>${I.map(x => `<tr><td class="code">${esc(x.ip)}</td><td>${esc(x.setting || '—')}</td><td>${fmtDate(x.datum)}</td><td>${x.dauer_min ? x.dauer_min + ' min' : '—'}</td><td>${esc(x.modus || '—')}</td>${IV_STEPS.map(([k]) => `<td>${x[k] ? '<span class="pill g">ja</span>' : '<span class="pill">offen</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+}
+
+/* ---------- Modal ---------- */
+function showModal(html) { document.getElementById('modal-content').innerHTML = html; document.getElementById('modal').style.display = 'flex'; }
+function closeModal() { document.getElementById('modal').style.display = 'none'; }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+
+/* ================= COCKPIT: Start · Projekte (GTD) · Lehre ================= */
+const GTD_COLS = [{k:'aktiv',t:'Aktiv',c:'#FF9E1B'},{k:'warten',t:'Warten auf',c:'#7aa7d6'},{k:'irgendwann',t:'Irgendwann/Vielleicht',c:'#768692'},{k:'erledigt',t:'Abgeschlossen',c:'#5fc39a'}];
+const GTD_BER = ['Studiengangsleitung','Dissertation','Publikation','Forschung','Lehre','Entwicklung','Privat'];
+const LEHRE_INST = [
+  {k:'umit',t:'UMIT',c:'#7aa7d6'},{k:'inc',t:'INC',c:'#c79bf0'},{k:'rk',t:'Rotes Kreuz',c:'#ef6b6b'},
+  {k:'fhcw',t:'FH Campus Wien',c:'#FFB859'},{k:'fhg',t:'FHG Tirol',c:'#5fc39a'},{k:'imc',t:'IMC Krems',c:'#FF9E1B'},{k:'andere',t:'Andere',c:'#a3b0ba'}];
+const LEHRE_STATUS = {'nicht-begonnen':['Nicht begonnen','b-gray'],'in-arbeit':['In Arbeit','b-orange'],'fertig':['Fertig','b-green']};
+const MONATE = ['Jänner','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const instOf = k => LEHRE_INST.find(i => i.k === k) || LEHRE_INST[LEHRE_INST.length-1];
+const instBadge = k => { const i = instOf(k); return `<span class="badge" style="color:${i.c};border-color:${i.c}66">${esc(i.t)}</span>`; };
+const lehreBadge = s => { const x = LEHRE_STATUS[s] || LEHRE_STATUS['nicht-begonnen']; return `<span class="badge ${x[1]}">${x[0]}</span>`; };
+
+function gtdNeeds(p) {
+  if (p.status === 'erledigt') return '';
+  const n = daysUntil(p.faellig);
+  if (n !== null && n < 0) return 'Überfällig';
+  if (p.status === 'aktiv' && !String(p.naechste || '').trim()) return 'Keine nächste Handlung';
+  if (p.status === 'warten' && p.geaendert && Date.now() - Date.parse(p.geaendert) > 14 * 864e5) return 'Seit über 14 Tagen unverändert';
+  return '';
+}
+function gtdSort(a, b) {
+  if (!!b.prio !== !!a.prio) return b.prio ? 1 : -1;
+  const da = a.faellig ? new Date(a.faellig) : null, db = b.faellig ? new Date(b.faellig) : null;
+  if (da && db && da - db) return da - db; if (da && !db) return -1; if (!da && db) return 1;
+  return String(a.titel || '').localeCompare(String(b.titel || ''), 'de');
+}
+function dueSpan(p) {
+  if (!p.faellig) return '';
+  const n = daysUntil(p.faellig), cls = p.status === 'erledigt' ? '' : n < 0 ? 'late' : n <= 7 ? 'soon' : '';
+  return `<span class="due ${cls}">${fmtDate(p.faellig)}</span>`;
+}
+const lehreDateLabel = e => e.datum_von ? (e.datum_bis && e.datum_bis !== e.datum_von ? `${fmtDate(e.datum_von).slice(0,6)}–${fmtDate(e.datum_bis)}` : fmtDate(e.datum_von)) : `${MONATE[e.monat-1]} ${e.jahr}`;
+
+/* ---------- Start ---------- */
+function renderStart(el) {
+  const now = new Date(), h = now.getHours();
+  const gruss = h < 11 ? 'Guten Morgen' : h < 17 ? 'Guten Tag' : 'Guten Abend';
+  const offen = data.gtd.filter(p => p.status !== 'erledigt');
+  const aktiv = data.gtd.filter(p => p.status === 'aktiv');
+  const needs = offen.filter(gtdNeeds);
+  const fokus = aktiv.filter(p => p.prio || (p.faellig && daysUntil(p.faellig) <= 7) || gtdNeeds(p)).sort(gtdSort);
+  const warten = data.gtd.filter(p => p.status === 'warten').sort(gtdSort);
+  const jahr = now.getFullYear(), mon = now.getMonth() + 1;
+  const lehreMon = data.lehre.filter(e => e.jahr === jahr && e.monat === mon).sort(lehreSort);
+  const lehreOffen = data.lehre.filter(e => e.status !== 'fertig' && (e.jahr * 12 + e.monat) >= (jahr * 12 + mon));
+  const p = overallProgress();
+  const ms = [...data.meilensteine].sort(msSort);
+  const nextMs = ms.filter(m => m.status !== 'abgeschlossen' && m.faellig).sort((a,b)=>new Date(a.faellig)-new Date(b.faellig))[0];
+  const ivDone = data.kontakte.filter(k => k.interview_status === 'durchgeführt').length;
+
+  // gemeinsame Terminliste: Dissertation + Lehre (mit Datum) + fällige Projekte, nächste 30 Tage
+  const lim = new Date(now.getTime() + 30 * 864e5), start0 = new Date(now); start0.setHours(0,0,0,0);
+  const ev = [
+    ...data.termine.filter(t => new Date(t.datum) >= now && new Date(t.datum) <= lim).map(t => ({ d: new Date(t.datum), t: t.titel, s: (t.typ || 'Termin') + (t.ort ? ' · ' + t.ort : ''), k: 'Dissertation', go: "showSection('termine')" })),
+    ...data.lehre.filter(e => e.datum_von && new Date(e.datum_bis || e.datum_von) >= start0 && new Date(e.datum_von) <= lim).map(e => ({ d: new Date(e.datum_von + 'T08:00:00'), t: e.titel, s: instOf(e.institution).t + (e.datum_bis && e.datum_bis !== e.datum_von ? ' · bis ' + fmtDate(e.datum_bis) : ''), k: 'Lehre', go: `openLehreModal('${e.id}')` })),
+    ...offen.filter(p => p.faellig && new Date(p.faellig) >= start0 && new Date(p.faellig) <= lim).map(p => ({ d: new Date(p.faellig + 'T09:00:00'), t: p.titel, s: 'Projekt fällig' + (p.bereich ? ' · ' + p.bereich : ''), k: 'Projekt', go: `openGtdModal('${p.id}')` }))
+  ].sort((a, b) => a.d - b.d);
+  const kCol = { Dissertation: 'b-blue', Lehre: 'b-green', Projekt: 'b-orange' };
+
+  el.innerHTML = `
+  <div class="card hero" style="grid-template-columns:1fr">
+    <svg class="rings" viewBox="0 0 420 420" fill="none"><circle cx="210" cy="210" r="200" stroke="rgba(118,134,146,.25)"/><circle cx="210" cy="210" r="150" stroke="rgba(255,158,27,.25)"/><circle cx="210" cy="210" r="100" stroke="rgba(118,134,146,.2)"/></svg>
+    <div style="position:relative;z-index:1">
+      <div class="eyebrow">${now.toLocaleDateString('de-AT',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</div>
+      <h1>${gruss}, <i>Stefan</i>.</h1>
+      <p>${needs.length ? `${needs.length} ${needs.length === 1 ? 'Projekt braucht' : 'Projekte brauchen'} deine Aufmerksamkeit` : 'Alle Projekte haben eine nächste Handlung'}${ev.length ? ` · nächster Termin: ${esc(ev[0].t)} am ${fmtDate(ev[0].d)}` : ''}.</p>
+    </div>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi click" onclick="showSection('gtd')"><div class="eyebrow">Projekte</div><div class="v">${aktiv.length}</div><div class="s">aktiv · ${warten.length} warten</div></div>
+    <div class="kpi click ${needs.length ? 'alert' : ''}" onclick="gtdReview=true;showSection('gtd')"><div class="eyebrow">Aufmerksamkeit</div><div class="v">${needs.length}</div><div class="s">${needs.length ? 'zur Durchsicht' : 'alles im grünen Bereich'}</div></div>
+    <div class="kpi click" onclick="showSection('lehre')"><div class="eyebrow">Lehre</div><div class="v">${lehreOffen.length}</div><div class="s">offene Einsätze ab ${MONATE[mon-1]}</div></div>
+    <div class="kpi click" onclick="showSection('dashboard')"><div class="eyebrow">Dissertation</div><div class="v">${p}<small>%</small></div><div class="s">${nextMs ? 'Nächster: ' + esc(msCode(nextMs.titel) || msTitle(nextMs.titel)) + ' · ' + fmtDate(nextMs.faellig) : ivDone + ' Interviews geführt'}</div></div>
+  </div>
+
+  <div class="grid-2">
+    <div>
+      <div class="card">
+        <div class="card-head"><h3>Fokus <i>heute</i></h3><button class="btn btn-ghost" onclick="showSection('gtd')">Alle Projekte</button></div>
+        ${fokus.length ? fokus.map(p => `<div class="frow" onclick="openGtdModal('${p.id}')">
+          <div class="fmain"><div class="tt">${esc(p.titel)} ${p.prio ? '<span class="badge b-orange">Hoch</span>' : ''}</div>
+          <div class="ss">${p.naechste ? 'Nächste Handlung: <b>' + esc(p.naechste) + '</b>' : '<span class="warnline">' + esc(gtdNeeds(p) || 'Keine nächste Handlung') + '</span>'}</div></div>
+          <div class="fside"><span class="dim">${esc(p.bereich || '')}</span>${dueSpan(p)}</div></div>`).join('') : '<div class="empty">Keine Projekte mit Priorität oder Frist in den nächsten 7 Tagen.</div>'}
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Warten <i>auf</i></h3><span class="num">${warten.length}</span></div>
+        ${warten.length ? warten.map(p => `<div class="frow" onclick="openGtdModal('${p.id}')"><div class="fmain"><div class="tt">${esc(p.titel)}</div><div class="ss">${esc(p.warten_auf || '—')}</div></div><div class="fside">${gtdNeeds(p) ? '<span class="warnline">' + esc(gtdNeeds(p)) + '</span>' : ''}</div></div>`).join('') : '<div class="empty">Nichts offen.</div>'}
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <div class="card-head"><h3>Nächste <i>30 Tage</i></h3><span class="num">${ev.length}</span></div>
+        ${ev.length ? ev.slice(0, 8).map(x => `<div class="appt click" onclick="${x.go}"><div class="date"><div class="d">${x.d.getDate()}</div><div class="m">${x.d.toLocaleDateString('de-DE',{month:'short'})}</div></div><div style="flex:1;min-width:0"><div class="tt">${esc(x.t)}</div><div class="ss">${esc(x.s)}</div></div><span class="badge ${kCol[x.k]}">${x.k}</span></div>`).join('') : '<div class="empty">Keine Termine in den nächsten 30 Tagen.</div>'}
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Lehre <i>${MONATE[mon-1]}</i></h3><button class="btn btn-ghost" onclick="showSection('lehre')">Planer</button></div>
+        ${lehreMon.length ? lehreMon.map(e => `<div class="frow" onclick="openLehreModal('${e.id}')"><div class="fmain"><div class="tt">${esc(e.titel)}</div><div class="ss">${esc(lehreDateLabel(e))}</div></div><div class="fside">${instBadge(e.institution)}${lehreBadge(e.status)}</div></div>`).join('') : '<div class="empty">Keine Lehreinsätze in diesem Monat eingetragen.</div>'}
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ---------- Projekte (GTD) ---------- */
+let gtdFilter = 'Alle', gtdQuery = '', gtdReview = false, gtdView = (() => { try { return localStorage.getItem('cockpit-gtd-view') || (innerWidth < 760 ? 'liste' : 'board'); } catch (e) { return 'board'; } })(), gtdMob = 'aktiv', gtdSteps = [];
+function gtdVisible() {
+  const s = gtdQuery.trim().toLowerCase();
+  return data.gtd.filter(p => (gtdFilter === 'Alle' || p.bereich === gtdFilter) && (!gtdReview || gtdNeeds(p)) &&
+    (!s || [p.titel, p.bereich, p.naechste, p.warten_auf, p.ergebnis, p.notizen].join(' ').toLowerCase().includes(s)));
+}
+function renderGtd(el) {
+  const bs = ['Alle', ...new Set([...GTD_BER.filter(b => data.gtd.some(p => p.bereich === b)), ...data.gtd.map(p => p.bereich).filter(Boolean)])];
+  const nn = data.gtd.filter(gtdNeeds).length;
+  const soon = data.gtd.filter(p => p.status !== 'erledigt' && p.faellig && daysUntil(p.faellig) <= 7).length;
+  el.innerHTML = `
+  <form class="quick" onsubmit="gtdQuickAdd(event)">
+    <input name="t" placeholder="Neues Projekt erfassen – Titel, Enter" autocomplete="off" aria-label="Titel">
+    <input name="b" list="gtd-bl" placeholder="Bereich" autocomplete="off" aria-label="Bereich" class="qb">
+    <button class="btn btn-primary" type="submit">Erfassen</button>
+  </form>
+  <datalist id="gtd-bl">${GTD_BER.map(b => `<option value="${esc(b)}">`).join('')}</datalist>
+  <div class="kpis">
+    <div class="kpi"><div class="eyebrow">Aktiv</div><div class="v">${data.gtd.filter(p => p.status === 'aktiv').length}</div><div class="s">Projekte</div></div>
+    <div class="kpi"><div class="eyebrow">Warten auf</div><div class="v">${data.gtd.filter(p => p.status === 'warten').length}</div><div class="s">delegiert / angefragt</div></div>
+    <div class="kpi"><div class="eyebrow">Fällig</div><div class="v">${soon}</div><div class="s">in 7 Tagen oder überfällig</div></div>
+    <div class="kpi click ${nn ? 'alert' : ''} ${gtdReview ? 'on' : ''}" onclick="gtdReview=!gtdReview;renderCurrent()"><div class="eyebrow">Durchsicht</div><div class="v">${nn}</div><div class="s">${gtdReview ? 'aktiv – klicken für alle' : 'brauchen Aufmerksamkeit'}</div></div>
+  </div>
+  <div class="filters">
+    <input class="search" style="margin:0;flex:1 1 220px" placeholder="Projekte durchsuchen" value="${esc(gtdQuery)}" oninput="gtdQuery=this.value;renderGtdBody()">
+    ${bs.map(b => `<button class="chip ${b === gtdFilter ? 'on' : ''}" onclick="gtdFilter='${esc(b)}';renderCurrent()">${esc(b)}</button>`).join('')}
+    <span class="seg"><button class="${gtdView === 'board' ? 'on' : ''}" onclick="setGtdView('board')">Board</button><button class="${gtdView === 'liste' ? 'on' : ''}" onclick="setGtdView('liste')">Liste</button></span>
+  </div>
+  <div id="gtd-body"></div>`;
+  renderGtdBody();
+}
+function setGtdView(v) { gtdView = v; try { localStorage.setItem('cockpit-gtd-view', v); } catch (e) {} renderCurrent(); }
+function gtdCard(p) {
+  const w = gtdNeeds(p), st = Array.isArray(p.schritte) ? p.schritte : [], dn = st.filter(x => x.d).length;
+  const line = p.status === 'warten' && p.warten_auf ? `<div class="na"><small>Wartet auf</small>${esc(p.warten_auf)}</div>` : p.naechste ? `<div class="na"><small>Nächste Handlung</small>${esc(p.naechste)}</div>` : '';
+  return `<article class="gcard" draggable="true" data-id="${esc(p.id)}" onclick="openGtdModal('${p.id}')">
+    <div class="gmeta">${p.bereich ? `<span class="gtag">${esc(p.bereich)}</span>` : ''}${p.prio ? '<span class="badge b-orange">Hoch</span>' : ''}</div>
+    <h4>${esc(p.titel || 'Ohne Titel')}</h4>${line}${w ? `<span class="warnline">${esc(w)}</span>` : ''}
+    <div class="gfoot">${dueSpan(p) || '<span></span>'}${st.length ? `<span class="gprog"><span class="bar" style="width:70px"><div style="width:${Math.round(dn / st.length * 100)}%;background:var(--slate-2)"></div></span>${dn}/${st.length}</span>` : ''}</div></article>`;
+}
+function renderGtdBody() {
+  const el = document.getElementById('gtd-body'); if (!el) return;
+  const v = gtdVisible();
+  if (gtdView === 'liste') {
+    const open = v.filter(p => p.status !== 'erledigt'), done = v.filter(p => p.status === 'erledigt');
+    const ord = k => GTD_COLS.findIndex(c => c.k === k);
+    const groups = [...new Set(open.map(p => p.bereich || 'Ohne Bereich'))].sort((a, b) => { const ia = GTD_BER.indexOf(a), ib = GTD_BER.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b, 'de'); });
+    const row = p => { const c = GTD_COLS.find(x => x.k === p.status) || GTD_COLS[0], w = gtdNeeds(p);
+      const tx = p.status === 'warten' && p.warten_auf ? 'Wartet auf: <b>' + esc(p.warten_auf) + '</b>' : p.naechste ? 'Nächste Handlung: <b>' + esc(p.naechste) + '</b>' : '';
+      return `<tr class="click" onclick="openGtdModal('${p.id}')"><td><div style="font-weight:500">${esc(p.titel)} ${p.prio ? '<span class="badge b-orange">Hoch</span>' : ''}</div>${w ? `<div class="warnline" style="margin-top:4px">${esc(w)}</div>` : ''}</td><td><span class="badge" style="color:${c.c};border-color:${c.c}66">${c.t}</span></td><td class="muted">${tx}</td><td style="text-align:right">${dueSpan(p)}</td></tr>`; };
+    el.innerHTML = (groups.map(g => { const l = open.filter(p => (p.bereich || 'Ohne Bereich') === g).sort((a, b) => ord(a.status) - ord(b.status) || gtdSort(a, b));
+      return `<div class="card"><div class="card-head"><h3>${esc(g)}</h3><span class="num">${l.length}</span></div><div class="table-wrap"><table><tbody>${l.map(row).join('')}</tbody></table></div></div>`; }).join('') +
+      (done.length ? `<details class="card"><summary class="muted" style="cursor:pointer">Abgeschlossen (${done.length})</summary><div class="table-wrap" style="margin-top:10px"><table><tbody>${done.sort(gtdSort).map(row).join('')}</tbody></table></div></details>` : '')) || '<div class="empty">Keine Projekte gefunden.</div>';
+    return;
+  }
+  el.innerHTML = `<div class="gtabs">${GTD_COLS.map(c => `<button class="chip ${c.k === gtdMob ? 'on' : ''}" onclick="gtdMob='${c.k}';renderGtdBody()">${c.t} · ${v.filter(p => p.status === c.k).length}</button>`).join('')}</div>
+  <div class="gboard">${GTD_COLS.map(c => { const l = v.filter(p => (p.status || 'aktiv') === c.k).sort(gtdSort);
+    return `<section class="gcol ${c.k === gtdMob ? 'show' : ''}" data-s="${c.k}" style="--c:${c.c}"><h3><span>${c.t}</span><i>${l.length}</i></h3><div class="glist">${l.map(gtdCard).join('') || '<div class="empty" style="padding:18px 6px">Keine Projekte</div>'}</div></section>`; }).join('')}</div>`;
+  const b = el.querySelector('.gboard');
+  b.addEventListener('dragstart', e => { const c = e.target.closest('.gcard'); if (!c) return; e.dataTransfer.setData('text/plain', c.dataset.id); c.classList.add('dragging'); });
+  b.addEventListener('dragend', () => b.querySelectorAll('.dragging,.over').forEach(x => x.classList.remove('dragging', 'over')));
+  b.addEventListener('dragover', e => { const c = e.target.closest('.gcol'); if (!c) return; e.preventDefault(); b.querySelectorAll('.gcol.over').forEach(x => x !== c && x.classList.remove('over')); c.classList.add('over'); });
+  b.addEventListener('drop', e => { const c = e.target.closest('.gcol'); if (!c) return; e.preventDefault(); c.classList.remove('over'); gtdMove(e.dataTransfer.getData('text/plain'), c.dataset.s); });
+}
+async function gtdMove(id, s) {
+  const p = data.gtd.find(x => x.id === id); if (!p || p.status === s) return;
+  const now = new Date().toISOString();
+  if (await upsertItem('gtd_projekte', { id, status: s, titel: p.titel, geaendert: now })) { p.status = s; p.geaendert = now; renderCurrent(); }
+}
+async function gtdQuickAdd(e) {
+  e.preventDefault(); const f = new FormData(e.target), t = String(f.get('t') || '').trim(); if (!t) return;
+  const now = new Date().toISOString();
+  const obj = { id: uid(), titel: t, bereich: String(f.get('b') || '').trim() || (gtdFilter !== 'Alle' ? gtdFilter : null), status: 'aktiv', prio: false, schritte: [], erstellt: now, geaendert: now };
+  if (await upsertItem('gtd_projekte', obj)) { data.gtd.push(obj); renderCurrent(); const i = document.querySelector('.quick input'); if (i) i.focus(); }
+}
+function renderGtdSteps() {
+  document.getElementById('gtd-steps').innerHTML = gtdSteps.map((s, i) => `<div class="gstep ${s.d ? 'done' : ''}"><input type="checkbox" ${s.d ? 'checked' : ''} onchange="gtdSteps[${i}].d=this.checked;this.parentElement.classList.toggle('done',this.checked)"><input type="text" value="${esc(s.t)}" oninput="gtdSteps[${i}].t=this.value" placeholder="Meilenstein"><button type="button" class="btn-icon danger" onclick="gtdSteps.splice(${i},1);renderGtdSteps()">${icon('trash')}</button></div>`).join('');
+}
+function openGtdModal(id) {
+  const p = id ? data.gtd.find(x => x.id === id) : null, d = p || { status: 'aktiv', bereich: gtdFilter !== 'Alle' ? gtdFilter : '' };
+  gtdSteps = (Array.isArray(d.schritte) ? d.schritte : []).map(s => ({ t: String(s.t || ''), d: !!s.d }));
+  showModal(`<div class="eyebrow">Projekt · GTD</div><h3>${p ? 'Projekt bearbeiten' : 'Neues Projekt'}</h3>
+  <form class="form-grid" onsubmit="saveGtd(event, ${p ? `'${p.id}'` : 'null'})">
+    <div class="fg full"><label>Projekt</label><input name="titel" required value="${esc(d.titel)}"></div>
+    <div class="fg"><label>Bereich</label><input name="bereich" list="gtd-bl2" value="${esc(d.bereich)}"><datalist id="gtd-bl2">${GTD_BER.map(b => `<option value="${esc(b)}">`).join('')}</datalist></div>
+    <div class="fg"><label>Status</label><select name="status">${GTD_COLS.map(c => `<option value="${c.k}" ${c.k === d.status ? 'selected' : ''}>${c.t}</option>`).join('')}</select></div>
+    <div class="fg full"><label>Gewünschtes Ergebnis</label><input name="ergebnis" value="${esc(d.ergebnis)}" placeholder="Woran erkenne ich, dass es fertig ist?"></div>
+    <div class="fg full"><label>Nächste Handlung</label><input name="naechste" value="${esc(d.naechste)}" placeholder="Konkreter, sichtbarer nächster Schritt"></div>
+    <div class="fg full"><label>Warten auf</label><input name="warten_auf" value="${esc(d.warten_auf)}" placeholder="Wer / was, seit wann"></div>
+    <div class="fg"><label>Fällig</label><input type="date" name="faellig" value="${esc(d.faellig || '')}"></div>
+    <div class="fg"><label>Priorität</label><label class="chkl"><input type="checkbox" name="prio" ${d.prio ? 'checked' : ''}> Hohe Priorität</label></div>
+    <div class="fg full"><label>Meilensteine</label><div id="gtd-steps"></div><button type="button" class="btn btn-ghost" style="align-self:flex-start;margin-top:4px" onclick="gtdSteps.push({t:'',d:false});renderGtdSteps()">${icon('plus').replace('<svg', '<svg width="14" height="14"')} Meilenstein</button></div>
+    <div class="fg full"><label>Notizen</label><textarea name="notizen">${esc(d.notizen)}</textarea></div>
+    <div class="form-actions">${p ? `<button type="button" class="btn btn-ghost" style="margin-right:auto;color:var(--red)" onclick="deleteGtd('${p.id}')">Löschen</button>` : ''}<button type="button" class="btn btn-ghost" onclick="closeModal()">Abbrechen</button><button class="btn btn-primary">Speichern</button></div>
+  </form>`);
+  renderGtdSteps();
+}
+async function saveGtd(e, id) {
+  e.preventDefault(); const f = new FormData(e.target), now = new Date().toISOString(), old = id ? data.gtd.find(x => x.id === id) : null;
+  const tx = k => String(f.get(k) || '').trim() || null;
+  const obj = { id: id || uid(), titel: tx('titel'), bereich: tx('bereich'), status: f.get('status'), ergebnis: tx('ergebnis'), naechste: tx('naechste'), warten_auf: tx('warten_auf'),
+    faellig: f.get('faellig') || null, prio: !!f.get('prio'), notizen: tx('notizen'), schritte: gtdSteps.filter(s => s.t.trim()).map(s => ({ t: s.t.trim(), d: s.d })),
+    erstellt: old ? old.erstellt : now, geaendert: now };
+  if (!obj.titel) return;
+  if (await upsertItem('gtd_projekte', obj)) { storeLocal('gtd', obj, id); closeModal(); renderCurrent(); }
+}
+async function deleteGtd(id) { closeModal(); await deleteItem('gtd', id); }
+
+/* ---------- Lehre ---------- */
+let lehreJahr = new Date().getFullYear(), lehreInst = 'Alle';
+function lehreSort(a, b) { return (a.datum_von || '9999').localeCompare(b.datum_von || '9999') || String(a.titel).localeCompare(String(b.titel), 'de'); }
+function renderLehre(el) {
+  const now = new Date(), curM = now.getFullYear() === lehreJahr ? now.getMonth() + 1 : 0;
+  const list = data.lehre.filter(e => e.jahr === lehreJahr && (lehreInst === 'Alle' || e.institution === lehreInst));
+  const inst = LEHRE_INST.filter(i => data.lehre.some(e => e.institution === i.k));
+  const cnt = s => list.filter(e => e.status === s).length;
+  el.innerHTML = `
+  <div class="filters">
+    <span class="seg" style="margin-left:0"><button onclick="lehreJahr--;renderCurrent()" aria-label="Vorjahr">‹</button><button class="on" style="min-width:70px">${lehreJahr}</button><button onclick="lehreJahr++;renderCurrent()" aria-label="Folgejahr">›</button></span>
+    <button class="chip ${lehreInst === 'Alle' ? 'on' : ''}" onclick="lehreInst='Alle';renderCurrent()">Alle</button>
+    ${inst.map(i => `<button class="chip ${lehreInst === i.k ? 'on' : ''}" onclick="lehreInst='${i.k}';renderCurrent()"><span class="dot" style="background:${i.c}"></span>${esc(i.t)}</button>`).join('')}
+    <span class="dim" style="margin-left:auto;font:11px var(--mono);letter-spacing:.06em">${list.length} EINSÄTZE · ${cnt('fertig')} FERTIG · ${cnt('in-arbeit')} IN ARBEIT</span>
+  </div>
+  <div class="lgrid">${MONATE.map((m, i) => { const l = list.filter(e => e.monat === i + 1).sort(lehreSort);
+    return `<section class="lmon ${i + 1 === curM ? 'cur' : ''} ${curM && i + 1 < curM ? 'past' : ''}"><div class="lhead"><h4>${m}</h4><button class="btn-icon" title="Einsatz im ${m} anlegen" onclick="openLehreModal(null, ${i + 1})">${icon('plus')}</button></div>
+    ${l.map(e => `<div class="litem" onclick="openLehreModal('${e.id}')" style="--c:${instOf(e.institution).c}"><div class="tt">${esc(e.titel)}</div><div class="lmeta"><span class="ss">${instOf(e.institution).t}${e.datum_von ? ' · ' + esc(lehreDateLabel(e)) : ''}</span>
+      <select class="lstat s-${e.status}" onclick="event.stopPropagation()" onchange="setLehreStatus('${e.id}', this.value)">${Object.entries(LEHRE_STATUS).map(([k, v]) => `<option value="${k}" ${k === e.status ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></div></div>`).join('') || '<div class="lempty">—</div>'}</section>`; }).join('')}</div>
+  <div class="dim" style="font:11px var(--mono);letter-spacing:.06em;margin-top:14px">Der Lehrveranstaltungsplaner wird später überarbeitet. Bis dahin: <a href="https://huettstefanimc.github.io/anp-planung/ANP_Lehrauftraege.html" target="_blank" rel="noopener" style="color:var(--orange)">alter Lehre-Planer</a></div>`;
+  if (innerWidth < 760) { const c = el.querySelector('.lmon.cur'); if (c) setTimeout(() => c.scrollIntoView({ block: 'start' }), 0); }
+}
+async function setLehreStatus(id, s) {
+  const e = data.lehre.find(x => x.id === id); if (!e) return;
+  const obj = { ...e, status: s, geaendert: new Date().toISOString() };
+  if (await upsertItem('lehre_einsaetze', obj)) { storeLocal('lehre', obj, id); renderCurrent(); }
+}
+function openLehreModal(id, monat) {
+  const e = id ? data.lehre.find(x => x.id === id) : null, d = e || { jahr: lehreJahr, monat: monat || new Date().getMonth() + 1, institution: lehreInst !== 'Alle' ? lehreInst : 'umit', status: 'nicht-begonnen' };
+  showModal(`<div class="eyebrow">Lehre · Lehrauftrag</div><h3>${e ? 'Einsatz bearbeiten' : 'Neuer Einsatz'}</h3>
+  <form class="form-grid" onsubmit="saveLehre(event, ${e ? `'${e.id}'` : 'null'})">
+    <div class="fg full"><label>Titel</label><input name="titel" required value="${esc(d.titel)}" placeholder="z. B. CA-Notfallassessment"></div>
+    <div class="fg"><label>Institution</label><select name="institution">${LEHRE_INST.map(i => `<option value="${i.k}" ${i.k === d.institution ? 'selected' : ''}>${i.t}</option>`).join('')}</select></div>
+    <div class="fg"><label>Status</label><select name="status">${Object.entries(LEHRE_STATUS).map(([k, v]) => `<option value="${k}" ${k === d.status ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></div>
+    <div class="fg"><label>Von</label><input type="date" name="datum_von" value="${esc(d.datum_von || '')}"></div>
+    <div class="fg"><label>Bis</label><input type="date" name="datum_bis" value="${esc(d.datum_bis || '')}"></div>
+    <div class="fg"><label>Monat (ohne Datum)</label><select name="monat">${MONATE.map((m, i) => `<option value="${i + 1}" ${i + 1 === d.monat ? 'selected' : ''}>${m}</option>`).join('')}</select></div>
+    <div class="fg"><label>Jahr</label><input type="number" name="jahr" value="${d.jahr}" min="2020" max="2040"></div>
+    <div class="fg full"><label>Notizen</label><textarea name="notizen" placeholder="Ort, Ansprechperson, Vorbereitung …">${esc(d.notizen)}</textarea></div>
+    <div class="form-actions">${e ? `<button type="button" class="btn btn-ghost" style="margin-right:auto;color:var(--red)" onclick="deleteLehre('${e.id}')">Löschen</button>` : ''}<button type="button" class="btn btn-ghost" onclick="closeModal()">Abbrechen</button><button class="btn btn-primary">Speichern</button></div>
+  </form>`);
+}
+async function saveLehre(ev, id) {
+  ev.preventDefault(); const f = new FormData(ev.target), now = new Date().toISOString(), old = id ? data.lehre.find(x => x.id === id) : null;
+  const von = f.get('datum_von') || null, bis = f.get('datum_bis') || null;
+  const obj = { id: id || uid(), titel: String(f.get('titel')).trim(), institution: f.get('institution'), status: f.get('status'), datum_von: von, datum_bis: bis,
+    jahr: von ? +von.slice(0, 4) : +f.get('jahr'), monat: von ? +von.slice(5, 7) : +f.get('monat'), notizen: String(f.get('notizen') || '').trim() || null,
+    erstellt: old ? old.erstellt : now, geaendert: now };
+  if (await upsertItem('lehre_einsaetze', obj)) { storeLocal('lehre', obj, id); lehreJahr = obj.jahr; closeModal(); renderCurrent(); }
+}
+async function deleteLehre(id) { closeModal(); await deleteItem('lehre', id); }
+
+
+/* ---------- Anmeldung ---------- */
+const ALLOWED = ['stefan.huett@imc.ac.at', 'huett.stefan@gmail.com'];
+function showLogin(msg) { document.getElementById('login').style.display = 'flex'; document.getElementById('login-err').textContent = msg || ''; }
+async function login(e) {
+  e.preventDefault(); const f = new FormData(e.target);
+  document.getElementById('login-err').textContent = '';
+  const { data: d, error } = await sb.auth.signInWithPassword({ email: f.get('email').trim(), password: f.get('password') });
+  if (error) { showLogin('Anmeldung fehlgeschlagen: E-Mail oder Passwort stimmen nicht.'); return; }
+  if (!ALLOWED.includes((d.user.email || '').toLowerCase())) { await sb.auth.signOut(); showLogin('Dieses Konto hat keinen Zugriff auf das Cockpit.'); return; }
+  e.target.reset(); document.getElementById('login').style.display = 'none'; await start();
+}
+async function logout() { await sb.auth.signOut(); data = { meilensteine: [], termine: [], kontakte: [], doku: [], journals: [], auswahl: [], pubs: [], settings: {}, iv: [], gtd: [], lehre: [] }; document.getElementById('content').innerHTML = ''; showLogin(); }
+async function start() { document.getElementById('content').innerHTML = '<div class="loading"><div class="spinner"></div> Lade Daten…</div>'; await loadAll(); renderCurrent(); }
+(async () => {
+  const { data: { session } } = await sb.auth.getSession();
+  if (session && ALLOWED.includes((session.user.email || '').toLowerCase())) start(); else { if (session) await sb.auth.signOut(); showLogin(); }
+})();
+
+</script>
+</body>
+</html>
