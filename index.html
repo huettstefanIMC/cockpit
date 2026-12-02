@@ -267,7 +267,13 @@
   .gmeta { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 6px; }
   .gtag { font: 500 10.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--slate-2); }
   .gcard h4 { font-family: var(--serif); font-weight: 400; font-size: 17px; line-height: 1.25; margin-bottom: 6px; }
-  .gcard .na { font-size: 13px; } .gcard .na small { display: block; font: 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--dim); margin-bottom: 1px; }
+  .gcard .na { font-size: 14px; font-weight: 600; line-height: 1.35; color: var(--text); background: rgba(255,158,27,.09); border: 1px solid rgba(255,158,27,.35); border-left: 3px solid var(--orange); border-radius: 8px; padding: 8px 10px; margin: 8px 0 4px; }
+  .gcard .na small { display: block; font: 600 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--orange); margin-bottom: 3px; }
+  .gcard .na.wait { background: rgba(122,167,214,.09); border-color: rgba(122,167,214,.35); border-left-color: var(--blue); }
+  .gcard .na.wait small { color: var(--blue); }
+  .nal { display: inline-block; font-weight: 600; color: var(--text); background: rgba(255,158,27,.09); border-left: 3px solid var(--orange); border-radius: 6px; padding: 5px 9px; }
+  .nal small { display: block; font: 600 9.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--orange); }
+  .nal.wait { background: rgba(122,167,214,.09); border-left-color: var(--blue); } .nal.wait small { color: var(--blue); }
   .gcard .warnline { margin-top: 8px; }
   .gfoot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; }
   .gprog { display: inline-flex; align-items: center; gap: 6px; font: 11px var(--mono); color: var(--dim); }
@@ -1481,7 +1487,7 @@ function renderGtd(el) {
 function setGtdView(v) { gtdView = v; try { localStorage.setItem('cockpit-gtd-view', v); } catch (e) {} renderCurrent(); }
 function gtdCard(p) {
   const w = gtdNeeds(p), st = Array.isArray(p.schritte) ? p.schritte : [], dn = st.filter(x => x.d).length;
-  const line = p.status === 'warten' && p.warten_auf ? `<div class="na"><small>Wartet auf</small>${esc(p.warten_auf)}</div>` : p.naechste ? `<div class="na"><small>Nächste Handlung</small>${esc(p.naechste)}</div>` : '';
+  const line = p.status === 'warten' && p.warten_auf ? `<div class="na wait"><small>⏳ Wartet auf</small>${esc(p.warten_auf)}</div>` : p.naechste ? `<div class="na"><small>➜ Nächste Handlung</small>${esc(p.naechste)}</div>` : '';
   return `<article class="gcard" draggable="true" data-id="${esc(p.id)}" onclick="openGtdModal('${p.id}')">
     <div class="gmeta">${p.bereich ? `<span class="gtag">${esc(p.bereich)}</span>` : ''}${p.prio ? '<span class="badge b-orange">Hoch</span>' : ''}</div>
     <h4>${esc(p.titel || 'Ohne Titel')}</h4>${line}${w ? `<span class="warnline">${esc(w)}</span>` : ''}
@@ -1496,7 +1502,7 @@ function renderGtdBody() {
     const ord = k => GTD_COLS.findIndex(c => c.k === k);
     const groups = [...new Set(open.map(p => p.bereich || 'Ohne Bereich'))].sort((a, b) => { const ia = GTD_BER.indexOf(a), ib = GTD_BER.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b, 'de'); });
     const row = p => { const c = GTD_COLS.find(x => x.k === p.status) || GTD_COLS[0], w = gtdNeeds(p);
-      const tx = p.status === 'warten' && p.warten_auf ? 'Wartet auf: <b>' + esc(p.warten_auf) + '</b>' : p.naechste ? 'Nächste Handlung: <b>' + esc(p.naechste) + '</b>' : '';
+      const tx = p.status === 'warten' && p.warten_auf ? '<span class="nal wait"><small>⏳ Wartet auf</small>' + esc(p.warten_auf) + '</span>' : p.naechste ? '<span class="nal"><small>➜ Nächste Handlung</small>' + esc(p.naechste) + '</span>' : '<span class="dim" style="font-size:12px">Keine nächste Handlung</span>';
       return `<tr class="click" onclick="openGtdModal('${p.id}')"><td><div style="font-weight:500">${esc(p.titel)} ${p.prio ? '<span class="badge b-orange">Hoch</span>' : ''}</div>${w ? `<div class="warnline" style="margin-top:4px">${esc(w)}</div>` : ''}</td><td><span class="badge" style="color:${c.c};border-color:${c.c}66">${c.t}</span></td><td class="muted">${tx}</td><td style="text-align:right">${dueSpan(p)}</td></tr>`; };
     el.innerHTML = (groups.map(g => { const l = open.filter(p => (p.bereich || 'Ohne Bereich') === g).sort((a, b) => ord(a.status) - ord(b.status) || gtdSort(a, b));
       return `<div class="card"><div class="card-head"><h3>${esc(g)}</h3><span class="num">${l.length}</span></div><div class="table-wrap"><table><tbody>${l.map(row).join('')}</tbody></table></div></div>`; }).join('') +
