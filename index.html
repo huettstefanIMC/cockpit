@@ -265,6 +265,33 @@
   .gcard { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 13px; cursor: pointer; }
   .gcard:hover { border-color: var(--slate); } .gcard.dragging { opacity: .4; }
   .gmeta { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 6px; }
+
+  .kzgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .kzrow { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 92px; gap: 14px; align-items: center; padding: 11px 0; border-top: 1px solid var(--line); }
+  .kzrow:first-of-type { border-top: none; }
+  .kzrow .lbl { font-size: 13.5px; } .kzrow .lbl small { display: block; color: var(--dim); font-size: 11.5px; margin-top: 2px; }
+  .kzbars { display: flex; align-items: flex-end; gap: 6px; height: 38px; }
+  .kzbars div { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; gap: 3px; }
+  .kzbars i { display: block; width: 100%; max-width: 26px; background: var(--slate); border-radius: 3px 3px 0 0; min-height: 2px; }
+  .kzbars div:last-child i { background: var(--orange); }
+  .kzbars span { font: 500 9.5px var(--mono); color: var(--dim); }
+  .kzval { text-align: right; } .kzval b { font: 400 22px var(--serif); } .kzval small { display: block; font-size: 11.5px; }
+  .up { color: var(--green); } .down { color: var(--red); } .flat { color: var(--dim); }
+  .tgcard { border-top: 1px solid var(--line); padding: 14px 0; } .tgcard:first-of-type { border-top: none; padding-top: 2px; }
+  .tghead { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  .tghead h4 { font-weight: 500; font-size: 14.5px; } .tghead h4 small { color: var(--dim); font: 500 10.5px var(--mono); letter-spacing: .06em; margin-right: 6px; }
+  .tgsj { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+  .tgsj > div { background: var(--bg-2); border: 1px solid var(--line); border-radius: 9px; padding: 9px 11px; cursor: pointer; }
+  .tgsj > div:hover { border-color: var(--line-2); }
+  .tgsj .sj { font: 500 10px var(--mono); letter-spacing: .08em; color: var(--dim); } .tgsj .v { font: 400 19px var(--serif); margin-top: 2px; } .tgsj .z { font-size: 11.5px; color: var(--dim); }
+  .kalist { margin-top: 10px; display: flex; flex-direction: column; gap: 4px; }
+  .ka { display: flex; gap: 9px; align-items: flex-start; font: 400 13px/1.4 var(--sans); letter-spacing: 0; text-transform: none; color: var(--text); padding: 4px 0; cursor: pointer; }
+  .ka input { width: auto; margin-top: 2px; accent-color: var(--orange); } .ka.done span { color: var(--dim); text-decoration: line-through; }
+  .ka small { font: 500 10px var(--mono); color: var(--dim); margin-left: 6px; }
+  .tggrid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .tgside { position: sticky; top: 12px; }
+  @media (max-width: 1100px) { .kzgrid, .tggrid { grid-template-columns: 1fr; } .tgside { position: static; order: -1; } }
+  @media (max-width: 760px) { .kzrow { grid-template-columns: 1fr 88px; } .kzbars { grid-column: 1 / -1; order: 3; } .tgsj { grid-template-columns: 1fr; } }
   .gtag { font: 500 10.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--slate-2); }
   .gcard h4 { font-family: var(--serif); font-weight: 400; font-size: 17px; line-height: 1.25; margin-bottom: 6px; }
   .gcard .na { font-size: 14px; font-weight: 600; line-height: 1.35; color: var(--text); background: rgba(255,158,27,.09); border: 1px solid rgba(255,158,27,.35); border-left: 3px solid var(--orange); border-radius: 8px; padding: 8px 10px; margin: 8px 0 4px; }
@@ -429,6 +456,7 @@ const ICONS = {
   year: '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4m8-4v4"/><path d="m8.5 15 2.2 2.2 4.8-4.7"/>',
   kanban: '<rect x="3.5" y="4" width="5" height="15" rx="1.5"/><rect x="9.5" y="4" width="5" height="10" rx="1.5"/><rect x="15.5" y="4" width="5" height="12.5" rx="1.5"/>',
   teach: '<path d="M2.5 9 12 4.5 21.5 9 12 13.5z"/><path d="M6.5 11v4.5c1.5 1.5 3.4 2.2 5.5 2.2s4-.7 5.5-2.2V11M21.5 9v5"/>',
+  target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/>',
   notes: '<path d="M5 3.5h14v17H5z"/><path d="M8.5 8h7M8.5 11.5h7M8.5 15h4"/>',
   book: '<path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H19v15H5.5A1.5 1.5 0 0 0 4 19.5z"/><path d="M4 19.5A1.5 1.5 0 0 0 5.5 21H19v-3M8 7h7M8 10.5h5"/>'
 };
@@ -439,6 +467,7 @@ const SECTIONS = [
   { id: 'gtd', label: 'Projekte', icon: 'kanban', eyebrow: 'GTD · Projektübersicht', title: 'Pro<i>jekte</i>' },
   { id: 'lehre', label: 'Lehre', icon: 'teach', eyebrow: 'Lehrveranstaltungen & Lehraufträge', title: 'Leh<i>re</i>' },
   { id: 'jahresplan', label: 'Jahresplan', icon: 'year', eyebrow: 'Studiengangsleitung ANP', title: 'Jahres<i>plan</i>' },
+  { id: 'kennzahlen', label: 'Kennzahlen', icon: 'target', eyebrow: 'Master ANP · IMC Krems', title: 'Kennzahlen & <i>Targets</i>' },
   { id: 'meetings', label: 'Meetingnotizen', icon: 'notes', eyebrow: 'Notizen · Abgleich mit Second Brain', title: 'Meeting<i>notizen</i>' },
   { id: 'dashboard', label: 'Dissertation', icon: 'home', eyebrow: 'Dashboard', title: 'Stand der <i>Dissertation</i>' },
   { id: 'meilensteine', sub: true, label: 'Meilensteine', icon: 'flag', eyebrow: 'Arbeitsplan', title: 'Meilen<i>steine</i>' },
@@ -457,7 +486,7 @@ document.getElementById('nav').innerHTML = SECTIONS.filter(s => !s.sub).map(s =>
 function toggleDiss() { dissOpen = !document.getElementById('nsub').classList.contains('open'); updateNavSub(); }
 function updateNavSub() { const open = dissOpen === null ? DISS_IDS.includes(currentSection) : dissOpen; document.getElementById('nsub').classList.toggle('open', open); document.querySelector('nav button[data-s=dashboard]').classList.toggle('expanded', open); }
 
-let data = { meilensteine: [], termine: [], kontakte: [], doku: [], journals: [], auswahl: [], pubs: [], settings: {}, iv: [], gtd: [], lehre: [], jpV: [], jpE: [], lv: [], lvG: [], lvP: [], lvE: [], mt: [] };
+let data = { meilensteine: [], termine: [], kontakte: [], doku: [], journals: [], auswahl: [], pubs: [], settings: {}, iv: [], gtd: [], lehre: [], jpV: [], jpE: [], lv: [], lvG: [], lvP: [], lvE: [], mt: [], kz: [], tg: [], ka: [] };
 
 /* ---------- Supabase ---------- */
 function setSync(s) {
@@ -467,7 +496,7 @@ function setSync(s) {
 async function loadAll() {
   setSync('loading');
   try {
-    const [m, t, k, d, jn, ja, pb, st, iv, gp, le, jv, je, l1, l2, l3, l4, mt] = await Promise.all([
+    const [m, t, k, d, jn, ja, pb, st, iv, gp, le, jv, je, l1, l2, l3, l4, mt, kz, tg, ka] = await Promise.all([
       sb.from('meilensteine').select('*').order('created_at'),
       sb.from('termine').select('*').order('datum'),
       sb.from('kontakte').select('*').order('name'),
@@ -485,9 +514,12 @@ async function loadAll() {
       sb.from('lv_gruppen').select('*'),
       sb.from('lv_pruefungen').select('*'),
       sb.from('lv_einheiten').select('*').order('beginn'),
-      sb.from('meeting_notizen').select('*').order('datum', { ascending: false })
+      sb.from('meeting_notizen').select('*').order('datum', { ascending: false }),
+      sb.from('anp_kennzahlen').select('*').order('sort'),
+      sb.from('imc_targets').select('*').order('sort'),
+      sb.from('imc_key_actions').select('*').order('sort')
     ]);
-    data.meilensteine = m.data || []; data.termine = t.data || []; data.kontakte = k.data || []; data.doku = d.data || []; data.journals = jn.data || []; data.auswahl = ja.data || []; data.pubs = pb.data || []; data.iv = iv.data || []; data.gtd = gp.data || []; data.lehre = le.data || []; data.jpV = jv.data || []; data.jpE = je.data || []; data.lv = l1.data || []; data.lvG = l2.data || []; data.lvP = l3.data || []; data.lvE = l4.data || []; data.mt = mt.data || []; data.settings = Object.fromEntries((st.data || []).map(x => [x.key, x.value]));
+    data.meilensteine = m.data || []; data.termine = t.data || []; data.kontakte = k.data || []; data.doku = d.data || []; data.journals = jn.data || []; data.auswahl = ja.data || []; data.pubs = pb.data || []; data.iv = iv.data || []; data.gtd = gp.data || []; data.lehre = le.data || []; data.jpV = jv.data || []; data.jpE = je.data || []; data.lv = l1.data || []; data.lvG = l2.data || []; data.lvP = l3.data || []; data.lvE = l4.data || []; data.mt = mt.data || []; data.kz = kz.data || []; data.tg = tg.data || []; data.ka = ka.data || []; data.settings = Object.fromEntries((st.data || []).map(x => [x.key, x.value]));
     setSync(m.error || t.error || k.error || d.error || gp.error || le.error || jv.error || je.error || l1.error || l4.error ? 'error' : 'ok');
   } catch (e) { setSync('error'); console.error(e); }
 }
@@ -550,7 +582,7 @@ function renderCurrent() {
   const act = document.getElementById('topbar-actions'), el = document.getElementById('content');
   const add = { meilensteine: ['openMeilensteinModal()','Meilenstein'], termine: ['openTerminModal()','Termin'], kontakte: ['openKontaktModal()','Kontakt'], doku: ['openDokuModal()','Einheit'], pub: ['openPubModal()','Publikation'], iv: ['openIvModal()','Interview'], gtd: ['openGtdModal()','Projekt'], lehre: ['lehreAdd()', lehreTab === 'monat' ? 'Einsatz' : lvOpen ? 'Einheit' : 'Lehrveranstaltung'], jahresplan: ['openJpModal()','Aufgabe'], meetings: ['openMeetingModal()','Meetingnotiz'] }[currentSection];
   act.innerHTML = (add ? `<button class="btn btn-primary" onclick="${add[0]}">${icon('plus').replace('<svg','<svg width="16" height="16"')} ${add[1]}</button>` : '') + (currentSection === 'start' ? '<button class="btn btn-ghost mobile-logout" onclick="logout()">Abmelden</button>' : '');
-  ({ start: renderStart, gtd: renderGtd, lehre: renderLehre, jahresplan: renderJahresplan, meetings: renderMeetings, dashboard: renderDashboard, meilensteine: renderMeilensteine, gantt: renderGantt, termine: renderTermine, kontakte: renderKontakte, doku: renderDoku, pub: renderPub, berichte: renderBerichte, iv: renderIv })[currentSection](el);
+  ({ start: renderStart, gtd: renderGtd, lehre: renderLehre, jahresplan: renderJahresplan, meetings: renderMeetings, kennzahlen: renderKennzahlen, dashboard: renderDashboard, meilensteine: renderMeilensteine, gantt: renderGantt, termine: renderTermine, kontakte: renderKontakte, doku: renderDoku, pub: renderPub, berichte: renderBerichte, iv: renderIv })[currentSection](el);
 }
 
 /* ---------- Dashboard ---------- */
@@ -1590,6 +1622,106 @@ async function saveWeiter(ev, id) {
 async function deleteGtd(id) { closeModal(); await deleteItem('gtd', id); }
 
 
+/* ---------- Kennzahlen & IMC Targets ---------- */
+let kzTab = (() => { try { return localStorage.getItem('cockpit-kz-tab') || 'targets'; } catch (e) { return 'targets'; } })(), kaSJ = 'offen';
+const KZ_GRUPPEN = ['Aktuell (FHfigures)', 'Bewerbung', 'Studium', 'Leistungsfeststellungen', 'Abschluss'];
+function kzKey(y) { let m; if ((m = /^SS(\d{2})$/.exec(y))) return +m[1] + .25; if ((m = /^WS(\d{2})\//.exec(y))) return +m[1] + .75; if ((m = /^\d{2}(\d{2})\//.exec(y))) return +m[1] + .7; return 0; }
+const kzYears = o => Object.keys(o || {}).sort((a, b) => kzKey(a) - kzKey(b));
+const kzShort = y => /^\d{4}\//.test(y) ? y.slice(2) : y.replace(/\/\d{2}$/, '');
+const fmtNum = (v, e) => v == null ? '–' : (e === '€' ? Number(v).toLocaleString('de-DE') + ' €' : Number(v).toLocaleString('de-DE', { maximumFractionDigits: 2 }) + (e === '%' ? ' %' : e ? ' ' + e : ''));
+function setKzTab(t) { kzTab = t; try { localStorage.setItem('cockpit-kz-tab', t); } catch (e) {} renderCurrent(); }
+function renderKennzahlen(el) {
+  el.innerHTML = `<div class="filters"><span class="seg" style="margin-left:0"><button class="${kzTab === 'targets' ? 'on' : ''}" onclick="setKzTab('targets')">IMC Targets</button><button class="${kzTab === 'kz' ? 'on' : ''}" onclick="setKzTab('kz')">ANP Kennzahlen</button></span></div><div id="kz-body"></div>`;
+  (kzTab === 'kz' ? renderKzBody : renderTgBody)(document.getElementById('kz-body'));
+}
+function kzTrend(k) {
+  const ys = kzYears(k.werte); if (ys.length < 2) return '';
+  const a = Number(k.werte[ys[ys.length - 2]]), b = Number(k.werte[ys[ys.length - 1]]), d = b - a;
+  if (!d) return '<span class="flat">→ gleich</span>';
+  const cls = !k.richtung ? 'flat' : (d * k.richtung > 0 ? 'up' : 'down');
+  return `<span class="${cls}">${d > 0 ? '▲' : '▼'} ${fmtNum(Math.abs(Math.round(d * 100) / 100), k.einheit === '%' ? '%' : '')}</span>`;
+}
+function kzRow(k) {
+  const ys = kzYears(k.werte), vals = ys.map(y => Number(k.werte[y])), max = Math.max(...vals, k.ziel || 0) || 1, mn = Math.min(...vals), lo = mn > 0 ? mn * .6 : 0;
+  const last = vals[vals.length - 1], hit = k.ziel == null ? null : (k.richtung < 0 ? last <= k.ziel : last >= k.ziel);
+  return `<div class="kzrow"><div class="lbl">${esc(k.label)}${k.ziel != null ? ` <span class="badge ${hit ? 'b-green' : 'b-red'}" title="${esc(k.ziel_quelle || '')}">Ziel ${k.richtung < 0 ? '≤' : '≥'} ${fmtNum(k.ziel, k.einheit)}</span>` : ''}<small>${esc(k.hinweis || '')}</small></div>
+    <div class="kzbars">${ys.map((y, i) => `<div title="${y}: ${fmtNum(vals[i], k.einheit)}"><i style="height:${Math.max(6, (vals[i] - lo) / ((max - lo) || 1) * 100)}%"></i><span>${kzShort(y)}</span></div>`).join('')}</div>
+    <div class="kzval"><b>${fmtNum(last, k.einheit)}</b><small>${kzTrend(k)}</small></div></div>`;
+}
+function renderKzBody(el) {
+  const g = KZ_GRUPPEN.concat([...new Set(data.kz.map(k => k.gruppe))].filter(x => !KZ_GRUPPEN.includes(x)));
+  const f = id => data.kz.find(k => k.id === id);
+  const tile = (id, lbl) => { const k = f(id); if (!k) return ''; const ys = kzYears(k.werte), v = k.werte[ys[ys.length - 1]];
+    const bad = k.ziel != null && (k.richtung < 0 ? v > k.ziel : v < k.ziel);
+    return `<div class="kpi ${bad ? 'alert' : ''}"><div class="eyebrow">${lbl}</div><div class="v">${fmtNum(v, k.einheit)}</div><div class="s">${esc(k.label)} · ${ys[ys.length - 1]} ${kzTrend(k)}</div></div>`; };
+  el.innerHTML = `<div class="kpis">${tile('fh_stud', 'Studierende')}${tile('bew_anzahl', 'Bewerbungen')}${tile('abschlussquote', 'Abschluss RSZ')}${tile('weiterempf', 'Weiterempfehlung')}</div>
+  <div class="kzgrid">${g.map(gr => { const l = data.kz.filter(k => k.gruppe === gr); if (!l.length) return '';
+    const yrs = [...new Set(l.flatMap(k => Object.keys(k.werte || {})))].sort((a, b) => kzKey(a) - kzKey(b));
+    return `<div class="card" style="margin:0"><div class="card-head"><h3>${esc(gr)}</h3><span class="dim" style="font-size:12px">${gr.startsWith('Aktuell') ? 'Stand 02.12.2026' : (gr === 'Bewerbung' ? 'Bewerberjahr' : gr === 'Abschluss' ? 'Abschlussjahr' : 'Studienjahr') + ' ' + (yrs[0] || '') + '–' + (yrs[yrs.length - 1] || '')}</span></div>${l.map(kzRow).join('')}</div>`; }).join('')}</div>
+  <div class="dim" style="font-size:12px;margin-top:12px">Quellen: IMC-Datenbericht zum Studiengangsjahresbericht SJ 2025/26 und FHfigures (Werte für ANP MA BB, abgerufen 02.12.2026). Grüne bzw. rote Pfeile zeigen, ob sich ein Wert gegenüber dem Vorjahr verbessert oder verschlechtert hat.</div>`;
+}
+const TG_ST = { Approved: ['Erreicht', 'b-green'], Closed: ['Abgeschlossen', 'b-gray'], InProgress: ['Laufend', 'b-blue'], NotAchieved: ['Nicht erreicht', 'b-red'] };
+function tgEval(t) { if (t.ist == null || t.ziel == null) return null; return t.richtung < 0 ? Number(t.ist) <= Number(t.ziel) : Number(t.ist) >= Number(t.ziel); }
+function renderTgBody(el) {
+  const mine = data.ka.filter(a => (a.verantwortlich || 'Hütt') === 'Hütt');
+  const open = mine.filter(a => !a.erledigt), sjs = [...new Set(open.map(a => a.sj))].sort();
+  const cur = data.tg.filter(t => t.sj === '2025/26' && t.ist != null);
+  const hit = cur.filter(t => tgEval(t)).length;
+  const kas = kaSJ === 'offen' ? open : kaSJ === 'alle' ? mine : mine.filter(a => a.sj === kaSJ);
+  // Gruppen: gleiche Kennzahl über mehrere Studienjahre zusammenfassen
+  const groups = []; data.tg.forEach(t => { const key = t.strat_ziel + '|' + t.kuerzel + '|' + t.titel; let g = groups.find(x => x.key === key); if (!g) groups.push(g = { key, strat: t.strat_ziel, list: [] }); g.list.push(t); });
+  const strats = [...new Set(groups.map(g => g.strat))];
+  el.innerHTML = `<div class="kpis">
+    <div class="kpi ${open.length ? 'alert' : ''}"><div class="eyebrow">Offene Key Actions</div><div class="v">${open.length}</div><div class="s">davon ${open.filter(a => a.sj === '2026/27').length} im SJ 2026/27</div></div>
+    <div class="kpi"><div class="eyebrow">SJ 2025/26</div><div class="v">${hit}/${cur.length}</div><div class="s">Key Figures erreicht</div></div>
+    <div class="kpi"><div class="eyebrow">Erledigt</div><div class="v">${mine.filter(a => a.erledigt).length}</div><div class="s">von ${mine.length} eigenen Key Actions</div></div>
+    <div class="kpi"><div class="eyebrow">Nächste Fälligkeit</div><div class="v" style="font-size:24px">${(() => { const n = data.tg.filter(t => t.status === 'InProgress' && t.faellig).sort((a, b) => a.faellig.localeCompare(b.faellig))[0]; return n ? fmtDate(n.faellig) : '–'; })()}</div><div class="s">Zielverfolgung: Karin Gundacker</div></div>
+  </div>
+  <div class="tggrid">
+    <div>${strats.map(st => `<div class="card"><div class="card-head"><h3>Ziel ${esc(st)}</h3></div>${groups.filter(g => g.strat === st).map(tgGroup).join('')}</div>`).join('')}</div>
+    <div class="card tgside"><div class="card-head"><h3>Meine Key <i>Actions</i></h3></div>
+      <div class="filters" style="margin-bottom:6px">${['offen', ...['2025/26', '2026/27', '2027/28'], 'alle'].map(x => `<button class="chip ${x === kaSJ ? 'on' : ''}" onclick="kaSJ='${x}';renderCurrent()">${x === 'offen' ? 'Offen' : x === 'alle' ? 'Alle' : 'SJ ' + x}</button>`).join('')}</div>
+      <div class="kalist">${kas.sort((a, b) => a.sj.localeCompare(b.sj) || a.target_id.localeCompare(b.target_id)).map(kaItem).join('') || '<div class="empty" style="padding:16px">Keine Key Actions.</div>'}</div>
+    </div>
+  </div>
+  <div class="dim" style="font-size:12px;margin-top:6px">Stand IMCtargets 19.11.2026. Ein Klick auf ein Studienjahr öffnet Ist-Wert, Status und Kommentar zum Bearbeiten. Key Actions hakst du hier ab; in IMCtargets selbst trägst du sie wie gewohnt ein.</div>`;
+}
+function kaItem(a) {
+  const t = data.tg.find(x => x.id === a.target_id);
+  return `<label class="ka ${a.erledigt ? 'done' : ''}"><input type="checkbox" ${a.erledigt ? 'checked' : ''} onchange="toggleKa('${a.id}', this.checked)"><span>${esc(a.text)}<small>${esc(a.id)} · SJ ${esc(a.sj)}${t ? ' · ' + esc(t.kuerzel) : ''}</small></span></label>`;
+}
+function tgGroup(g) {
+  const t0 = g.list[0], kas = data.ka.filter(a => g.list.some(t => t.id === a.target_id) && (a.verantwortlich || 'Hütt') === 'Hütt');
+  const prog = t0.fortschritt != null ? `<span class="gprog"><span class="bar" style="width:90px;display:inline-block"><div style="width:${t0.fortschritt}%;background:var(--orange)"></div></span> ${t0.fortschritt} %</span>` : '';
+  return `<div class="tgcard"><div class="tghead"><h4><small>${esc(t0.kuerzel)}</small>${esc(t0.titel)}</h4><span class="dim" style="font-size:12px">${t0.rolle === 'D' ? 'Delegate · Owner ' + esc(t0.owner) : 'Owner'} ${prog}</span></div>
+    ${g.list.some(t => t.ziel_text) ? `<div class="tgsj">${g.list.map(t => { const ok = tgEval(t), st = TG_ST[t.status] || [t.status || '–', 'b-gray'];
+      return `<div onclick="openTgModal('${t.id}')" title="${esc(t.kommentar || '')}"><div class="sj">SJ ${esc(t.sj)}</div><div class="v ${ok === true ? 'up' : ok === false ? 'down' : ''}">${t.ist != null ? fmtNum(t.ist, t.einheit) : '–'}</div><div class="z">Ziel ${esc(t.ziel_text)} · <span class="badge ${ok === false ? 'b-red' : st[1]}" style="padding:1px 6px">${ok === false ? 'Verfehlt' : st[0]}</span></div></div>`; }).join('')}</div>` : (t0.kommentar ? `<div class="dim" style="font-size:12.5px;margin-top:6px">${esc(t0.kommentar)}</div>` : '')}
+    ${kas.length ? `<div class="kalist">${kas.map(kaItem).join('')}</div>` : ''}</div>`;
+}
+async function toggleKa(id, v) {
+  const a = data.ka.find(x => x.id === id); if (!a) return;
+  const obj = { id, text: a.text, erledigt: v, erledigt_am: v ? new Date().toISOString().slice(0, 10) : null, geaendert: new Date().toISOString() };
+  if (await upsertItem('imc_key_actions', obj)) { Object.assign(a, obj); renderCurrent(); } else renderCurrent();
+}
+function openTgModal(id) {
+  const t = data.tg.find(x => x.id === id); if (!t) return;
+  showModal(`<div class="eyebrow">IMCtargets · ${esc(t.id)} · ${esc(t.kuerzel)}</div><h3>${esc(t.titel)} <span class="dim">SJ ${esc(t.sj)}</span></h3>
+  <form class="form-grid" onsubmit="saveTg(event,'${t.id}')">
+    <div class="fg"><label>Zielwert</label><input value="${esc(t.ziel_text || '')}" disabled></div>
+    <div class="fg"><label>Ist${t.einheit ? ' (' + esc(t.einheit) + ')' : ''}</label><input name="ist" type="number" step="any" value="${t.ist ?? ''}"></div>
+    <div class="fg"><label>Status</label><select name="status">${Object.entries(TG_ST).map(([k, v]) => `<option value="${k}" ${k === t.status ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></div>
+    <div class="fg"><label>Fällig</label><input type="date" name="faellig" value="${esc(t.faellig || '')}"></div>
+    <div class="fg full"><label>Kommentar</label><textarea name="kommentar">${esc(t.kommentar || '')}</textarea></div>
+    <div class="form-actions"><button type="button" class="btn btn-ghost" onclick="closeModal()">Abbrechen</button><button class="btn btn-primary">Speichern</button></div>
+  </form>`);
+}
+async function saveTg(e, id) {
+  e.preventDefault(); const f = new FormData(e.target), t = data.tg.find(x => x.id === id);
+  const ist = String(f.get('ist') || '').trim();
+  const obj = { id, titel: t.titel, ist: ist === '' ? null : Number(ist), status: f.get('status'), faellig: f.get('faellig') || null, kommentar: String(f.get('kommentar') || '').trim() || null, geaendert: new Date().toISOString() };
+  if (await upsertItem('imc_targets', obj)) { Object.assign(t, obj); closeModal(); renderCurrent(); }
+}
+
 /* ---------- Meetingnotizen ---------- */
 let mtQuery = '', mtFilter = 'Alle';
 function mtVisible() {
@@ -1998,7 +2130,7 @@ async function login(e) {
   if (!ALLOWED.includes((d.user.email || '').toLowerCase())) { await sb.auth.signOut(); showLogin('Dieses Konto hat keinen Zugriff auf das Cockpit.'); return; }
   e.target.reset(); document.getElementById('login').style.display = 'none'; await start();
 }
-async function logout() { await sb.auth.signOut(); data = { meilensteine: [], termine: [], kontakte: [], doku: [], journals: [], auswahl: [], pubs: [], settings: {}, iv: [], gtd: [], lehre: [], jpV: [], jpE: [], lv: [], lvG: [], lvP: [], lvE: [], mt: [] }; document.getElementById('content').innerHTML = ''; showLogin(); }
+async function logout() { await sb.auth.signOut(); data = { meilensteine: [], termine: [], kontakte: [], doku: [], journals: [], auswahl: [], pubs: [], settings: {}, iv: [], gtd: [], lehre: [], jpV: [], jpE: [], lv: [], lvG: [], lvP: [], lvE: [], mt: [], kz: [], tg: [], ka: [] }; document.getElementById('content').innerHTML = ''; showLogin(); }
 async function start() { document.getElementById('content').innerHTML = '<div class="loading"><div class="spinner"></div> Lade Daten…</div>'; await loadAll(); renderCurrent(); }
 (async () => {
   const { data: { session } } = await sb.auth.getSession();
