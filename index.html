@@ -309,6 +309,9 @@
   .bsteps i.on { background: var(--orange); }
   .bsteps.done i.on { background: var(--green); }
   .bstand { cursor: pointer; min-width: 150px; }
+  .bdone { margin-top: 7px; background: none; border: 1px solid rgba(95,195,154,.4); color: var(--green); border-radius: 20px; padding: 4px 10px; font: 500 11.5px var(--sans); cursor: pointer; }
+  .bdone:hover { background: rgba(95,195,154,.12); }
+  .btw tr.off td, .bcards .off { opacity: .5; }
   .bcards { display: none; }
   @media (max-width: 760px) { .btw { display: none; } .bcards { display: grid; gap: 10px; } }
   @media (max-width: 1100px) { .afboard { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
@@ -1737,31 +1740,34 @@ function abLastFb(b) {
   l.sort((x, y) => String(y.eingang || '').localeCompare(String(x.eingang || '')));
   return l[0] || null;
 }
-function abSteps(k) { const i = abStandIdx(k); return `<div class="bsteps ${k === 'abgeschlossen' ? 'done' : ''}">${AB_STAND.map((x, j) => `<i class="${j <= i ? 'on' : ''}" title="${x[1]}"></i>`).join('')}</div>`; }
+const abNurP = b => b.umfang === 'proposal';
+const abAktiv = b => b.aktiv !== false;
+const abStages = b => abNurP(b) ? AB_STAND.slice(0, 3) : AB_STAND;
+function abSteps(k, b) { const i = abStandIdx(k); return `<div class="bsteps ${k === 'abgeschlossen' ? 'done' : ''}">${(b ? abStages(b) : AB_STAND).map((x, j) => `<i class="${j <= i ? 'on' : ''}" title="${x[1]}"></i>`).join('')}</div>`; }
 function abVisible() {
   const s = abQuery.trim().toLowerCase();
-  return (data.ab || []).filter(b => (afArt === 'Alle' || b.art === afArt) && (abAbg || b.stand !== 'abgeschlossen') &&
+  return (data.ab || []).filter(b => (afArt === 'Alle' || b.art === afArt) && (abAbg || (abAktiv(b) && b.stand !== 'abgeschlossen')) &&
     (!s || [b.name, b.thema, b.anmerkungen, b.adresse].join(' ').toLowerCase().includes(s)))
-    .sort((a, b) => abStandIdx(b.stand) - abStandIdx(a.stand) || String(a.name).localeCompare(String(b.name)));
+    .sort((a, b) => abAktiv(b) - abAktiv(a) || abStandIdx(b.stand) - abStandIdx(a.stand) || String(a.name).localeCompare(String(b.name)));
 }
 function renderBetreuung(el) {
-  const akt = (data.ab || []).filter(b => b.stand !== 'abgeschlossen');
+  const akt = (data.ab || []).filter(b => abAktiv(b) && b.stand !== 'abgeschlossen');
   const cnt = k => akt.filter(b => b.art === k).length;
   const ohneThema = akt.filter(b => !b.thema).length;
   const abg = akt.filter(b => b.abgabe && daysUntil(b.abgabe) >= 0 && daysUntil(b.abgabe) <= 60);
   el.innerHTML = afTabs() + `<div class="kpis">
     <div class="kpi"><div class="eyebrow">Betreut</div><div class="v">${akt.length}</div><div class="s">${cnt('MA')} Master · ${cnt('BA')} Bachelor</div></div>
-    <div class="kpi"><div class="eyebrow">Planungsphase</div><div class="v">${akt.filter(b => abStandIdx(b.stand) <= 2).length}</div><div class="s">Themenfindung, Exposé, Proposal</div></div>
+    <div class="kpi"><div class="eyebrow">Planungsphase</div><div class="v">${akt.filter(b => abStandIdx(b.stand) <= 2).length}</div><div class="s">davon ${akt.filter(abNurP).length} nur Proposal-Betreuung</div></div>
     <div class="kpi"><div class="eyebrow">Durchführung</div><div class="v">${akt.filter(b => abStandIdx(b.stand) >= 3).length}</div><div class="s">Erhebung bis Abgabe</div></div>
     <div class="kpi ${abg.length ? 'alert' : ''}"><div class="eyebrow">Abgabe ≤ 60 Tage</div><div class="v">${abg.length}</div><div class="s">${abg.length ? abg.map(b => esc((b.name || '').split(' ').pop())).join(', ') : (ohneThema ? ohneThema + ' ohne Thema erfasst' : 'Keine anstehend')}</div></div>
   </div>
   <div class="filters">
     <input class="search" style="margin:0;flex:1 1 220px" placeholder="Name, Thema oder Anmerkung suchen" value="${esc(abQuery)}" oninput="abQuery=this.value;renderAbBody()">
     ${['Alle', 'BA', 'MA'].map(x => `<button class="chip ${x === afArt ? 'on' : ''}" onclick="afArt='${x}';renderCurrent()">${x === 'BA' ? 'Bachelor' : x === 'MA' ? 'Master' : 'Alle'}</button>`).join('')}
-    <span class="seg"><button class="${abAbg ? '' : 'on'}" onclick="abAbg=false;renderCurrent()">Laufend</button><button class="${abAbg ? 'on' : ''}" onclick="abAbg=true;renderCurrent()">Inkl. abgeschlossen</button></span>
+    <span class="seg"><button class="${abAbg ? '' : 'on'}" onclick="abAbg=false;renderCurrent()">Laufend</button><button class="${abAbg ? 'on' : ''}" onclick="abAbg=true;renderCurrent()">Inkl. abgeschlossen &amp; entfernt</button></span>
   </div>
   <div id="ab-body"></div>
-  <div class="dim" style="font-size:12px;margin-top:10px">Anmerkungen direkt in der Tabelle eintippen – sie werden beim Verlassen des Feldes gespeichert. Klick auf den Stand schaltet eine Phase weiter, Klick auf den Namen öffnet alle Angaben.</div>`;
+  <div class="dim" style="font-size:12px;margin-top:10px">Anmerkungen direkt in der Tabelle eintippen – sie werden beim Verlassen des Feldes gespeichert. Klick auf den Stand schaltet eine Phase weiter, Klick auf den Namen öffnet alle Angaben. Bei „nur Proposal“ erscheint nach dem Proposal der Button zum Entfernen; Entfernte bleiben unter „Inkl. abgeschlossen &amp; entfernt“ sichtbar und lassen sich dort wiederherstellen.</div>`;
   renderAbBody();
 }
 function renderAbBody() {
@@ -1770,15 +1776,16 @@ function renderAbBody() {
   if (!v.length) { el.innerHTML = '<div class="empty">Keine betreuten Personen in dieser Auswahl.</div>'; return; }
   const fb = b => { const a = abLastFb(b); return a ? `<div style="font-size:12.5px">${esc(a.dokument || a.originalname || 'Feedback')}</div><div class="dim" style="font-size:11.5px">${fmtDate(a.eingang)} · ${(AF_COLS.find(c => c.k === a.status) || {}).t || ''}</div>` : '<span class="dim">—</span>'; };
   const note = b => `<textarea class="bnote" rows="2" placeholder="Anmerkung …" onclick="event.stopPropagation()" onchange="saveAbNote('${abJs(b.id)}', this.value)">${esc(b.anmerkungen)}</textarea>`;
-  const stand = b => `<div class="bstand" title="Klick: nächste Phase" onclick="abNext('${abJs(b.id)}')"><span class="badge ${b.stand === 'abgeschlossen' ? 'b-green' : abStandIdx(b.stand) >= 3 ? 'b-orange' : 'b-blue'}">${abStandLbl(b.stand)}</span>${abSteps(b.stand)}</div>`;
+  const stand = b => !abAktiv(b) ? `<div><span class="badge b-gray">Entfernt</span><div class="dim" style="font-size:11.5px;margin-top:4px">${abNurP(b) ? 'Proposal fertig' : abStandLbl(b.stand)}${b.entfernt_am ? ' · ' + fmtDate(b.entfernt_am) : ''}</div><button class="bdone" style="color:var(--muted);border-color:var(--line-2)" onclick="event.stopPropagation();abRemove('${abJs(b.id)}', true)">Wiederherstellen</button></div>`
+    : `<div class="bstand" title="Klick: nächste Phase" onclick="abNext('${abJs(b.id)}')"><span class="badge ${b.stand === 'abgeschlossen' ? 'b-green' : abStandIdx(b.stand) >= 3 ? 'b-orange' : 'b-blue'}">${abStandLbl(b.stand)}</span>${abSteps(b.stand, b)}</div>${abNurP(b) && b.stand === 'proposal' ? `<button class="bdone" onclick="event.stopPropagation();abRemove('${abJs(b.id)}')">✓ Fertig · entfernen</button>` : ''}`;
   const abgabe = b => b.abgabe ? `<div class="dim" style="font-size:11.5px;margin-top:4px">Abgabe ${fmtDate(b.abgabe)}</div>` : '';
   el.innerHTML = `<div class="card btw" style="padding:0"><div class="table-wrap"><table><thead><tr><th>Person</th><th>Thema der Arbeit</th><th>Stand</th><th>Letztes Feedback</th><th style="width:30%">Anmerkungen</th></tr></thead><tbody>
-    ${v.map(b => `<tr><td><a href="#" class="bname" style="color:var(--text);text-decoration:none" onclick="event.preventDefault();openAbModal('${abJs(b.id)}')">${esc(b.name)}</a><div class="dim" style="font-size:11.5px">${b.art === 'BA' ? 'Bachelor' : b.art === 'MA' ? 'Master' : '—'}${b.rolle ? ' · ' + esc(b.rolle) : ''}</div></td>
+    ${v.map(b => `<tr class="${abAktiv(b) ? '' : 'off'}"><td><a href="#" class="bname" style="color:var(--text);text-decoration:none" onclick="event.preventDefault();openAbModal('${abJs(b.id)}')">${esc(b.name)}</a><div class="dim" style="font-size:11.5px">${b.art === 'BA' ? 'Bachelor' : b.art === 'MA' ? 'Master' : '—'}${abNurP(b) ? ' · nur Proposal' : b.rolle ? ' · ' + esc(b.rolle) : ''}</div></td>
       <td class="bthema">${b.thema ? esc(b.thema) : `<a href="#" class="dim" onclick="event.preventDefault();openAbModal('${abJs(b.id)}')">+ Thema eintragen</a>`}</td>
       <td>${stand(b)}${abgabe(b)}</td><td>${fb(b)}</td><td>${note(b)}</td></tr>`).join('')}
   </tbody></table></div></div>
-  <div class="bcards">${v.map(b => `<article class="gcard" onclick="openAbModal('${abJs(b.id)}')">
-    <div class="gmeta"><span class="gtag">${b.art === 'BA' ? 'Bachelor' : b.art === 'MA' ? 'Master' : '—'}</span></div>
+  <div class="bcards">${v.map(b => `<article class="gcard ${abAktiv(b) ? '' : 'off'}" onclick="openAbModal('${abJs(b.id)}')">
+    <div class="gmeta"><span class="gtag">${b.art === 'BA' ? 'Bachelor' : b.art === 'MA' ? 'Master' : '—'}</span>${abNurP(b) ? '<span class="dim" style="font-size:11.5px">nur Proposal</span>' : ''}</div>
     <h4>${esc(b.name)}</h4><div class="doc">${esc(b.thema || 'Thema noch offen')}</div>
     <div onclick="event.stopPropagation()" style="margin-top:8px">${stand(b)}${abgabe(b)}</div>
     <div style="margin-top:8px">${note(b)}</div></article>`).join('')}</div>`;
@@ -1788,9 +1795,15 @@ async function saveAbNote(id, val) {
   const obj = { ...b, anmerkungen: val.trim() || null, geaendert: new Date().toISOString() };
   if (await upsertItem('abschlussarbeiten_betreuung', obj)) storeLocal('ab', obj, id);
 }
+async function abRemove(id, back) {
+  const b = data.ab.find(x => x.id === id); if (!b) return;
+  if (!back && !confirm(`${b.name} aus der Betreuungsübersicht entfernen?\nDer Eintrag bleibt unter „Inkl. abgeschlossen & entfernt“ erhalten.`)) return;
+  const obj = { ...b, aktiv: !!back, entfernt_am: back ? null : new Date().toISOString(), geaendert: new Date().toISOString() };
+  if (await upsertItem('abschlussarbeiten_betreuung', obj)) { storeLocal('ab', obj, id); closeModal(); renderCurrent(); }
+}
 async function abNext(id) {
   const b = data.ab.find(x => x.id === id); if (!b) return;
-  const i = abStandIdx(b.stand); if (i >= AB_STAND.length - 1) return;
+  const i = abStandIdx(b.stand); if (!abAktiv(b) || i >= abStages(b).length - 1) return;
   const obj = { ...b, stand: AB_STAND[i + 1][0], geaendert: new Date().toISOString() };
   if (await upsertItem('abschlussarbeiten_betreuung', obj)) { storeLocal('ab', obj, id); renderAbBody(); }
 }
@@ -1802,18 +1815,19 @@ function openAbModal(id) {
     <div class="fg"><label>Art</label><select name="art"><option value="">–</option><option value="BA" ${d.art === 'BA' ? 'selected' : ''}>Bachelor</option><option value="MA" ${d.art === 'MA' ? 'selected' : ''}>Master</option></select></div>
     <div class="fg full"><label>Thema der Arbeit</label><textarea name="thema" style="min-height:60px">${esc(d.thema)}</textarea></div>
     <div class="fg"><label>Stand</label><select name="stand">${AB_STAND.map(x => `<option value="${x[0]}" ${x[0] === d.stand ? 'selected' : ''}>${x[1]}</option>`).join('')}</select></div>
+    <div class="fg"><label>Betreuungsumfang</label><select name="umfang"><option value="gesamt" ${d.umfang !== 'proposal' ? 'selected' : ''}>Gesamte Arbeit</option><option value="proposal" ${d.umfang === 'proposal' ? 'selected' : ''}>Nur Proposal</option></select></div>
     <div class="fg"><label>Rolle</label><select name="rolle">${['', 'Erstbetreuung', 'Zweitbetreuung', 'Begutachtung'].map(x => `<option value="${x}" ${x === (d.rolle || '') ? 'selected' : ''}>${x || '–'}</option>`).join('')}</select></div>
     <div class="fg"><label>Betreuung seit</label><input type="date" name="beginn" value="${esc(d.beginn || '')}"></div>
     <div class="fg"><label>Geplante Abgabe</label><input type="date" name="abgabe" value="${esc(d.abgabe || '')}"></div>
     <div class="fg full"><label>Adresse</label><input name="adresse" value="${esc(d.adresse)}" placeholder="25IMC12345@imc.ac.at"></div>
     <div class="fg full"><label>Anmerkungen</label><textarea name="anmerkungen">${esc(d.anmerkungen)}</textarea></div>
-    <div class="form-actions">${b ? `<button type="button" class="btn btn-ghost" style="margin-right:auto;color:var(--red)" onclick="closeModal();deleteItem('ab','${abJs(b.id)}')">Löschen</button>` : ''}<button type="button" class="btn btn-ghost" onclick="closeModal()">Abbrechen</button><button class="btn btn-primary">Speichern</button></div>
+    <div class="form-actions">${b ? `<button type="button" class="btn btn-ghost" style="margin-right:auto;color:var(--red)" onclick="closeModal();deleteItem('ab','${abJs(b.id)}')">Löschen</button><button type="button" class="btn btn-ghost" onclick="abRemove('${abJs(b.id)}'${abAktiv(b) ? '' : ', true'})">${abAktiv(b) ? 'Entfernen' : 'Wiederherstellen'}</button>` : ''}<button type="button" class="btn btn-ghost" onclick="closeModal()">Abbrechen</button><button class="btn btn-primary">Speichern</button></div>
   </form>`);
 }
 async function saveAb(e, id) {
   e.preventDefault(); const f = new FormData(e.target), tx = k => String(f.get(k) || '').trim() || null;
   const obj = { id: id || ((tx('adresse') || tx('name') || 'person').toLowerCase().split('@')[0].replace(/\s+/g, '-') + (tx('adresse') ? '' : '|' + uid())),
-    name: tx('name'), art: tx('art'), thema: tx('thema'), stand: f.get('stand'), rolle: tx('rolle'), beginn: f.get('beginn') || null, abgabe: f.get('abgabe') || null,
+    name: tx('name'), art: tx('art'), thema: tx('thema'), stand: f.get('stand'), umfang: f.get('umfang') || 'gesamt', rolle: tx('rolle'), beginn: f.get('beginn') || null, abgabe: f.get('abgabe') || null,
     adresse: tx('adresse'), anmerkungen: tx('anmerkungen'), geaendert: new Date().toISOString() };
   if (!id && data.ab.some(x => x.id === obj.id)) obj.id += '|' + uid();
   if (await upsertItem('abschlussarbeiten_betreuung', obj)) { storeLocal('ab', obj, id); closeModal(); renderCurrent(); }
