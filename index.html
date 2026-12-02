@@ -429,6 +429,7 @@ const ICONS = {
   year: '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4m8-4v4"/><path d="m8.5 15 2.2 2.2 4.8-4.7"/>',
   kanban: '<rect x="3.5" y="4" width="5" height="15" rx="1.5"/><rect x="9.5" y="4" width="5" height="10" rx="1.5"/><rect x="15.5" y="4" width="5" height="12.5" rx="1.5"/>',
   teach: '<path d="M2.5 9 12 4.5 21.5 9 12 13.5z"/><path d="M6.5 11v4.5c1.5 1.5 3.4 2.2 5.5 2.2s4-.7 5.5-2.2V11M21.5 9v5"/>',
+  notes: '<path d="M5 3.5h14v17H5z"/><path d="M8.5 8h7M8.5 11.5h7M8.5 15h4"/>',
   book: '<path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H19v15H5.5A1.5 1.5 0 0 0 4 19.5z"/><path d="M4 19.5A1.5 1.5 0 0 0 5.5 21H19v-3M8 7h7M8 10.5h5"/>'
 };
 function icon(n){ return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]}</svg>`; }
@@ -438,6 +439,7 @@ const SECTIONS = [
   { id: 'gtd', label: 'Projekte', icon: 'kanban', eyebrow: 'GTD · Projektübersicht', title: 'Pro<i>jekte</i>' },
   { id: 'lehre', label: 'Lehre', icon: 'teach', eyebrow: 'Lehrveranstaltungen & Lehraufträge', title: 'Leh<i>re</i>' },
   { id: 'jahresplan', label: 'Jahresplan', icon: 'year', eyebrow: 'Studiengangsleitung ANP', title: 'Jahres<i>plan</i>' },
+  { id: 'meetings', label: 'Meetingnotizen', icon: 'notes', eyebrow: 'Notizen · Abgleich mit Second Brain', title: 'Meeting<i>notizen</i>' },
   { id: 'dashboard', label: 'Dissertation', icon: 'home', eyebrow: 'Dashboard', title: 'Stand der <i>Dissertation</i>' },
   { id: 'meilensteine', sub: true, label: 'Meilensteine', icon: 'flag', eyebrow: 'Arbeitsplan', title: 'Meilen<i>steine</i>' },
   { id: 'gantt', sub: true, label: 'Zeitplan', icon: 'chart', eyebrow: 'Gantt', title: 'Zeit<i>plan</i>' },
@@ -455,7 +457,7 @@ document.getElementById('nav').innerHTML = SECTIONS.filter(s => !s.sub).map(s =>
 function toggleDiss() { dissOpen = !document.getElementById('nsub').classList.contains('open'); updateNavSub(); }
 function updateNavSub() { const open = dissOpen === null ? DISS_IDS.includes(currentSection) : dissOpen; document.getElementById('nsub').classList.toggle('open', open); document.querySelector('nav button[data-s=dashboard]').classList.toggle('expanded', open); }
 
-let data = { meilensteine: [], termine: [], kontakte: [], doku: [], journals: [], auswahl: [], pubs: [], settings: {}, iv: [], gtd: [], lehre: [], jpV: [], jpE: [], lv: [], lvG: [], lvP: [], lvE: [] };
+let data = { meilensteine: [], termine: [], kontakte: [], doku: [], journals: [], auswahl: [], pubs: [], settings: {}, iv: [], gtd: [], lehre: [], jpV: [], jpE: [], lv: [], lvG: [], lvP: [], lvE: [], mt: [] };
 
 /* ---------- Supabase ---------- */
 function setSync(s) {
@@ -465,7 +467,7 @@ function setSync(s) {
 async function loadAll() {
   setSync('loading');
   try {
-    const [m, t, k, d, jn, ja, pb, st, iv, gp, le, jv, je, l1, l2, l3, l4] = await Promise.all([
+    const [m, t, k, d, jn, ja, pb, st, iv, gp, le, jv, je, l1, l2, l3, l4, mt] = await Promise.all([
       sb.from('meilensteine').select('*').order('created_at'),
       sb.from('termine').select('*').order('datum'),
       sb.from('kontakte').select('*').order('name'),
@@ -482,9 +484,10 @@ async function loadAll() {
       sb.from('lv').select('*'),
       sb.from('lv_gruppen').select('*'),
       sb.from('lv_pruefungen').select('*'),
-      sb.from('lv_einheiten').select('*').order('beginn')
+      sb.from('lv_einheiten').select('*').order('beginn'),
+      sb.from('meeting_notizen').select('*').order('datum', { ascending: false })
     ]);
-    data.meilensteine = m.data || []; data.termine = t.data || []; data.kontakte = k.data || []; data.doku = d.data || []; data.journals = jn.data || []; data.auswahl = ja.data || []; data.pubs = pb.data || []; data.iv = iv.data || []; data.gtd = gp.data || []; data.lehre = le.data || []; data.jpV = jv.data || []; data.jpE = je.data || []; data.lv = l1.data || []; data.lvG = l2.data || []; data.lvP = l3.data || []; data.lvE = l4.data || []; data.settings = Object.fromEntries((st.data || []).map(x => [x.key, x.value]));
+    data.meilensteine = m.data || []; data.termine = t.data || []; data.kontakte = k.data || []; data.doku = d.data || []; data.journals = jn.data || []; data.auswahl = ja.data || []; data.pubs = pb.data || []; data.iv = iv.data || []; data.gtd = gp.data || []; data.lehre = le.data || []; data.jpV = jv.data || []; data.jpE = je.data || []; data.lv = l1.data || []; data.lvG = l2.data || []; data.lvP = l3.data || []; data.lvE = l4.data || []; data.mt = mt.data || []; data.settings = Object.fromEntries((st.data || []).map(x => [x.key, x.value]));
     setSync(m.error || t.error || k.error || d.error || gp.error || le.error || jv.error || je.error || l1.error || l4.error ? 'error' : 'ok');
   } catch (e) { setSync('error'); console.error(e); }
 }
@@ -498,7 +501,7 @@ async function upsertItem(table, obj) {
 async function deleteItem(list, id) {
   if (!confirm('Wirklich löschen?')) return;
   setSync('loading');
-  const tbl = { doku: 'dokumentenanalyse', pubs: 'publikationen', gtd: 'gtd_projekte', lehre: 'lehre_einsaetze', jpV: 'jahresplan_vorlagen', jpE: 'jahresplan_eintraege', lvG: 'lv_gruppen', lvP: 'lv_pruefungen', lvE: 'lv_einheiten' }[list] || list;
+  const tbl = { doku: 'dokumentenanalyse', pubs: 'publikationen', gtd: 'gtd_projekte', lehre: 'lehre_einsaetze', jpV: 'jahresplan_vorlagen', jpE: 'jahresplan_eintraege', lvG: 'lv_gruppen', lvP: 'lv_pruefungen', lvE: 'lv_einheiten', mt: 'meeting_notizen' }[list] || list;
   const { error } = await sb.from(tbl).delete().eq('id', id);
   if (!error) { data[list] = data[list].filter(x => x.id !== id); renderCurrent(); }
   setSync(error ? 'error' : 'ok');
@@ -545,9 +548,9 @@ function renderCurrent() {
   document.getElementById('page-eyebrow').textContent = s.eyebrow;
   document.getElementById('page-title').innerHTML = s.title;
   const act = document.getElementById('topbar-actions'), el = document.getElementById('content');
-  const add = { meilensteine: ['openMeilensteinModal()','Meilenstein'], termine: ['openTerminModal()','Termin'], kontakte: ['openKontaktModal()','Kontakt'], doku: ['openDokuModal()','Einheit'], pub: ['openPubModal()','Publikation'], iv: ['openIvModal()','Interview'], gtd: ['openGtdModal()','Projekt'], lehre: ['lehreAdd()', lehreTab === 'monat' ? 'Einsatz' : lvOpen ? 'Einheit' : 'Lehrveranstaltung'], jahresplan: ['openJpModal()','Aufgabe'] }[currentSection];
+  const add = { meilensteine: ['openMeilensteinModal()','Meilenstein'], termine: ['openTerminModal()','Termin'], kontakte: ['openKontaktModal()','Kontakt'], doku: ['openDokuModal()','Einheit'], pub: ['openPubModal()','Publikation'], iv: ['openIvModal()','Interview'], gtd: ['openGtdModal()','Projekt'], lehre: ['lehreAdd()', lehreTab === 'monat' ? 'Einsatz' : lvOpen ? 'Einheit' : 'Lehrveranstaltung'], jahresplan: ['openJpModal()','Aufgabe'], meetings: ['openMeetingModal()','Meetingnotiz'] }[currentSection];
   act.innerHTML = (add ? `<button class="btn btn-primary" onclick="${add[0]}">${icon('plus').replace('<svg','<svg width="16" height="16"')} ${add[1]}</button>` : '') + (currentSection === 'start' ? '<button class="btn btn-ghost mobile-logout" onclick="logout()">Abmelden</button>' : '');
-  ({ start: renderStart, gtd: renderGtd, lehre: renderLehre, jahresplan: renderJahresplan, dashboard: renderDashboard, meilensteine: renderMeilensteine, gantt: renderGantt, termine: renderTermine, kontakte: renderKontakte, doku: renderDoku, pub: renderPub, berichte: renderBerichte, iv: renderIv })[currentSection](el);
+  ({ start: renderStart, gtd: renderGtd, lehre: renderLehre, jahresplan: renderJahresplan, meetings: renderMeetings, dashboard: renderDashboard, meilensteine: renderMeilensteine, gantt: renderGantt, termine: renderTermine, kontakte: renderKontakte, doku: renderDoku, pub: renderPub, berichte: renderBerichte, iv: renderIv })[currentSection](el);
 }
 
 /* ---------- Dashboard ---------- */
@@ -1339,7 +1342,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal()
 
 /* ================= COCKPIT: Start · Projekte (GTD) · Lehre ================= */
 const GTD_COLS = [{k:'aktiv',t:'Aktiv',c:'#FF9E1B'},{k:'warten',t:'Warten auf',c:'#7aa7d6'},{k:'irgendwann',t:'Irgendwann/Vielleicht',c:'#768692'},{k:'erledigt',t:'Abgeschlossen',c:'#5fc39a'}];
-const GTD_BER = ['Studiengangsleitung','Dissertation','Publikation','Forschung','Lehre','Entwicklung','Privat'];
+const GTD_BER = ['Studiengangsleitung','Dissertation','Forschung & Publikation','Lehre','Entwicklung','Privat'];
 const LEHRE_INST = [
   {k:'umit',t:'UMIT',c:'#7aa7d6'},{k:'inc',t:'INC',c:'#c79bf0'},{k:'rk',t:'Rotes Kreuz',c:'#ef6b6b'},
   {k:'fhcw',t:'FH Campus Wien',c:'#FFB859'},{k:'fhg',t:'FHG Tirol',c:'#5fc39a'},{k:'imc',t:'IMC Krems',c:'#FF9E1B'},{k:'andere',t:'Andere',c:'#a3b0ba'}];
@@ -1585,6 +1588,67 @@ async function saveWeiter(ev, id) {
   if (await upsertItem('gtd_projekte', obj)) { storeLocal('gtd', obj, id); closeModal(); renderCurrent(); }
 }
 async function deleteGtd(id) { closeModal(); await deleteItem('gtd', id); }
+
+
+/* ---------- Meetingnotizen ---------- */
+let mtQuery = '', mtFilter = 'Alle';
+function mtVisible() {
+  const s = mtQuery.trim().toLowerCase();
+  return data.mt.filter(m => (mtFilter === 'Alle' || m.bereich === mtFilter) && (!s || [m.titel, m.bereich, m.teilnehmende, m.notizen, m.entscheidungen, m.todos].join(' ').toLowerCase().includes(s)))
+    .sort((a, b) => String(b.datum || '').localeCompare(String(a.datum || '')) || String(b.erstellt || '').localeCompare(String(a.erstellt || '')));
+}
+function renderMeetings(el) {
+  const open = data.mt.filter(m => !m.im_vault).length;
+  const bs = ['Alle', ...new Set([...GTD_BER.filter(b => data.mt.some(m => m.bereich === b)), ...data.mt.map(m => m.bereich).filter(Boolean)])];
+  el.innerHTML = `
+  <div class="kpis">
+    <div class="kpi"><div class="eyebrow">Notizen</div><div class="v">${data.mt.length}</div><div class="s">insgesamt</div></div>
+    <div class="kpi ${open ? 'alert' : ''}"><div class="eyebrow">Offen</div><div class="v">${open}</div><div class="s">warten auf Abgleich mit dem Second Brain</div></div>
+    <div class="kpi"><div class="eyebrow">Im Second Brain</div><div class="v">${data.mt.length - open}</div><div class="s">übernommen</div></div>
+  </div>
+  <div class="filters">
+    <input class="search" style="margin:0;flex:1 1 220px" placeholder="Meetingnotizen durchsuchen" value="${esc(mtQuery)}" oninput="mtQuery=this.value;renderMeetingsBody()">
+    ${bs.map(b => `<button class="chip ${b === mtFilter ? 'on' : ''}" onclick="mtFilter='${esc(b)}';renderCurrent()">${esc(b)}</button>`).join('')}
+  </div>
+  <div id="mt-body"></div>
+  <div class="dim" style="font-size:12px;margin-top:6px">Beim Abgleich übernimmt Claude neue und geänderte Notizen als Markdown-Notiz ins Obsidian-Vault „Second Brain“ (ANP-Meetings der Studiengangsleitung in den Meetingbereich der Studiengangsleitung). Änderst du eine übernommene Notiz, wird sie beim nächsten Abgleich aktualisiert.</div>`;
+  renderMeetingsBody();
+}
+function renderMeetingsBody() {
+  const el = document.getElementById('mt-body'); if (!el) return;
+  const v = mtVisible();
+  const proj = id => { const p = data.gtd.find(x => x.id === id); return p ? esc(p.titel) : ''; };
+  el.innerHTML = v.length ? `<div class="card"><div class="table-wrap"><table><tbody>${v.map(m => `<tr class="click" onclick="openMeetingModal('${m.id}')">
+    <td style="white-space:nowrap" class="muted">${fmtDate(m.datum)}</td>
+    <td><div style="font-weight:500">${esc(m.titel)}</div><div class="dim" style="font-size:12px;margin-top:3px">${[m.bereich ? esc(m.bereich) : '', proj(m.projekt_id), m.teilnehmende ? esc(m.teilnehmende) : ''].filter(Boolean).join(' · ')}</div></td>
+    <td style="text-align:right">${m.im_vault ? `<span class="badge b-green" title="${esc(m.vault_pfad || '')}">Im Second Brain</span>` : '<span class="badge b-orange">Wartet auf Abgleich</span>'}</td></tr>`).join('')}</tbody></table></div></div>`
+    : `<div class="empty">${data.mt.length ? 'Keine Meetingnotizen gefunden.' : 'Noch keine Meetingnotizen. Lege oben rechts deine erste an.'}</div>`;
+}
+function openMeetingModal(id) {
+  const m = id ? data.mt.find(x => x.id === id) : null, d = m || { datum: new Date().toISOString().slice(0, 10), bereich: mtFilter !== 'Alle' ? mtFilter : '' };
+  const projs = data.gtd.filter(p => p.status !== 'erledigt' || p.id === d.projekt_id).sort((a, b) => (a.titel || '').localeCompare(b.titel || '', 'de'));
+  showModal(`<div class="eyebrow">Meetingnotiz${m ? (m.im_vault ? ' · im Second Brain' : ' · wartet auf Abgleich') : ''}</div><h3>${m ? 'Meetingnotiz bearbeiten' : 'Neue Meetingnotiz'}</h3>
+  <form class="form-grid" onsubmit="saveMeeting(event, ${m ? `'${m.id}'` : 'null'})">
+    <div class="fg full"><label>Meeting</label><input name="titel" required value="${esc(d.titel)}" placeholder="z. B. Teambesprechung ANP"></div>
+    <div class="fg"><label>Datum</label><input type="date" name="datum" value="${esc(d.datum || '')}"></div>
+    <div class="fg"><label>Bereich</label><input name="bereich" list="mt-bl" value="${esc(d.bereich)}"><datalist id="mt-bl">${GTD_BER.map(b => `<option value="${esc(b)}">`).join('')}</datalist></div>
+    <div class="fg full"><label>Teilnehmende</label><input name="teilnehmende" value="${esc(d.teilnehmende)}" placeholder="Namen, mit Komma getrennt"></div>
+    <div class="fg full"><label>Projekt (optional)</label><select name="projekt_id"><option value="">– kein Projekt –</option>${projs.map(p => `<option value="${esc(p.id)}" ${p.id === d.projekt_id ? 'selected' : ''}>${esc(p.titel)}</option>`).join('')}</select></div>
+    <div class="fg full"><label>Notizen</label><textarea name="notizen" style="min-height:200px" placeholder="Was wurde besprochen?">${esc(d.notizen)}</textarea></div>
+    <div class="fg full"><label>Entscheidungen</label><textarea name="entscheidungen" placeholder="Eine Entscheidung pro Zeile">${esc(d.entscheidungen)}</textarea></div>
+    <div class="fg full"><label>To-dos</label><textarea name="todos" placeholder="Ein To-do pro Zeile, z. B. Stefan: Protokoll verschicken bis 10.12.">${esc(d.todos)}</textarea></div>
+    <div class="form-actions">${m ? `<button type="button" class="btn btn-ghost" style="margin-right:auto;color:var(--red)" onclick="closeModal();deleteItem('mt','${m.id}')">Löschen</button>` : ''}<button type="button" class="btn btn-ghost" onclick="closeModal()">Abbrechen</button><button class="btn btn-primary">Speichern</button></div>
+  </form>`);
+}
+async function saveMeeting(e, id) {
+  e.preventDefault(); const f = new FormData(e.target), now = new Date().toISOString(), old = id ? data.mt.find(x => x.id === id) : null;
+  const tx = k => String(f.get(k) || '').trim() || null;
+  const obj = { id: id || uid(), titel: tx('titel'), datum: f.get('datum') || null, bereich: tx('bereich'), projekt_id: tx('projekt_id'), teilnehmende: tx('teilnehmende'),
+    notizen: tx('notizen'), entscheidungen: tx('entscheidungen'), todos: tx('todos'), im_vault: false, vault_pfad: old ? old.vault_pfad : null,
+    erstellt: old ? old.erstellt : now, geaendert: now };
+  if (!obj.titel) return;
+  if (await upsertItem('meeting_notizen', obj)) { storeLocal('mt', obj, id); closeModal(); renderCurrent(); }
+}
 
 /* ---------- Lehre ---------- */
 let lehreJahr = new Date().getFullYear(), lehreInst = 'Alle';
@@ -1934,7 +1998,7 @@ async function login(e) {
   if (!ALLOWED.includes((d.user.email || '').toLowerCase())) { await sb.auth.signOut(); showLogin('Dieses Konto hat keinen Zugriff auf das Cockpit.'); return; }
   e.target.reset(); document.getElementById('login').style.display = 'none'; await start();
 }
-async function logout() { await sb.auth.signOut(); data = { meilensteine: [], termine: [], kontakte: [], doku: [], journals: [], auswahl: [], pubs: [], settings: {}, iv: [], gtd: [], lehre: [], jpV: [], jpE: [], lv: [], lvG: [], lvP: [], lvE: [] }; document.getElementById('content').innerHTML = ''; showLogin(); }
+async function logout() { await sb.auth.signOut(); data = { meilensteine: [], termine: [], kontakte: [], doku: [], journals: [], auswahl: [], pubs: [], settings: {}, iv: [], gtd: [], lehre: [], jpV: [], jpE: [], lv: [], lvG: [], lvP: [], lvE: [], mt: [] }; document.getElementById('content').innerHTML = ''; showLogin(); }
 async function start() { document.getElementById('content').innerHTML = '<div class="loading"><div class="spinner"></div> Lade Daten…</div>'; await loadAll(); renderCurrent(); }
 (async () => {
   const { data: { session } } = await sb.auth.getSession();
