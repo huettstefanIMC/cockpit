@@ -224,6 +224,12 @@
   /* ---------- Cockpit ---------- */
   nav .ngroup { font: 500 9.5px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--dim); padding: 16px 12px 6px; }
   nav .ngroup:first-child { padding-top: 4px; }
+  nav .nsub { display: none; margin: 2px 0 6px 18px; padding-left: 8px; border-left: 1px solid var(--line); }
+  nav .nsub.open { display: block; }
+  nav .nsub button { font-size: 13px; padding-top: 7px; padding-bottom: 7px; }
+  nav .nchev { margin-left: auto; font-style: normal; color: var(--dim); padding: 0 4px; transition: transform .15s; transform: rotate(-90deg); }
+  nav button.expanded .nchev { transform: none; }
+  nav button.inside { color: var(--text); }
   .click { cursor: pointer; }
   .kpi.click:hover, .appt.click:hover { border-color: var(--line-2); }
   .appt.click:hover .tt { color: var(--orange-2); }
@@ -324,6 +330,7 @@
   @media (max-width: 1100px) { .gboard { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 760px) {
     nav .ngroup { display: none; }
+    nav .nsub { margin: 0; padding: 0; border: 0; } nav .nsub.open { display: contents; } nav .nchev { display: none; }
     .gtabs { display: flex; } .gboard { grid-template-columns: minmax(0, 1fr); } .gcol { display: none; } .gcol.show { display: block; }
     .filters .seg { margin-left: 0; }
     .frow { flex-wrap: wrap; } .frow .fside { flex-direction: row; align-items: center; }
@@ -425,17 +432,22 @@ const SECTIONS = [
   { id: 'gtd', label: 'Projekte', icon: 'kanban', eyebrow: 'GTD · Projektübersicht', title: 'Pro<i>jekte</i>' },
   { id: 'lehre', label: 'Lehre', icon: 'teach', eyebrow: 'Lehrveranstaltungen & Lehraufträge', title: 'Leh<i>re</i>' },
   { id: 'jahresplan', label: 'Jahresplan', icon: 'year', eyebrow: 'Studiengangsleitung ANP', title: 'Jahres<i>plan</i>' },
-  { id: 'dashboard', group: 'Dissertation', label: 'Übersicht', icon: 'home', eyebrow: 'Dashboard', title: 'Stand der <i>Dissertation</i>' },
-  { id: 'meilensteine', label: 'Meilensteine', icon: 'flag', eyebrow: 'Arbeitsplan', title: 'Meilen<i>steine</i>' },
-  { id: 'gantt', label: 'Zeitplan', icon: 'chart', eyebrow: 'Gantt', title: 'Zeit<i>plan</i>' },
-  { id: 'termine', label: 'Termine', icon: 'cal', eyebrow: 'Kalender', title: 'Termine & <i>Interviews</i>' },
-  { id: 'iv', label: 'Interviews', icon: 'mic', eyebrow: 'M2d · Pseudonymisiert', title: 'Einzel<i>interviews</i>' },
-  { id: 'pub', label: 'Publikationen', icon: 'book', eyebrow: 'Kumulative Dissertation', title: 'Publikations<i>planung</i>' },
-  { id: 'doku', label: 'Dokumente', icon: 'doc', eyebrow: 'M2a · Recherche-Checkliste', title: 'Dokumenten<i>analyse</i>' },
-  { id: 'berichte', label: 'Berichte', icon: 'report', eyebrow: 'Export', title: 'Berichte als <i>PDF</i>' },
-  { id: 'kontakte', label: 'Kontakte', icon: 'users', eyebrow: 'Rekrutierung', title: 'Teilnehmende & <i>Kontakte</i>' }
+  { id: 'dashboard', label: 'Dissertation', icon: 'home', eyebrow: 'Dashboard', title: 'Stand der <i>Dissertation</i>' },
+  { id: 'meilensteine', sub: true, label: 'Meilensteine', icon: 'flag', eyebrow: 'Arbeitsplan', title: 'Meilen<i>steine</i>' },
+  { id: 'gantt', sub: true, label: 'Zeitplan', icon: 'chart', eyebrow: 'Gantt', title: 'Zeit<i>plan</i>' },
+  { id: 'termine', sub: true, label: 'Termine', icon: 'cal', eyebrow: 'Kalender', title: 'Termine & <i>Interviews</i>' },
+  { id: 'iv', sub: true, label: 'Interviews', icon: 'mic', eyebrow: 'M2d · Pseudonymisiert', title: 'Einzel<i>interviews</i>' },
+  { id: 'pub', sub: true, label: 'Publikationen', icon: 'book', eyebrow: 'Kumulative Dissertation', title: 'Publikations<i>planung</i>' },
+  { id: 'doku', sub: true, label: 'Dokumente', icon: 'doc', eyebrow: 'M2a · Recherche-Checkliste', title: 'Dokumenten<i>analyse</i>' },
+  { id: 'berichte', sub: true, label: 'Berichte', icon: 'report', eyebrow: 'Export', title: 'Berichte als <i>PDF</i>' },
+  { id: 'kontakte', sub: true, label: 'Kontakte', icon: 'users', eyebrow: 'Rekrutierung', title: 'Teilnehmende & <i>Kontakte</i>' }
 ];
-document.getElementById('nav').innerHTML = SECTIONS.map(s=>(s.group ? `<div class="ngroup">${s.group}</div>` : '') + `<button data-s="${s.id}" onclick="showSection('${s.id}')">${icon(s.icon)}<span>${s.label}</span></button>`).join('');
+const DISS_IDS = ['dashboard', ...SECTIONS.filter(s => s.sub).map(s => s.id)];
+let dissOpen = null;
+function navBtn(s) { return `<button data-s="${s.id}" class="${s.sub ? 'nsubbtn' : ''}" onclick="showSection('${s.id}')">${icon(s.icon)}<span>${s.label}</span>${s.id === 'dashboard' ? `<i class="nchev" onclick="event.stopPropagation();toggleDiss()">▾</i>` : ''}</button>`; }
+document.getElementById('nav').innerHTML = SECTIONS.filter(s => !s.sub).map(s => (s.group ? `<div class="ngroup">${s.group}</div>` : '') + navBtn(s) + (s.id === 'dashboard' ? `<div class="nsub" id="nsub">${SECTIONS.filter(x => x.sub).map(navBtn).join('')}</div>` : '')).join('');
+function toggleDiss() { dissOpen = !document.getElementById('nsub').classList.contains('open'); updateNavSub(); }
+function updateNavSub() { const open = dissOpen === null ? DISS_IDS.includes(currentSection) : dissOpen; document.getElementById('nsub').classList.toggle('open', open); document.querySelector('nav button[data-s=dashboard]').classList.toggle('expanded', open); }
 
 let data = { meilensteine: [], termine: [], kontakte: [], doku: [], journals: [], auswahl: [], pubs: [], settings: {}, iv: [], gtd: [], lehre: [], jpV: [], jpE: [], lv: [], lvG: [], lvP: [], lvE: [] };
 
@@ -522,6 +534,8 @@ window.addEventListener('hashchange', () => { const h = location.hash.slice(1); 
 function renderCurrent() {
   const s = SECTIONS.find(x => x.id === currentSection);
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.s === currentSection));
+  if (!DISS_IDS.includes(currentSection)) dissOpen = null; else if (dissOpen === false && currentSection !== 'dashboard') dissOpen = null; updateNavSub();
+  document.querySelector('nav button[data-s=dashboard]').classList.toggle('inside', DISS_IDS.includes(currentSection) && currentSection !== 'dashboard');
   document.getElementById('page-eyebrow').textContent = s.eyebrow;
   document.getElementById('page-title').innerHTML = s.title;
   const act = document.getElementById('topbar-actions'), el = document.getElementById('content');
