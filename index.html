@@ -315,6 +315,11 @@
   tr.future td { opacity: .78; }
   tr.nextrow td { border-top: 2px solid var(--orange); }
   .proto { font-size: 12.5px; white-space: pre-wrap; max-height: 3.2em; overflow: hidden; }
+
+  .nextbtn { margin-top: 10px; background: none; border: 1px solid rgba(95,195,154,.4); color: var(--green); border-radius: 8px; padding: 5px 10px; font: 500 12px var(--sans); cursor: pointer; }
+  .nextbtn:hover { background: rgba(95,195,154,.1); }
+  .fside .nextbtn { margin-top: 2px; padding: 3px 8px; font-size: 11.5px; }
+  .donebox { padding: 10px 12px; border-radius: 9px; background: rgba(95,195,154,.08); border: 1px solid rgba(95,195,154,.3); color: var(--green); }
   @media (max-width: 1100px) { .gboard { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 760px) {
     nav .ngroup { display: none; }
@@ -1392,7 +1397,7 @@ function renderStart(el) {
         ${fokus.length ? fokus.map(p => `<div class="frow" onclick="openGtdModal('${p.id}')">
           <div class="fmain"><div class="tt">${esc(p.titel)} ${p.prio ? '<span class="badge b-orange">Hoch</span>' : ''}</div>
           <div class="ss">${p.naechste ? 'Nächste Handlung: <b>' + esc(p.naechste) + '</b>' : '<span class="warnline">' + esc(gtdNeeds(p) || 'Keine nächste Handlung') + '</span>'}</div></div>
-          <div class="fside"><span class="dim">${esc(p.bereich || '')}</span>${dueSpan(p)}</div></div>`).join('') : '<div class="empty">Keine Projekte mit Priorität oder Frist in den nächsten 7 Tagen.</div>'}
+          <div class="fside"><span class="dim">${esc(p.bereich || '')}</span>${dueSpan(p)}${p.naechste ? `<button type="button" class="nextbtn" onclick="event.stopPropagation();openWeiterModal('${p.id}')">✓ Erledigt</button>` : ''}</div></div>`).join('') : '<div class="empty">Keine Projekte mit Priorität oder Frist in den nächsten 7 Tagen.</div>'}
       </div>
       <div class="card">
         <div class="card-head"><h3>Warten <i>auf</i></h3><span class="num">${warten.length}</span></div>
@@ -1458,6 +1463,7 @@ function gtdCard(p) {
   return `<article class="gcard" draggable="true" data-id="${esc(p.id)}" onclick="openGtdModal('${p.id}')">
     <div class="gmeta">${p.bereich ? `<span class="gtag">${esc(p.bereich)}</span>` : ''}${p.prio ? '<span class="badge b-orange">Hoch</span>' : ''}</div>
     <h4>${esc(p.titel || 'Ohne Titel')}</h4>${line}${w ? `<span class="warnline">${esc(w)}</span>` : ''}
+    ${p.status === 'aktiv' && p.naechste ? `<button type="button" class="nextbtn" onclick="event.stopPropagation();openWeiterModal('${p.id}')" title="Aktuelle Handlung als erledigt abhaken und nächsten Schritt festlegen">✓ Erledigt → nächster Schritt</button>` : ''}
     <div class="gfoot">${dueSpan(p) || '<span></span>'}${st.length ? `<span class="gprog"><span class="bar" style="width:70px"><div style="width:${Math.round(dn / st.length * 100)}%;background:var(--slate-2)"></div></span>${dn}/${st.length}</span>` : ''}</div></article>`;
 }
 function renderGtdBody() {
@@ -1507,7 +1513,7 @@ function openGtdModal(id) {
     <div class="fg"><label>Bereich</label><input name="bereich" list="gtd-bl2" value="${esc(d.bereich)}"><datalist id="gtd-bl2">${GTD_BER.map(b => `<option value="${esc(b)}">`).join('')}</datalist></div>
     <div class="fg"><label>Status</label><select name="status">${GTD_COLS.map(c => `<option value="${c.k}" ${c.k === d.status ? 'selected' : ''}>${c.t}</option>`).join('')}</select></div>
     <div class="fg full"><label>Gewünschtes Ergebnis</label><input name="ergebnis" value="${esc(d.ergebnis)}" placeholder="Woran erkenne ich, dass es fertig ist?"></div>
-    <div class="fg full"><label>Nächste Handlung</label><input name="naechste" value="${esc(d.naechste)}" placeholder="Konkreter, sichtbarer nächster Schritt"></div>
+    <div class="fg full"><label>Nächste Handlung</label><input name="naechste" value="${esc(d.naechste)}" placeholder="Konkreter, sichtbarer nächster Schritt"><span class="dim" style="font-size:12px">${d.naechste && d.todo_gesendet === d.naechste ? '✓ In To Do (IMC-Inbox) angelegt am ' + fmtDate(d.todo_gesendet_am) : 'Neue oder geänderte nächste Handlungen aktiver Projekte landen automatisch in deiner To-Do-Inbox (7:52, 11:52, 15:52 Uhr).'}</span></div>
     <div class="fg full"><label>Warten auf</label><input name="warten_auf" value="${esc(d.warten_auf)}" placeholder="Wer / was, seit wann"></div>
     <div class="fg"><label>Fällig</label><input type="date" name="faellig" value="${esc(d.faellig || '')}"></div>
     <div class="fg"><label>Priorität</label><label class="chkl"><input type="checkbox" name="prio" ${d.prio ? 'checked' : ''}> Hohe Priorität</label></div>
@@ -1524,6 +1530,30 @@ async function saveGtd(e, id) {
     faellig: f.get('faellig') || null, prio: !!f.get('prio'), notizen: tx('notizen'), schritte: gtdSteps.filter(s => s.t.trim()).map(s => ({ t: s.t.trim(), d: s.d })),
     erstellt: old ? old.erstellt : now, geaendert: now };
   if (!obj.titel) return;
+  if (await upsertItem('gtd_projekte', obj)) { storeLocal('gtd', obj, id); closeModal(); renderCurrent(); }
+}
+
+function openWeiterModal(id) {
+  const p = data.gtd.find(x => x.id === id); if (!p) return;
+  showModal(`<div class="eyebrow">${esc(p.titel)}</div><h3>Erledigt → nächster Schritt</h3>
+  <form class="form-grid" onsubmit="saveWeiter(event, '${p.id}')">
+    <div class="fg full"><label>Erledigt</label><div class="donebox">✓ ${esc(p.naechste)}</div><span class="dim" style="font-size:12px">Wird als erledigter Meilenstein im Projekt gespeichert. Die Aufgabe in To Do hakst du dort selbst ab.</span></div>
+    <div class="fg full"><label>Nächste Handlung</label><input name="naechste" autofocus placeholder="Konkreter, sichtbarer nächster Schritt – leer lassen, wenn keiner ansteht"></div>
+    <div class="fg"><label>Fällig (optional)</label><input type="date" name="faellig" value="${esc(p.faellig || '')}"></div>
+    <div class="fg"><label>Status danach</label><select name="status"><option value="aktiv">Aktiv</option><option value="warten">Warten auf …</option><option value="erledigt">Projekt abgeschlossen</option></select></div>
+    <div class="fg full"><label>Warten auf (bei Status „Warten auf“)</label><input name="warten_auf" value="${esc(p.warten_auf)}"></div>
+    <div class="dim full" style="font-size:12px;grid-column:1/-1">Eine neue nächste Handlung landet automatisch in deiner To-Do-Inbox (7:52, 11:52, 15:52 Uhr).</div>
+    <div class="form-actions"><button type="button" class="btn btn-ghost" onclick="closeModal()">Abbrechen</button><button class="btn btn-primary">Speichern</button></div>
+  </form>`);
+  setTimeout(() => { const i = document.querySelector('#modal-content input[name=naechste]'); if (i) i.focus(); }, 30);
+}
+async function saveWeiter(ev, id) {
+  ev.preventDefault(); const p = data.gtd.find(x => x.id === id); if (!p) return;
+  const f = new FormData(ev.target), now = new Date().toISOString();
+  const schritte = [...(Array.isArray(p.schritte) ? p.schritte : []), { t: p.naechste, d: true }];
+  const status = f.get('status');
+  const obj = { id, titel: p.titel, schritte, naechste: String(f.get('naechste') || '').trim() || null, faellig: f.get('faellig') || null, status,
+    warten_auf: String(f.get('warten_auf') || '').trim() || null, geaendert: now };
   if (await upsertItem('gtd_projekte', obj)) { storeLocal('gtd', obj, id); closeModal(); renderCurrent(); }
 }
 async function deleteGtd(id) { closeModal(); await deleteItem('gtd', id); }
