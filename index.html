@@ -297,6 +297,24 @@
   .jpmeta { display: flex; gap: 10px; align-items: center; margin-top: 3px; font: 10.5px var(--mono); letter-spacing: .05em; text-transform: uppercase; color: var(--dim); }
   .pdot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
   .lhead h4 small { margin-left: 4px; }
+
+  .lvgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; margin-bottom: 10px; }
+  .lvcard { background: var(--card); border: 1px solid var(--line); border-top: 3px solid var(--c); border-radius: var(--radius); padding: 16px 18px; cursor: pointer; display: flex; flex-direction: column; gap: 8px; }
+  .lvcard:hover { border-color: var(--line-2); border-top-color: var(--c); }
+  .lvcard h4 { font-family: var(--serif); font-weight: 400; font-size: 19px; line-height: 1.2; }
+  .lvcard .ss { font-size: 12.5px; color: var(--muted); margin-top: -4px; }
+  .lvrow { display: flex; align-items: center; gap: 10px; font: 11px var(--mono); color: var(--dim); letter-spacing: .04em; text-transform: uppercase; }
+  .lvrow b { color: var(--text); font-weight: 500; }
+  .lvgr { display: flex; flex-wrap: wrap; gap: 5px; }
+  .lvgr span { font: 11px var(--mono); color: var(--muted); border: 1px solid var(--line-2); border-radius: 12px; padding: 2px 8px; }
+  .lvgr b { color: var(--text); font-weight: 500; }
+  .lvnext { display: grid; gap: 6px; font-size: 13px; }
+  .lvnext small { display: block; font: 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
+  .soonp { color: var(--orange); font-weight: 500; }
+  .group-title h3 i { color: var(--orange); }
+  tr.future td { opacity: .78; }
+  tr.nextrow td { border-top: 2px solid var(--orange); }
+  .proto { font-size: 12.5px; white-space: pre-wrap; max-height: 3.2em; overflow: hidden; }
   @media (max-width: 1100px) { .gboard { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 760px) {
     nav .ngroup { display: none; }
@@ -392,7 +410,7 @@ function icon(n){ return `<svg viewBox="0 0 24 24" fill="none" stroke="currentCo
 const SECTIONS = [
   { id: 'start', label: 'Start', icon: 'start', eyebrow: 'Cockpit', title: 'Mein <i>Cockpit</i>', group: 'Cockpit' },
   { id: 'gtd', label: 'Projekte', icon: 'kanban', eyebrow: 'GTD · Projektübersicht', title: 'Pro<i>jekte</i>' },
-  { id: 'lehre', label: 'Lehre', icon: 'teach', eyebrow: 'Lehraufträge', title: 'Lehr<i>einsätze</i>' },
+  { id: 'lehre', label: 'Lehre', icon: 'teach', eyebrow: 'Lehrveranstaltungen & Lehraufträge', title: 'Leh<i>re</i>' },
   { id: 'jahresplan', label: 'Jahresplan', icon: 'year', eyebrow: 'Studiengangsleitung ANP', title: 'Jahres<i>plan</i>' },
   { id: 'dashboard', group: 'Dissertation', label: 'Übersicht', icon: 'home', eyebrow: 'Dashboard', title: 'Stand der <i>Dissertation</i>' },
   { id: 'meilensteine', label: 'Meilensteine', icon: 'flag', eyebrow: 'Arbeitsplan', title: 'Meilen<i>steine</i>' },
@@ -406,7 +424,7 @@ const SECTIONS = [
 ];
 document.getElementById('nav').innerHTML = SECTIONS.map(s=>(s.group ? `<div class="ngroup">${s.group}</div>` : '') + `<button data-s="${s.id}" onclick="showSection('${s.id}')">${icon(s.icon)}<span>${s.label}</span></button>`).join('');
 
-let data = { meilensteine: [], termine: [], kontakte: [], doku: [], journals: [], auswahl: [], pubs: [], settings: {}, iv: [], gtd: [], lehre: [], jpV: [], jpE: [] };
+let data = { meilensteine: [], termine: [], kontakte: [], doku: [], journals: [], auswahl: [], pubs: [], settings: {}, iv: [], gtd: [], lehre: [], jpV: [], jpE: [], lv: [], lvG: [], lvP: [], lvE: [] };
 
 /* ---------- Supabase ---------- */
 function setSync(s) {
@@ -416,7 +434,7 @@ function setSync(s) {
 async function loadAll() {
   setSync('loading');
   try {
-    const [m, t, k, d, jn, ja, pb, st, iv, gp, le, jv, je] = await Promise.all([
+    const [m, t, k, d, jn, ja, pb, st, iv, gp, le, jv, je, l1, l2, l3, l4] = await Promise.all([
       sb.from('meilensteine').select('*').order('created_at'),
       sb.from('termine').select('*').order('datum'),
       sb.from('kontakte').select('*').order('name'),
@@ -429,10 +447,14 @@ async function loadAll() {
       sb.from('gtd_projekte').select('*'),
       sb.from('lehre_einsaetze').select('*').order('jahr').order('monat'),
       sb.from('jahresplan_vorlagen').select('*'),
-      sb.from('jahresplan_eintraege').select('*')
+      sb.from('jahresplan_eintraege').select('*'),
+      sb.from('lv').select('*'),
+      sb.from('lv_gruppen').select('*'),
+      sb.from('lv_pruefungen').select('*'),
+      sb.from('lv_einheiten').select('*').order('beginn')
     ]);
-    data.meilensteine = m.data || []; data.termine = t.data || []; data.kontakte = k.data || []; data.doku = d.data || []; data.journals = jn.data || []; data.auswahl = ja.data || []; data.pubs = pb.data || []; data.iv = iv.data || []; data.gtd = gp.data || []; data.lehre = le.data || []; data.jpV = jv.data || []; data.jpE = je.data || []; data.settings = Object.fromEntries((st.data || []).map(x => [x.key, x.value]));
-    setSync(m.error || t.error || k.error || d.error || gp.error || le.error || jv.error || je.error ? 'error' : 'ok');
+    data.meilensteine = m.data || []; data.termine = t.data || []; data.kontakte = k.data || []; data.doku = d.data || []; data.journals = jn.data || []; data.auswahl = ja.data || []; data.pubs = pb.data || []; data.iv = iv.data || []; data.gtd = gp.data || []; data.lehre = le.data || []; data.jpV = jv.data || []; data.jpE = je.data || []; data.lv = l1.data || []; data.lvG = l2.data || []; data.lvP = l3.data || []; data.lvE = l4.data || []; data.settings = Object.fromEntries((st.data || []).map(x => [x.key, x.value]));
+    setSync(m.error || t.error || k.error || d.error || gp.error || le.error || jv.error || je.error || l1.error || l4.error ? 'error' : 'ok');
   } catch (e) { setSync('error'); console.error(e); }
 }
 async function upsertItem(table, obj) {
@@ -445,7 +467,7 @@ async function upsertItem(table, obj) {
 async function deleteItem(list, id) {
   if (!confirm('Wirklich löschen?')) return;
   setSync('loading');
-  const tbl = { doku: 'dokumentenanalyse', pubs: 'publikationen', gtd: 'gtd_projekte', lehre: 'lehre_einsaetze', jpV: 'jahresplan_vorlagen', jpE: 'jahresplan_eintraege' }[list] || list;
+  const tbl = { doku: 'dokumentenanalyse', pubs: 'publikationen', gtd: 'gtd_projekte', lehre: 'lehre_einsaetze', jpV: 'jahresplan_vorlagen', jpE: 'jahresplan_eintraege', lvG: 'lv_gruppen', lvP: 'lv_pruefungen', lvE: 'lv_einheiten' }[list] || list;
   const { error } = await sb.from(tbl).delete().eq('id', id);
   if (!error) { data[list] = data[list].filter(x => x.id !== id); renderCurrent(); }
   setSync(error ? 'error' : 'ok');
@@ -490,7 +512,7 @@ function renderCurrent() {
   document.getElementById('page-eyebrow').textContent = s.eyebrow;
   document.getElementById('page-title').innerHTML = s.title;
   const act = document.getElementById('topbar-actions'), el = document.getElementById('content');
-  const add = { meilensteine: ['openMeilensteinModal()','Meilenstein'], termine: ['openTerminModal()','Termin'], kontakte: ['openKontaktModal()','Kontakt'], doku: ['openDokuModal()','Einheit'], pub: ['openPubModal()','Publikation'], iv: ['openIvModal()','Interview'], gtd: ['openGtdModal()','Projekt'], lehre: ['openLehreModal()','Einsatz'], jahresplan: ['openJpModal()','Aufgabe'] }[currentSection];
+  const add = { meilensteine: ['openMeilensteinModal()','Meilenstein'], termine: ['openTerminModal()','Termin'], kontakte: ['openKontaktModal()','Kontakt'], doku: ['openDokuModal()','Einheit'], pub: ['openPubModal()','Publikation'], iv: ['openIvModal()','Interview'], gtd: ['openGtdModal()','Projekt'], lehre: ['lehreAdd()', lehreTab === 'monat' ? 'Einsatz' : lvOpen ? 'Einheit' : 'Lehrveranstaltung'], jahresplan: ['openJpModal()','Aufgabe'] }[currentSection];
   act.innerHTML = (add ? `<button class="btn btn-primary" onclick="${add[0]}">${icon('plus').replace('<svg','<svg width="16" height="16"')} ${add[1]}</button>` : '') + (currentSection === 'start' ? '<button class="btn btn-ghost mobile-logout" onclick="logout()">Abmelden</button>' : '');
   ({ start: renderStart, gtd: renderGtd, lehre: renderLehre, jahresplan: renderJahresplan, dashboard: renderDashboard, meilensteine: renderMeilensteine, gantt: renderGantt, termine: renderTermine, kontakte: renderKontakte, doku: renderDoku, pub: renderPub, berichte: renderBerichte, iv: renderIv })[currentSection](el);
 }
@@ -1326,7 +1348,10 @@ function renderStart(el) {
   const warten = data.gtd.filter(p => p.status === 'warten').sort(gtdSort);
   const jahr = now.getFullYear(), mon = now.getMonth() + 1;
   const lehreMon = data.lehre.filter(e => e.jahr === jahr && e.monat === mon).sort(lehreSort);
-  const lehreOffen = data.lehre.filter(e => e.status !== 'fertig' && (e.jahr * 12 + e.monat) >= (jahr * 12 + mon));
+  const lvById = id => data.lv.find(l => l.id === id) || {};
+  const in7 = new Date(now.getTime() + 7 * 864e5);
+  const lvWoche = data.lvE.filter(e => e.status !== 'ausgefallen' && new Date(e.beginn) >= now && new Date(e.beginn) <= in7);
+  const lvOhneProt = data.lvE.filter(e => (e.status === 'gehalten' || (e.status === 'geplant' && new Date(e.ende || e.beginn) < now)) && !String(e.protokoll || '').trim() && now - new Date(e.beginn) < 21 * 864e5).sort((a, b) => new Date(b.beginn) - new Date(a.beginn));
   const p = overallProgress();
   const ms = [...data.meilensteine].sort(msSort);
   const nextMs = ms.filter(m => m.status !== 'abgeschlossen' && m.faellig).sort((a,b)=>new Date(a.faellig)-new Date(b.faellig))[0];
@@ -1337,9 +1362,11 @@ function renderStart(el) {
   const ev = [
     ...data.termine.filter(t => new Date(t.datum) >= now && new Date(t.datum) <= lim).map(t => ({ d: new Date(t.datum), t: t.titel, s: (t.typ || 'Termin') + (t.ort ? ' · ' + t.ort : ''), k: 'Dissertation', go: "showSection('termine')" })),
     ...data.lehre.filter(e => e.datum_von && new Date(e.datum_bis || e.datum_von) >= start0 && new Date(e.datum_von) <= lim).map(e => ({ d: new Date(e.datum_von + 'T08:00:00'), t: e.titel, s: instOf(e.institution).t + (e.datum_bis && e.datum_bis !== e.datum_von ? ' · bis ' + fmtDate(e.datum_bis) : ''), k: 'Lehre', go: `openLehreModal('${e.id}')` })),
+    ...data.lvE.filter(e => e.status !== 'ausgefallen' && new Date(e.ende || e.beginn) >= now && new Date(e.beginn) <= lim).map(e => { const l = lvById(e.lv_id), g = data.lvG.find(x => x.id === e.gruppe_id); return { d: new Date(e.beginn), t: l.titel + (g ? ' · ' + g.name : ''), s: (e.ende ? fmtTime(e.beginn) + '–' + fmtTime(e.ende) + ' · ' : '') + (e.ort || '') + (e.thema ? ' · ' + e.thema : ''), k: 'Unterricht', go: `lehreTab='lv';lvOpen='${e.lv_id}';showSection('lehre')` }; }),
+    ...data.lvP.filter(p => p.faellig && !['bewertet','abgeschlossen'].includes(p.status) && new Date(p.faellig) >= start0 && new Date(p.faellig) <= lim).map(p => ({ d: new Date(p.faellig), t: p.art + ' · ' + (lvById(p.lv_id).titel || ''), s: p.beschreibung || '', k: 'Prüfung', go: `lehreTab='lv';lvOpen='${p.lv_id}';showSection('lehre')` })),
     ...offen.filter(p => p.faellig && new Date(p.faellig) >= start0 && new Date(p.faellig) <= lim).map(p => ({ d: new Date(p.faellig + 'T09:00:00'), t: p.titel, s: 'Projekt fällig' + (p.bereich ? ' · ' + p.bereich : ''), k: 'Projekt', go: `openGtdModal('${p.id}')` }))
   ].sort((a, b) => a.d - b.d);
-  const kCol = { Dissertation: 'b-blue', Lehre: 'b-green', Projekt: 'b-orange' };
+  const kCol = { Dissertation: 'b-blue', Lehre: 'b-green', Projekt: 'b-orange', Unterricht: 'b-green', 'Prüfung': 'b-red' };
 
   el.innerHTML = `
   <div class="card hero" style="grid-template-columns:1fr">
@@ -1354,7 +1381,7 @@ function renderStart(el) {
   <div class="kpis">
     <div class="kpi click" onclick="showSection('gtd')"><div class="eyebrow">Projekte</div><div class="v">${aktiv.length}</div><div class="s">aktiv · ${warten.length} warten</div></div>
     <div class="kpi click ${needs.length ? 'alert' : ''}" onclick="gtdReview=true;showSection('gtd')"><div class="eyebrow">Aufmerksamkeit</div><div class="v">${needs.length}</div><div class="s">${needs.length ? 'zur Durchsicht' : 'alles im grünen Bereich'}</div></div>
-    <div class="kpi click" onclick="showSection('lehre')"><div class="eyebrow">Lehre</div><div class="v">${lehreOffen.length}</div><div class="s">offene Einsätze ab ${MONATE[mon-1]}</div></div>
+    <div class="kpi click" onclick="lehreTab='lv';lvOpen=null;showSection('lehre')"><div class="eyebrow">Lehre</div><div class="v">${lvWoche.length}</div><div class="s">Einheiten in 7 Tagen${lvOhneProt.length ? ' · ' + lvOhneProt.length + ' ohne Protokoll' : ''}</div></div>
     <div class="kpi click" onclick="showSection('dashboard')"><div class="eyebrow">Dissertation</div><div class="v">${p}<small>%</small></div><div class="s">${nextMs ? 'Nächster: ' + esc(msCode(nextMs.titel) || msTitle(nextMs.titel)) + ' · ' + fmtDate(nextMs.faellig) : ivDone + ' Interviews geführt'}</div></div>
   </div>
 
@@ -1380,11 +1407,13 @@ function renderStart(el) {
     <div>
       <div class="card">
         <div class="card-head"><h3>Nächste <i>30 Tage</i></h3><span class="num">${ev.length}</span></div>
-        ${ev.length ? ev.slice(0, 8).map(x => `<div class="appt click" onclick="${x.go}"><div class="date"><div class="d">${x.d.getDate()}</div><div class="m">${x.d.toLocaleDateString('de-DE',{month:'short'})}</div></div><div style="flex:1;min-width:0"><div class="tt">${esc(x.t)}</div><div class="ss">${esc(x.s)}</div></div><span class="badge ${kCol[x.k]}">${x.k}</span></div>`).join('') : '<div class="empty">Keine Termine in den nächsten 30 Tagen.</div>'}
+        ${ev.length ? ev.slice(0, 10).map(x => `<div class="appt click" onclick="${x.go}"><div class="date"><div class="d">${x.d.getDate()}</div><div class="m">${x.d.toLocaleDateString('de-DE',{month:'short'})}</div></div><div style="flex:1;min-width:0"><div class="tt">${esc(x.t)}</div><div class="ss">${esc(x.s)}</div></div><span class="badge ${kCol[x.k]}">${x.k}</span></div>`).join('') : '<div class="empty">Keine Termine in den nächsten 30 Tagen.</div>'}
       </div>
       <div class="card">
-        <div class="card-head"><h3>Lehre <i>${MONATE[mon-1]}</i></h3><button class="btn btn-ghost" onclick="showSection('lehre')">Planer</button></div>
-        ${lehreMon.length ? lehreMon.map(e => `<div class="frow" onclick="openLehreModal('${e.id}')"><div class="fmain"><div class="tt">${esc(e.titel)}</div><div class="ss">${esc(lehreDateLabel(e))}</div></div><div class="fside">${instBadge(e.institution)}${lehreBadge(e.status)}</div></div>`).join('') : '<div class="empty">Keine Lehreinsätze in diesem Monat eingetragen.</div>'}
+        <div class="card-head"><h3>Unterricht <i>dokumentieren</i></h3><button class="btn btn-ghost" onclick="lehreTab='lv';lvOpen=null;showSection('lehre')">Lehre</button></div>
+        ${lvOhneProt.length ? lvOhneProt.slice(0, 6).map(e => { const l = lvById(e.lv_id), g = data.lvG.find(x => x.id === e.gruppe_id); return `<div class="frow" onclick="openEinheitModal('${e.id}')"><div class="fmain"><div class="tt">${esc(l.titel || '')}${g ? ' <span class="dim" style="font-size:12px">' + esc(g.name) + '</span>' : ''}</div><div class="ss">${esc(fmtZeit(e))}</div></div><div class="fside"><span class="warnline">Protokoll fehlt</span></div></div>`; }).join('') + (lvOhneProt.length > 6 ? `<div class="dim" style="font-size:12px;margin-top:8px">+ ${lvOhneProt.length - 6} weitere</div>` : '') : '<div class="empty" style="padding:14px">Alle Einheiten der letzten 3 Wochen sind dokumentiert.</div>'}
+        ${lehreMon.length ? '<div class="dim" style="font:11px var(--mono);letter-spacing:.06em;margin:14px 0 4px">MONATSPLAN ' + MONATE[mon-1].toUpperCase() + '</div>' : ''}
+        ${lehreMon.length ? lehreMon.map(e => `<div class="frow" onclick="openLehreModal('${e.id}')"><div class="fmain"><div class="tt">${esc(e.titel)}</div><div class="ss">${esc(lehreDateLabel(e))}</div></div><div class="fside">${instBadge(e.institution)}${lehreBadge(e.status)}</div></div>`).join('') : ''}
       </div>
     </div>
   </div>`;
@@ -1502,7 +1531,7 @@ async function deleteGtd(id) { closeModal(); await deleteItem('gtd', id); }
 /* ---------- Lehre ---------- */
 let lehreJahr = new Date().getFullYear(), lehreInst = 'Alle';
 function lehreSort(a, b) { return (a.datum_von || '9999').localeCompare(b.datum_von || '9999') || String(a.titel).localeCompare(String(b.titel), 'de'); }
-function renderLehre(el) {
+function renderLehreMonat(el) {
   const now = new Date(), curM = now.getFullYear() === lehreJahr ? now.getMonth() + 1 : 0;
   const list = data.lehre.filter(e => e.jahr === lehreJahr && (lehreInst === 'Alle' || e.institution === lehreInst));
   const inst = LEHRE_INST.filter(i => data.lehre.some(e => e.institution === i.k));
@@ -1654,6 +1683,187 @@ async function deleteJp(key) {
   else await deleteItem('jpE', it.eintrag.id);
 }
 
+
+/* ---------- Lehre: Lehrveranstaltungen pro Semester ---------- */
+const semOf = d => { const x = new Date(d), m = x.getMonth() + 1, y = x.getFullYear(); return m >= 9 ? 'WS' + y : m <= 2 ? 'WS' + (y - 1) : 'SS' + y; };
+const semLabel = s => s.startsWith('WS') ? `WS ${s.slice(2)}/${String(+s.slice(2) + 1).slice(-2)}` : `SS ${s.slice(2)}`;
+const semShift = (s, n) => { let t = s.startsWith('WS') ? 2 * +s.slice(2) + 1 : 2 * +s.slice(2); t += n; return t % 2 ? 'WS' + ((t - 1) / 2) : 'SS' + (t / 2); };
+let lehreTab = 'lv', lvSem = semOf(new Date()), lvBereich = 'alle', lvOpen = null, lvGrpFilter = 'alle';
+const LV_EST = { geplant: ['Geplant', 'b-gray'], gehalten: ['Gehalten', 'b-green'], ausgefallen: ['Ausgefallen', 'b-red'] };
+const LV_PST = { offen: ['Offen', 'b-gray'], laeuft: ['Läuft', 'b-orange'], abgegeben: ['Abgegeben', 'b-blue'], bewertet: ['Bewertet', 'b-green'], abgeschlossen: ['Abgeschlossen', 'b-green'] };
+const badge = (m, k) => { const x = m[k] || Object.values(m)[0]; return `<span class="badge ${x[1]}">${x[0]}</span>`; };
+const fmtTag = d => new Date(d).toLocaleDateString('de-AT', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' });
+const fmtZeit = e => { const a = new Date(e.beginn); if (!e.ende) return fmtTag(a); return `${fmtTag(a)}, ${a.toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' })}–${new Date(e.ende).toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' })}`; };
+const lvGrp = id => data.lvG.find(g => g.id === id);
+function lvStats(lv) {
+  const es = data.lvE.filter(e => e.lv_id === lv.id).sort((a, b) => new Date(a.beginn) - new Date(b.beginn));
+  const now = new Date(), done = es.filter(e => e.status === 'gehalten'), next = es.find(e => e.status === 'geplant' && new Date(e.ende || e.beginn) >= now);
+  const ps = data.lvP.filter(p => p.lv_id === lv.id).sort((a, b) => new Date(a.faellig || '2999') - new Date(b.faellig || '2999'));
+  const nextP = ps.find(p => !['bewertet', 'abgeschlossen'].includes(p.status));
+  const ohneProt = done.filter(e => !String(e.protokoll || '').trim() && (now - new Date(e.beginn)) < 30 * 864e5);
+  return { es, done, next, ps, nextP, ohneProt, gruppen: data.lvG.filter(g => g.lv_id === lv.id).sort((a, b) => a.sort - b.sort) };
+}
+function lehreAdd() { if (lehreTab === 'monat') return openLehreModal(); if (lvOpen) return openEinheitModal(null); openLvModal(null); }
+function renderLehre(el) {
+  const tabs = `<div class="filters"><span class="seg" style="margin-left:0"><button class="${lehreTab === 'lv' ? 'on' : ''}" onclick="lehreTab='lv';renderCurrent()">Lehrveranstaltungen</button><button class="${lehreTab === 'monat' ? 'on' : ''}" onclick="lehreTab='monat';lvOpen=null;renderCurrent()">Monatsplan Lehraufträge</button></span></div>`;
+  if (lehreTab === 'monat') { el.innerHTML = tabs + '<div id="lm"></div>'; renderLehreMonat(el.querySelector('#lm')); return; }
+  if (lvOpen && data.lv.some(l => l.id === lvOpen)) { renderLvDetail(el, data.lv.find(l => l.id === lvOpen)); return; }
+  lvOpen = null;
+  const list = data.lv.filter(l => l.semester === lvSem && (lvBereich === 'alle' || l.bereich === lvBereich));
+  const card = lv => { const s = lvStats(lv), inst = instOf(lv.institution), pn = s.nextP && s.nextP.faellig ? daysUntil(s.nextP.faellig) : null;
+    return `<article class="lvcard" onclick="lvOpen='${lv.id}';lvGrpFilter='alle';renderCurrent()" style="--c:${inst.c}">
+      <div class="gmeta">${instBadge(lv.institution)}${lv.code ? `<span class="gtag">${esc(lv.code)}</span>` : ''}${lv.status === 'abgeschlossen' ? '<span class="badge b-green">Abgeschlossen</span>' : ''}</div>
+      <h4>${esc(lv.titel)}</h4><div class="ss">${esc(lv.kohorte || '')}</div>
+      <div class="lvrow"><span>Unterricht</span><b>${s.done.length}/${s.es.length}</b><span class="bar" style="flex:1"><div style="width:${s.es.length ? Math.round(s.done.length / s.es.length * 100) : 0}%"></div></span></div>
+      ${s.gruppen.length ? `<div class="lvgr">${s.gruppen.map(g => { const ge = s.es.filter(e => e.gruppe_id === g.id); return `<span title="${esc(g.name)}">${esc(g.name.replace('Gruppe ', 'G'))} <b>${ge.filter(e => e.status === 'gehalten').length}/${ge.length}</b></span>`; }).join('')}</div>` : ''}
+      <div class="lvnext">${s.next ? `<div><small>Nächster Termin</small>${esc(fmtZeit(s.next))}${s.next.gruppe_id ? ' · ' + esc((lvGrp(s.next.gruppe_id) || {}).name || '') : ''}</div>` : '<div><small>Nächster Termin</small>—</div>'}
+      ${s.nextP ? `<div><small>Prüfung</small><span class="${pn !== null && pn <= 14 ? 'soonp' : ''}">${esc(s.nextP.art)}${s.nextP.faellig ? ' · ' + fmtDate(s.nextP.faellig) : ''}</span></div>` : ''}</div>
+      ${s.ohneProt.length ? `<span class="warnline">${s.ohneProt.length} Einheit${s.ohneProt.length > 1 ? 'en' : ''} ohne Protokoll</span>` : ''}</article>`; };
+  const sect = (b, t) => { const l = list.filter(x => x.bereich === b).sort((a, c) => String(a.kohorte || '').localeCompare(String(c.kohorte || ''), 'de') || a.titel.localeCompare(c.titel, 'de'));
+    return l.length ? `<div class="group-title card-head"><h3>${t}</h3><span class="num">${l.length} LV</span></div><div class="lvgrid">${l.map(card).join('')}</div>` : ''; };
+  el.innerHTML = tabs + `<div class="filters">
+    <span class="seg" style="margin-left:0"><button onclick="lvSem=semShift(lvSem,-1);renderCurrent()" aria-label="Voriges Semester">‹</button><button class="on" style="min-width:100px">${semLabel(lvSem)}</button><button onclick="lvSem=semShift(lvSem,1);renderCurrent()" aria-label="Nächstes Semester">›</button></span>
+    ${[['alle', 'Alle'], ['imc', 'IMC'], ['extern', 'Lehraufträge extern']].map(([k, t]) => `<button class="chip ${lvBereich === k ? 'on' : ''}" onclick="lvBereich='${k}';renderCurrent()">${t}</button>`).join('')}
+</div>
+    ${(lvBereich !== 'extern' ? sect('imc', 'IMC <i>Krems</i>') : '') + (lvBereich !== 'imc' ? sect('extern', 'Lehraufträge <i>extern</i>') : '') || `<div class="card empty">Für ${semLabel(lvSem)} sind noch keine Lehrveranstaltungen angelegt.<br><br><button class="btn btn-primary" onclick="openLvModal(null)">Lehrveranstaltung anlegen</button></div>`}
+    <div class="dim" style="font:11px var(--mono);letter-spacing:.06em;margin-top:14px">Termine aus dem Outlook-Kalender werden jeden Morgen automatisch übernommen (IMC-Stundenplan und Termine mit dem Kalender-Stichwort der LV).</div>`;
+}
+function renderLvDetail(el, lv) {
+  const s = lvStats(lv), now = new Date();
+  const gname = id => id ? esc((lvGrp(id) || {}).name || '') : '<span class="dim">Alle</span>';
+  const es = s.es.filter(e => lvGrpFilter === 'alle' || (lvGrpFilter === 'ohne' ? !e.gruppe_id : e.gruppe_id === lvGrpFilter));
+  const firstNext = es.findIndex(e => new Date(e.ende || e.beginn) >= now);
+  el.innerHTML = `<div class="filters"><button class="btn btn-ghost" onclick="lvOpen=null;renderCurrent()">‹ Alle Lehrveranstaltungen</button><span class="dim" style="font:11px var(--mono)">${semLabel(lv.semester)}</span></div>
+  <div class="card"><div class="card-head" style="align-items:flex-start"><div>
+    <div class="gmeta">${instBadge(lv.institution)}${lv.code ? `<span class="gtag">${esc(lv.code)}</span>` : ''}${lv.bereich === 'extern' ? '<span class="badge b-blue">Lehrauftrag extern</span>' : ''}</div>
+    <h3 style="font-size:26px;margin-top:6px">${esc(lv.titel)}</h3><div class="muted" style="margin-top:4px">${esc([lv.kohorte, lv.ects ? lv.ects + ' ECTS' : '', lv.ue ? lv.ue + ' UE' : '', lv.mitlehrende ? 'Mit: ' + lv.mitlehrende : ''].filter(Boolean).join(' · '))}</div>
+    ${lv.notizen ? `<p class="muted" style="margin-top:10px;white-space:pre-wrap">${esc(lv.notizen)}</p>` : ''}${lv.moodle_url ? `<a href="${esc(lv.moodle_url)}" target="_blank" rel="noopener" style="color:var(--orange);font-size:13px">Moodle-Kurs öffnen</a>` : ''}
+  </div><button class="btn btn-ghost" onclick="openLvModal('${lv.id}')">${icon('edit').replace('<svg', '<svg width="14" height="14"')} Bearbeiten</button></div>
+  <div class="kpis" style="margin:0"><div class="kpi"><div class="eyebrow">Unterricht</div><div class="v">${s.done.length}<small>/${s.es.length}</small></div><div class="s">Einheiten gehalten</div></div>
+  <div class="kpi"><div class="eyebrow">Nächster Termin</div><div class="v" style="font-size:20px">${s.next ? fmtDate(s.next.beginn) : '—'}</div><div class="s">${s.next ? (s.next.gruppe_id ? esc((lvGrp(s.next.gruppe_id) || {}).name) : esc(s.next.ort || '')) : 'keine weiteren Termine'}</div></div>
+  <div class="kpi"><div class="eyebrow">Prüfung</div><div class="v" style="font-size:20px">${s.nextP && s.nextP.faellig ? fmtDate(s.nextP.faellig) : '—'}</div><div class="s">${s.nextP ? esc(s.nextP.art) : 'keine offene Prüfung'}</div></div>
+  <div class="kpi ${s.ohneProt.length ? 'alert' : ''}"><div class="eyebrow">Ohne Protokoll</div><div class="v">${s.ohneProt.length}</div><div class="s">gehaltene Einheiten (30 Tage)</div></div></div></div>
+
+  <div class="grid-2" style="grid-template-columns:1fr 1fr">
+  <div class="card"><div class="card-head"><h3>Gruppen <i>& Stand</i></h3><button class="btn btn-ghost" onclick="openGruppeModal(null)">${icon('plus').replace('<svg', '<svg width="14" height="14"')} Gruppe</button></div>
+    ${s.gruppen.length ? s.gruppen.map(g => { const ge = s.es.filter(e => e.gruppe_id === g.id), gd = ge.filter(e => e.status === 'gehalten'), last = gd[gd.length - 1], nx = ge.find(e => e.status === 'geplant' && new Date(e.ende || e.beginn) >= now);
+      return `<div class="frow" onclick="openGruppeModal('${g.id}')"><div class="fmain"><div class="tt">${esc(g.name)} ${g.anzahl ? `<span class="dim" style="font-size:12px">${g.anzahl} TN</span>` : ''}</div>
+        <div class="ss">${g.stand ? 'Stand: <b>' + esc(g.stand) + '</b>' : last ? 'Zuletzt ' + fmtDate(last.beginn) + (last.thema ? ': <b>' + esc(last.thema) + '</b>' : '') : 'Noch keine Einheit gehalten'}</div>
+        ${nx ? `<div class="ss">Nächste Einheit: ${esc(fmtZeit(nx))}</div>` : ''}</div><div class="fside"><b>${gd.length}/${ge.length}</b><span class="dim">Einheiten</span></div></div>`; }).join('') : '<div class="empty" style="padding:16px">Keine Gruppen. Die LV läuft als eine Gruppe.</div>'}
+  </div>
+  <div class="card"><div class="card-head"><h3>Prüfungs<i>leistungen</i></h3><button class="btn btn-ghost" onclick="openPruefungModal(null)">${icon('plus').replace('<svg', '<svg width="14" height="14"')} Prüfung</button></div>
+    ${s.ps.length ? s.ps.map(p => { const n = p.faellig ? daysUntil(p.faellig) : null; return `<div class="frow" onclick="openPruefungModal('${p.id}')"><div class="fmain"><div class="tt">${esc(p.art)} ${p.gruppe_id ? `<span class="dim" style="font-size:12px">${esc((lvGrp(p.gruppe_id) || {}).name || '')}</span>` : ''}</div>
+      <div class="ss">${esc([p.beschreibung, p.gewichtung].filter(Boolean).join(' · '))}</div></div>
+      <div class="fside">${badge(LV_PST, p.status)}<span class="due ${n !== null && n >= 0 && n <= 14 && !['bewertet', 'abgeschlossen'].includes(p.status) ? 'soon' : ''}">${p.faellig ? fmtDate(p.faellig) : 'ohne Datum'}</span></div></div>`; }).join('') : '<div class="empty" style="padding:16px">Noch keine Prüfungsleistung hinterlegt.</div>'}
+  </div></div>
+
+  <div class="card"><div class="card-head"><h3>Unterrichts<i>protokoll</i></h3><button class="btn btn-primary" onclick="openEinheitModal(null)">${icon('plus').replace('<svg', '<svg width="16" height="16"')} Einheit</button></div>
+    ${s.gruppen.length ? `<div class="filters">${[['alle', 'Alle'], ...s.gruppen.map(g => [g.id, g.name]), ['ohne', 'Ohne Gruppe']].map(([k, t]) => `<button class="chip ${lvGrpFilter === k ? 'on' : ''}" onclick="lvGrpFilter='${k}';renderCurrent()">${esc(t)}</button>`).join('')}</div>` : ''}
+    ${es.length ? `<div class="table-wrap"><table><thead><tr><th>Termin</th><th>Gruppe</th><th>Thema / Protokoll</th><th>Status</th></tr></thead><tbody>${es.map((e, i) => `<tr class="click ${i === firstNext ? 'nextrow' : ''} ${new Date(e.ende || e.beginn) < now ? '' : 'future'}" onclick="openEinheitModal('${e.id}')">
+      <td style="white-space:nowrap">${esc(fmtZeit(e))}<div class="dim" style="font-size:11.5px">${esc(e.ort || '')}</div></td><td>${gname(e.gruppe_id)}</td>
+      <td>${e.thema ? '<b>' + esc(e.thema) + '</b>' : ''}${e.protokoll ? `<div class="muted proto">${esc(e.protokoll)}</div>` : (e.status === 'gehalten' ? '<span class="warnline">Protokoll fehlt</span>' : '')}${e.naechstes_mal ? `<div class="dim" style="font-size:12px">Nächstes Mal: ${esc(e.naechstes_mal)}</div>` : ''}</td>
+      <td>${badge(LV_EST, e.status)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">Keine Einheiten.</div>'}
+  </div>`;
+  if (firstNext > 0) setTimeout(() => { const r = el.querySelector('.nextrow'); if (r && innerWidth >= 760) r.scrollIntoView({ block: 'center' }); }, 0);
+}
+function openLvModal(id) {
+  const l = id ? data.lv.find(x => x.id === id) : null, d = l || { semester: lvSem, bereich: lvBereich === 'extern' ? 'extern' : 'imc', institution: lvBereich === 'extern' ? 'umit' : 'imc', status: 'laufend' };
+  const semOpts = [-2, -1, 0, 1, 2].map(n => semShift(semOf(new Date()), n));
+  if (!semOpts.includes(d.semester)) semOpts.push(d.semester);
+  showModal(`<div class="eyebrow">Lehre · Lehrveranstaltung</div><h3>${l ? 'Lehrveranstaltung bearbeiten' : 'Neue Lehrveranstaltung'}</h3>
+  <form class="form-grid" onsubmit="saveLv(event, ${l ? `'${l.id}'` : 'null'})">
+    <div class="fg full"><label>Titel</label><input name="titel" required value="${esc(d.titel)}"></div>
+    <div class="fg"><label>Semester</label><select name="semester">${semOpts.map(s => `<option value="${s}" ${s === d.semester ? 'selected' : ''}>${semLabel(s)}</option>`).join('')}</select></div>
+    <div class="fg"><label>Bereich</label><select name="bereich"><option value="imc" ${d.bereich === 'imc' ? 'selected' : ''}>IMC</option><option value="extern" ${d.bereich === 'extern' ? 'selected' : ''}>Lehrauftrag extern</option></select></div>
+    <div class="fg"><label>Institution</label><select name="institution">${LEHRE_INST.map(i => `<option value="${i.k}" ${i.k === d.institution ? 'selected' : ''}>${i.t}</option>`).join('')}</select></div>
+    <div class="fg"><label>Status</label><select name="status">${['geplant', 'laufend', 'abgeschlossen'].map(s => `<option value="${s}" ${s === d.status ? 'selected' : ''}>${s[0].toUpperCase() + s.slice(1)}</option>`).join('')}</select></div>
+    <div class="fg"><label>Code (Stundenplan)</label><input name="code" value="${esc(d.code)}" placeholder="z. B. VWA5ILV"></div>
+    <div class="fg"><label>Kohorte / Studiengang</label><input name="kohorte" value="${esc(d.kohorte)}" placeholder="z. B. 5. GuK BA VZ"></div>
+    <div class="fg"><label>ECTS</label><input name="ects" type="number" step="0.5" value="${esc(d.ects)}"></div>
+    <div class="fg"><label>UE</label><input name="ue" type="number" step="0.5" value="${esc(d.ue)}"></div>
+    <div class="fg full"><label>Kalender-Stichwort</label><input name="kalender_stichwort" value="${esc(d.kalender_stichwort)}" placeholder="Text im Termintitel, an dem Kalendertermine erkannt werden"></div>
+    <div class="fg full"><label>Mitlehrende</label><input name="mitlehrende" value="${esc(d.mitlehrende)}"></div>
+    <div class="fg full"><label>Moodle / Kurslink</label><input name="moodle_url" value="${esc(d.moodle_url)}" placeholder="https://"></div>
+    <div class="fg full"><label>Notizen</label><textarea name="notizen">${esc(d.notizen)}</textarea></div>
+    <div class="form-actions">${l ? `<button type="button" class="btn btn-ghost" style="margin-right:auto;color:var(--red)" onclick="deleteLv('${l.id}')">Löschen</button>` : ''}<button type="button" class="btn btn-ghost" onclick="closeModal()">Abbrechen</button><button class="btn btn-primary">Speichern</button></div>
+  </form>`);
+}
+const fv = (f, k) => { const v = String(f.get(k) ?? '').trim(); return v || null; };
+async function saveLv(ev, id) {
+  ev.preventDefault(); const f = new FormData(ev.target), now = new Date().toISOString();
+  const obj = { id: id || uid(), titel: fv(f, 'titel'), semester: f.get('semester'), bereich: f.get('bereich'), institution: f.get('institution'), status: f.get('status'), code: fv(f, 'code'), kohorte: fv(f, 'kohorte'),
+    ects: fv(f, 'ects') ? +f.get('ects') : null, ue: fv(f, 'ue') ? +f.get('ue') : null, kalender_stichwort: fv(f, 'kalender_stichwort'), mitlehrende: fv(f, 'mitlehrende'), moodle_url: fv(f, 'moodle_url'), notizen: fv(f, 'notizen'), geaendert: now };
+  if (await upsertItem('lv', obj)) { storeLocal('lv', obj, id); lvSem = obj.semester; lvOpen = obj.id; closeModal(); renderCurrent(); }
+}
+async function deleteLv(id) { closeModal(); await deleteItem('lv', id); data.lvG = data.lvG.filter(g => g.lv_id !== id); data.lvE = data.lvE.filter(e => e.lv_id !== id); data.lvP = data.lvP.filter(p => p.lv_id !== id); lvOpen = null; renderCurrent(); }
+const grpOptions = (sel, lvId) => `<option value="">Alle / ohne Gruppe</option>` + data.lvG.filter(g => g.lv_id === lvId).sort((a, b) => a.sort - b.sort).map(g => `<option value="${g.id}" ${g.id === sel ? 'selected' : ''}>${esc(g.name)}</option>`).join('');
+function openGruppeModal(id) {
+  const g = id ? data.lvG.find(x => x.id === id) : null, d = g || {};
+  showModal(`<div class="eyebrow">Gruppe</div><h3>${g ? esc(g.name) : 'Neue Gruppe'}</h3>
+  <form class="form-grid" onsubmit="saveGruppe(event, ${g ? `'${g.id}'` : 'null'})">
+    <div class="fg"><label>Name</label><input name="name" required value="${esc(d.name)}" placeholder="z. B. Gruppe 1"></div>
+    <div class="fg"><label>Teilnehmende (Anzahl)</label><input name="anzahl" type="number" value="${esc(d.anzahl)}"></div>
+    <div class="fg full"><label>Wie weit bin ich? (Stand)</label><input name="stand" value="${esc(d.stand)}" placeholder="z. B. Kapitel 3 Literaturrecherche abgeschlossen"></div>
+    <div class="fg full"><label>Teilnehmende (Namen, optional)</label><textarea name="teilnehmende" placeholder="Ein Name pro Zeile">${esc(d.teilnehmende)}</textarea></div>
+    <div class="fg full"><label>Kalender-Stichwort</label><input name="kalender_stichwort" value="${esc(d.kalender_stichwort)}" placeholder="z. B. Gruppe1 - 5. GuK BA VZ MI"></div>
+    <div class="fg full"><label>Notizen</label><textarea name="notizen">${esc(d.notizen)}</textarea></div>
+    <div class="form-actions">${g ? `<button type="button" class="btn btn-ghost" style="margin-right:auto;color:var(--red)" onclick="deleteGruppe('${g.id}')">Löschen</button>` : ''}<button type="button" class="btn btn-ghost" onclick="closeModal()">Abbrechen</button><button class="btn btn-primary">Speichern</button></div>
+  </form>`);
+}
+async function saveGruppe(ev, id) {
+  ev.preventDefault(); const f = new FormData(ev.target), old = id ? data.lvG.find(x => x.id === id) : null;
+  const obj = { id: id || uid(), lv_id: old ? old.lv_id : lvOpen, name: fv(f, 'name'), anzahl: fv(f, 'anzahl') ? +f.get('anzahl') : null, stand: fv(f, 'stand'), teilnehmende: fv(f, 'teilnehmende'), kalender_stichwort: fv(f, 'kalender_stichwort'), notizen: fv(f, 'notizen'),
+    sort: old ? old.sort : data.lvG.filter(g => g.lv_id === lvOpen).length + 1 };
+  if (await upsertItem('lv_gruppen', obj)) { storeLocal('lvG', obj, id); closeModal(); renderCurrent(); }
+}
+async function deleteGruppe(id) { closeModal(); await deleteItem('lvG', id); data.lvE.forEach(e => { if (e.gruppe_id === id) e.gruppe_id = null; }); renderCurrent(); }
+const toLocal = d => d ? toLocalInput(d) : '';
+function openPruefungModal(id) {
+  const p = id ? data.lvP.find(x => x.id === id) : null, d = p || { status: 'offen' };
+  showModal(`<div class="eyebrow">Prüfungsleistung</div><h3>${p ? 'Prüfung bearbeiten' : 'Neue Prüfungsleistung'}</h3>
+  <form class="form-grid" onsubmit="savePruefung(event, ${p ? `'${p.id}'` : 'null'})">
+    <div class="fg full"><label>Art der Prüfung</label><input name="art" required value="${esc(d.art)}" placeholder="z. B. Schriftliche Prüfung, Write-up, Präsentation, Seminararbeit"></div>
+    <div class="fg"><label>Fällig / Termin</label><input name="faellig" type="datetime-local" value="${toLocal(d.faellig)}"></div>
+    <div class="fg"><label>Gruppe</label><select name="gruppe_id">${grpOptions(d.gruppe_id, p ? p.lv_id : lvOpen)}</select></div>
+    <div class="fg"><label>Status</label><select name="status">${Object.entries(LV_PST).map(([k, v]) => `<option value="${k}" ${k === d.status ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></div>
+    <div class="fg"><label>Gewichtung</label><input name="gewichtung" value="${esc(d.gewichtung)}" placeholder="z. B. 60 %"></div>
+    <div class="fg full"><label>Beschreibung / Anforderungen</label><textarea name="beschreibung" placeholder="Umfang, Kriterien, Abgabeweg …">${esc(d.beschreibung)}</textarea></div>
+    <div class="fg full"><label>Notizen</label><textarea name="notizen">${esc(d.notizen)}</textarea></div>
+    <div class="form-actions">${p ? `<button type="button" class="btn btn-ghost" style="margin-right:auto;color:var(--red)" onclick="deletePruefung('${p.id}')">Löschen</button>` : ''}<button type="button" class="btn btn-ghost" onclick="closeModal()">Abbrechen</button><button class="btn btn-primary">Speichern</button></div>
+  </form>`);
+}
+async function savePruefung(ev, id) {
+  ev.preventDefault(); const f = new FormData(ev.target), old = id ? data.lvP.find(x => x.id === id) : null;
+  const obj = { id: id || uid(), lv_id: old ? old.lv_id : lvOpen, art: fv(f, 'art'), faellig: f.get('faellig') ? new Date(f.get('faellig')).toISOString() : null, gruppe_id: fv(f, 'gruppe_id'), status: f.get('status'), gewichtung: fv(f, 'gewichtung'), beschreibung: fv(f, 'beschreibung'), notizen: fv(f, 'notizen'), kalender_key: old ? old.kalender_key : null };
+  if (await upsertItem('lv_pruefungen', obj)) { storeLocal('lvP', obj, id); closeModal(); renderCurrent(); }
+}
+async function deletePruefung(id) { closeModal(); await deleteItem('lvP', id); }
+function openEinheitModal(id, lvId) {
+  const e = id ? data.lvE.find(x => x.id === id) : null, lid = e ? e.lv_id : (lvId || lvOpen), lv = data.lv.find(l => l.id === lid);
+  const d = e || { status: 'geplant', gruppe_id: lvGrpFilter !== 'alle' && lvGrpFilter !== 'ohne' ? lvGrpFilter : null };
+  showModal(`<div class="eyebrow">${esc(lv ? lv.titel : 'Einheit')}</div><h3>${e ? esc(fmtZeit(e)) : 'Neue Einheit'}</h3>
+  <form class="form-grid" onsubmit="saveEinheit(event, ${e ? `'${e.id}'` : 'null'}, '${lid}')">
+    <div class="fg"><label>Beginn</label><input name="beginn" type="datetime-local" required value="${toLocal(d.beginn)}" ${e && e.quelle === 'kalender' ? 'readonly title="Kommt aus dem Kalender"' : ''}></div>
+    <div class="fg"><label>Ende</label><input name="ende" type="datetime-local" value="${toLocal(d.ende)}" ${e && e.quelle === 'kalender' ? 'readonly' : ''}></div>
+    <div class="fg"><label>Gruppe</label><select name="gruppe_id">${grpOptions(d.gruppe_id, lid)}</select></div>
+    <div class="fg"><label>Status</label><select name="status">${Object.entries(LV_EST).map(([k, v]) => `<option value="${k}" ${k === d.status ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></div>
+    <div class="fg full"><label>Ort</label><input name="ort" value="${esc(d.ort)}"></div>
+    <div class="fg full"><label>Thema</label><input name="thema" value="${esc(d.thema)}" placeholder="Was war / ist geplant?"></div>
+    <div class="fg full"><label>Protokoll: Was wurde gemacht, wie weit sind wir?</label><textarea name="protokoll" style="min-height:130px">${esc(d.protokoll)}</textarea></div>
+    <div class="fg full"><label>Nächstes Mal</label><input name="naechstes_mal" value="${esc(d.naechstes_mal)}" placeholder="Anknüpfen bei …"></div>
+    ${e && e.quelle === 'kalender' ? '<div class="fg full dim" style="font-size:12px">Datum, Uhrzeit und Ort kommen aus dem Outlook-Kalender und werden beim Abgleich aktualisiert.</div>' : ''}
+    <div class="form-actions">${e ? `<button type="button" class="btn btn-ghost" style="margin-right:auto;color:var(--red)" onclick="deleteEinheit('${e.id}')">Löschen</button>` : ''}<button type="button" class="btn btn-ghost" onclick="closeModal()">Abbrechen</button><button class="btn btn-primary">Speichern</button></div>
+  </form>`);
+}
+async function saveEinheit(ev, id, lid) {
+  ev.preventDefault(); const f = new FormData(ev.target), old = id ? data.lvE.find(x => x.id === id) : null, now = new Date().toISOString();
+  const obj = { id: id || uid(), lv_id: lid, beginn: new Date(f.get('beginn')).toISOString(), ende: f.get('ende') ? new Date(f.get('ende')).toISOString() : null, gruppe_id: fv(f, 'gruppe_id'), status: f.get('status'), ort: fv(f, 'ort'), thema: fv(f, 'thema'), protokoll: fv(f, 'protokoll'), naechstes_mal: fv(f, 'naechstes_mal'),
+    quelle: old ? old.quelle : 'manuell', kalender_key: old ? old.kalender_key : null, geaendert: now };
+  if (obj.protokoll && obj.status === 'geplant' && new Date(obj.beginn) < new Date()) obj.status = 'gehalten';
+  if (await upsertItem('lv_einheiten', obj)) { storeLocal('lvE', obj, id); closeModal(); renderCurrent(); }
+}
+async function deleteEinheit(id) { closeModal(); await deleteItem('lvE', id); }
+
 /* ---------- Anmeldung ---------- */
 const ALLOWED = ['stefan.huett@imc.ac.at', 'huett.stefan@gmail.com'];
 function showLogin(msg) { document.getElementById('login').style.display = 'flex'; document.getElementById('login-err').textContent = msg || ''; }
@@ -1665,7 +1875,7 @@ async function login(e) {
   if (!ALLOWED.includes((d.user.email || '').toLowerCase())) { await sb.auth.signOut(); showLogin('Dieses Konto hat keinen Zugriff auf das Cockpit.'); return; }
   e.target.reset(); document.getElementById('login').style.display = 'none'; await start();
 }
-async function logout() { await sb.auth.signOut(); data = { meilensteine: [], termine: [], kontakte: [], doku: [], journals: [], auswahl: [], pubs: [], settings: {}, iv: [], gtd: [], lehre: [], jpV: [], jpE: [] }; document.getElementById('content').innerHTML = ''; showLogin(); }
+async function logout() { await sb.auth.signOut(); data = { meilensteine: [], termine: [], kontakte: [], doku: [], journals: [], auswahl: [], pubs: [], settings: {}, iv: [], gtd: [], lehre: [], jpV: [], jpE: [], lv: [], lvG: [], lvP: [], lvE: [] }; document.getElementById('content').innerHTML = ''; showLogin(); }
 async function start() { document.getElementById('content').innerHTML = '<div class="loading"><div class="spinner"></div> Lade Daten…</div>'; await loadAll(); renderCurrent(); }
 (async () => {
   const { data: { session } } = await sb.auth.getSession();
