@@ -299,6 +299,18 @@
   .afcard .links { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; font-size: 12px; }
   .afcard .links a { color: var(--orange-2); text-decoration: none; } .afcard .links a:hover { text-decoration: underline; }
   .afcard.late { border-color: rgba(239,107,107,.45); }
+  .btw td { vertical-align: top; }
+  .btw .bname { font-weight: 600; color: var(--text); }
+  .btw .bthema { font-size: 13px; color: var(--muted); max-width: 320px; }
+  .btw .bnote { min-height: 38px; padding: 7px 10px; font-size: 13px; background: transparent; border-color: var(--line); }
+  .btw .bnote:focus { background: var(--bg-2); }
+  .bsteps { display: flex; gap: 3px; margin-top: 6px; }
+  .bsteps i { flex: 1; height: 5px; border-radius: 3px; background: rgba(255,255,255,.08); min-width: 10px; }
+  .bsteps i.on { background: var(--orange); }
+  .bsteps.done i.on { background: var(--green); }
+  .bstand { cursor: pointer; min-width: 150px; }
+  .bcards { display: none; }
+  @media (max-width: 760px) { .btw { display: none; } .bcards { display: grid; gap: 10px; } }
   @media (max-width: 1100px) { .afboard { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   .gtag { font: 500 10.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--slate-2); }
   .gcard h4 { font-family: var(--serif); font-weight: 400; font-size: 17px; line-height: 1.25; margin-bottom: 6px; }
@@ -476,7 +488,7 @@ const SECTIONS = [
   { id: 'gtd', label: 'Projekte', icon: 'kanban', eyebrow: 'GTD · Projektübersicht', title: 'Pro<i>jekte</i>' },
   { id: 'lehre', label: 'Lehre', icon: 'teach', eyebrow: 'Lehrveranstaltungen & Lehraufträge', title: 'Leh<i>re</i>' },
   { id: 'jahresplan', label: 'Jahresplan', icon: 'year', eyebrow: 'Studiengangsleitung ANP', title: 'Jahres<i>plan</i>' },
-  { id: 'arbeiten', label: 'Abschlussarbeiten', icon: 'thesis', eyebrow: 'Betreuung · Feedbacks', title: 'Abschluss<i>arbeiten</i>' },
+  { id: 'arbeiten', label: 'Abschlussarbeiten', icon: 'thesis', eyebrow: 'Betreuungen · Feedbacks', title: 'Abschluss<i>arbeiten</i>' },
   { id: 'kennzahlen', label: 'Kennzahlen', icon: 'target', eyebrow: 'Master ANP · IMC Krems', title: 'Kennzahlen & <i>Targets</i>' },
   { id: 'meetings', label: 'Meetingnotizen', icon: 'notes', eyebrow: 'Notizen · Abgleich mit Second Brain', title: 'Meeting<i>notizen</i>' },
   { id: 'dashboard', label: 'Dissertation', icon: 'home', eyebrow: 'Dashboard', title: 'Stand der <i>Dissertation</i>' },
@@ -496,7 +508,7 @@ document.getElementById('nav').innerHTML = SECTIONS.filter(s => !s.sub).map(s =>
 function toggleDiss() { dissOpen = !document.getElementById('nsub').classList.contains('open'); updateNavSub(); }
 function updateNavSub() { const open = dissOpen === null ? DISS_IDS.includes(currentSection) : dissOpen; document.getElementById('nsub').classList.toggle('open', open); document.querySelector('nav button[data-s=dashboard]').classList.toggle('expanded', open); }
 
-let data = { meilensteine: [], termine: [], kontakte: [], doku: [], journals: [], auswahl: [], pubs: [], settings: {}, iv: [], gtd: [], lehre: [], jpV: [], jpE: [], lv: [], lvG: [], lvP: [], lvE: [], mt: [], kz: [], tg: [], ka: [], af: [] };
+let data = { meilensteine: [], termine: [], kontakte: [], doku: [], journals: [], auswahl: [], pubs: [], settings: {}, iv: [], gtd: [], lehre: [], jpV: [], jpE: [], lv: [], lvG: [], lvP: [], lvE: [], mt: [], kz: [], tg: [], ka: [], af: [], ab: [] };
 
 /* ---------- Supabase ---------- */
 function setSync(s) {
@@ -506,7 +518,7 @@ function setSync(s) {
 async function loadAll() {
   setSync('loading');
   try {
-    const [m, t, k, d, jn, ja, pb, st, iv, gp, le, jv, je, l1, l2, l3, l4, mt, kz, tg, ka, af] = await Promise.all([
+    const [m, t, k, d, jn, ja, pb, st, iv, gp, le, jv, je, l1, l2, l3, l4, mt, kz, tg, ka, af, ab] = await Promise.all([
       sb.from('meilensteine').select('*').order('created_at'),
       sb.from('termine').select('*').order('datum'),
       sb.from('kontakte').select('*').order('name'),
@@ -528,9 +540,10 @@ async function loadAll() {
       sb.from('anp_kennzahlen').select('*').order('sort'),
       sb.from('imc_targets').select('*').order('sort'),
       sb.from('imc_key_actions').select('*').order('sort'),
-      sb.from('abschlussarbeiten_feedback').select('*').order('eingang', { ascending: false })
+      sb.from('abschlussarbeiten_feedback').select('*').order('eingang', { ascending: false }),
+      sb.from('abschlussarbeiten_betreuung').select('*').order('name')
     ]);
-    data.meilensteine = m.data || []; data.termine = t.data || []; data.kontakte = k.data || []; data.doku = d.data || []; data.journals = jn.data || []; data.auswahl = ja.data || []; data.pubs = pb.data || []; data.iv = iv.data || []; data.gtd = gp.data || []; data.lehre = le.data || []; data.jpV = jv.data || []; data.jpE = je.data || []; data.lv = l1.data || []; data.lvG = l2.data || []; data.lvP = l3.data || []; data.lvE = l4.data || []; data.mt = mt.data || []; data.kz = kz.data || []; data.tg = tg.data || []; data.ka = ka.data || []; data.af = af.data || []; data.settings = Object.fromEntries((st.data || []).map(x => [x.key, x.value]));
+    data.meilensteine = m.data || []; data.termine = t.data || []; data.kontakte = k.data || []; data.doku = d.data || []; data.journals = jn.data || []; data.auswahl = ja.data || []; data.pubs = pb.data || []; data.iv = iv.data || []; data.gtd = gp.data || []; data.lehre = le.data || []; data.jpV = jv.data || []; data.jpE = je.data || []; data.lv = l1.data || []; data.lvG = l2.data || []; data.lvP = l3.data || []; data.lvE = l4.data || []; data.mt = mt.data || []; data.kz = kz.data || []; data.tg = tg.data || []; data.ka = ka.data || []; data.af = af.data || []; data.ab = ab.data || []; data.settings = Object.fromEntries((st.data || []).map(x => [x.key, x.value]));
     setSync(m.error || t.error || k.error || d.error || gp.error || le.error || jv.error || je.error || l1.error || l4.error ? 'error' : 'ok');
   } catch (e) { setSync('error'); console.error(e); }
 }
@@ -544,7 +557,7 @@ async function upsertItem(table, obj) {
 async function deleteItem(list, id) {
   if (!confirm('Wirklich löschen?')) return;
   setSync('loading');
-  const tbl = { doku: 'dokumentenanalyse', pubs: 'publikationen', gtd: 'gtd_projekte', lehre: 'lehre_einsaetze', jpV: 'jahresplan_vorlagen', jpE: 'jahresplan_eintraege', lvG: 'lv_gruppen', lvP: 'lv_pruefungen', lvE: 'lv_einheiten', mt: 'meeting_notizen', af: 'abschlussarbeiten_feedback' }[list] || list;
+  const tbl = { doku: 'dokumentenanalyse', pubs: 'publikationen', gtd: 'gtd_projekte', lehre: 'lehre_einsaetze', jpV: 'jahresplan_vorlagen', jpE: 'jahresplan_eintraege', lvG: 'lv_gruppen', lvP: 'lv_pruefungen', lvE: 'lv_einheiten', mt: 'meeting_notizen', af: 'abschlussarbeiten_feedback', ab: 'abschlussarbeiten_betreuung' }[list] || list;
   const { error } = await sb.from(tbl).delete().eq('id', id);
   if (!error) { data[list] = data[list].filter(x => x.id !== id); renderCurrent(); }
   setSync(error ? 'error' : 'ok');
@@ -591,7 +604,7 @@ function renderCurrent() {
   document.getElementById('page-eyebrow').textContent = s.eyebrow;
   document.getElementById('page-title').innerHTML = s.title;
   const act = document.getElementById('topbar-actions'), el = document.getElementById('content');
-  const add = { meilensteine: ['openMeilensteinModal()','Meilenstein'], termine: ['openTerminModal()','Termin'], kontakte: ['openKontaktModal()','Kontakt'], doku: ['openDokuModal()','Einheit'], pub: ['openPubModal()','Publikation'], iv: ['openIvModal()','Interview'], gtd: ['openGtdModal()','Projekt'], lehre: ['lehreAdd()', lehreTab === 'monat' ? 'Einsatz' : lvOpen ? 'Einheit' : 'Lehrveranstaltung'], jahresplan: ['openJpModal()','Aufgabe'], meetings: ['openMeetingModal()','Meetingnotiz'], arbeiten: ['openAfModal()','Feedback'] }[currentSection];
+  const add = { meilensteine: ['openMeilensteinModal()','Meilenstein'], termine: ['openTerminModal()','Termin'], kontakte: ['openKontaktModal()','Kontakt'], doku: ['openDokuModal()','Einheit'], pub: ['openPubModal()','Publikation'], iv: ['openIvModal()','Interview'], gtd: ['openGtdModal()','Projekt'], lehre: ['lehreAdd()', lehreTab === 'monat' ? 'Einsatz' : lvOpen ? 'Einheit' : 'Lehrveranstaltung'], jahresplan: ['openJpModal()','Aufgabe'], meetings: ['openMeetingModal()','Meetingnotiz'], arbeiten: afTab === 'betreuung' ? ['openAbModal()','Person'] : ['openAfModal()','Feedback'] }[currentSection];
   act.innerHTML = (add ? `<button class="btn btn-primary" onclick="${add[0]}">${icon('plus').replace('<svg','<svg width="16" height="16"')} ${add[1]}</button>` : '') + (currentSection === 'start' ? '<button class="btn btn-ghost mobile-logout" onclick="logout()">Abmelden</button>' : '');
   ({ start: renderStart, gtd: renderGtd, lehre: renderLehre, jahresplan: renderJahresplan, meetings: renderMeetings, kennzahlen: renderKennzahlen, arbeiten: renderArbeiten, dashboard: renderDashboard, meilensteine: renderMeilensteine, gantt: renderGantt, termine: renderTermine, kontakte: renderKontakte, doku: renderDoku, pub: renderPub, berichte: renderBerichte, iv: renderIv })[currentSection](el);
 }
@@ -1636,6 +1649,9 @@ async function deleteGtd(id) { closeModal(); await deleteItem('gtd', id); }
 /* ---------- Abschlussarbeiten: Feedbacks ---------- */
 const AF_COLS = [{ k: 'neu', t: 'Neu eingegangen', c: '#7aa7d6' }, { k: 'vorabkommentiert', t: 'Vorabkommentiert', c: '#FF9E1B' }, { k: 'uebermittelt', t: 'Übermittelt', c: '#5fc39a' }];
 let afArt = 'Alle', afAlle = false, afMob = 'neu', afQuery = '';
+let afTab = (() => { try { return localStorage.getItem('cockpit-af-tab') || 'betreuung'; } catch (e) { return 'betreuung'; } })(), abArt = 'Alle', abAbg = false, abQuery = '';
+function setAfTab(t) { afTab = t; try { localStorage.setItem('cockpit-af-tab', t); } catch (e) {} renderCurrent(); }
+const afTabs = () => `<div class="filters"><span class="seg" style="margin-left:0"><button class="${afTab === 'betreuung' ? 'on' : ''}" onclick="setAfTab('betreuung')">Betreuungen</button><button class="${afTab === 'feedback' ? 'on' : ''}" onclick="setAfTab('feedback')">Feedbacks</button></span></div>`;
 const afLate = a => a.status !== 'uebermittelt' && a.faellig && daysUntil(a.faellig) < 0;
 const afDays = a => a.eingang && a.uebermittelt_am ? Math.max(0, Math.round((new Date(a.uebermittelt_am) - new Date(a.eingang)) / 86400000)) : null;
 function afVisible() {
@@ -1644,10 +1660,11 @@ function afVisible() {
     (afAlle || a.status !== 'uebermittelt' || new Date(a.uebermittelt_am || a.geaendert || 0).getTime() >= lim));
 }
 function renderArbeiten(el) {
+  if (afTab === 'betreuung') return renderBetreuung(el);
   const open = data.af.filter(a => a.status !== 'uebermittelt'), late = open.filter(afLate);
   const d30 = data.af.filter(a => a.status === 'uebermittelt' && a.uebermittelt_am && new Date(a.uebermittelt_am) >= new Date(Date.now() - 30 * 86400000));
   const dur = data.af.map(afDays).filter(x => x != null), avg = dur.length ? Math.round(dur.reduce((a, b) => a + b, 0) / dur.length) : null;
-  el.innerHTML = `<div class="kpis">
+  el.innerHTML = afTabs() + `<div class="kpis">
     <div class="kpi"><div class="eyebrow">Offen</div><div class="v">${open.length}</div><div class="s">${open.filter(a => a.status === 'neu').length} neu · ${open.filter(a => a.status === 'vorabkommentiert').length} vorabkommentiert</div></div>
     <div class="kpi ${late.length ? 'alert' : ''}"><div class="eyebrow">Überfällig</div><div class="v">${late.length}</div><div class="s">${late.length ? late.map(a => esc((a.name || '').split(' ').pop())).join(', ') : 'Alle im Zeitplan'}</div></div>
     <div class="kpi"><div class="eyebrow">Übermittelt</div><div class="v">${d30.length}</div><div class="s">in den letzten 30 Tagen</div></div>
@@ -1708,6 +1725,98 @@ async function saveAf(e, id) {
     uebermittelt_am: dt('uebermittelt_am') || (st === 'uebermittelt' ? new Date().toISOString() : null), notiz: tx('notiz'), geaendert: new Date().toISOString() };
   if (st !== 'neu' && st !== 'uebermittelt' && !obj.vorab_url) {}
   if (await upsertItem('abschlussarbeiten_feedback', obj)) { storeLocal('af', obj, id); closeModal(); renderCurrent(); }
+}
+
+/* ---------- Abschlussarbeiten: Betreuungen ---------- */
+const AB_STAND = [['themenfindung','Themenfindung'],['expose','Exposé'],['proposal','Proposal'],['erhebung','Datenerhebung'],['verschriftlichung','Verschriftlichung'],['abgabe','Abgabe / Begutachtung'],['abgeschlossen','Abgeschlossen']];
+const abStandIdx = k => Math.max(0, AB_STAND.findIndex(x => x[0] === k));
+const abStandLbl = k => (AB_STAND.find(x => x[0] === k) || AB_STAND[0])[1];
+const abJs = id => esc(id).replace(/'/g, "\\'");
+function abLastFb(b) {
+  const l = data.af.filter(a => (b.adresse && a.adresse && a.adresse.toLowerCase() === b.adresse.toLowerCase()) || (!b.adresse && a.name === b.name));
+  l.sort((x, y) => String(y.eingang || '').localeCompare(String(x.eingang || '')));
+  return l[0] || null;
+}
+function abSteps(k) { const i = abStandIdx(k); return `<div class="bsteps ${k === 'abgeschlossen' ? 'done' : ''}">${AB_STAND.map((x, j) => `<i class="${j <= i ? 'on' : ''}" title="${x[1]}"></i>`).join('')}</div>`; }
+function abVisible() {
+  const s = abQuery.trim().toLowerCase();
+  return (data.ab || []).filter(b => (afArt === 'Alle' || b.art === afArt) && (abAbg || b.stand !== 'abgeschlossen') &&
+    (!s || [b.name, b.thema, b.anmerkungen, b.adresse].join(' ').toLowerCase().includes(s)))
+    .sort((a, b) => abStandIdx(b.stand) - abStandIdx(a.stand) || String(a.name).localeCompare(String(b.name)));
+}
+function renderBetreuung(el) {
+  const akt = (data.ab || []).filter(b => b.stand !== 'abgeschlossen');
+  const cnt = k => akt.filter(b => b.art === k).length;
+  const ohneThema = akt.filter(b => !b.thema).length;
+  const abg = akt.filter(b => b.abgabe && daysUntil(b.abgabe) >= 0 && daysUntil(b.abgabe) <= 60);
+  el.innerHTML = afTabs() + `<div class="kpis">
+    <div class="kpi"><div class="eyebrow">Betreut</div><div class="v">${akt.length}</div><div class="s">${cnt('MA')} Master · ${cnt('BA')} Bachelor</div></div>
+    <div class="kpi"><div class="eyebrow">Planungsphase</div><div class="v">${akt.filter(b => abStandIdx(b.stand) <= 2).length}</div><div class="s">Themenfindung, Exposé, Proposal</div></div>
+    <div class="kpi"><div class="eyebrow">Durchführung</div><div class="v">${akt.filter(b => abStandIdx(b.stand) >= 3).length}</div><div class="s">Erhebung bis Abgabe</div></div>
+    <div class="kpi ${abg.length ? 'alert' : ''}"><div class="eyebrow">Abgabe ≤ 60 Tage</div><div class="v">${abg.length}</div><div class="s">${abg.length ? abg.map(b => esc((b.name || '').split(' ').pop())).join(', ') : (ohneThema ? ohneThema + ' ohne Thema erfasst' : 'Keine anstehend')}</div></div>
+  </div>
+  <div class="filters">
+    <input class="search" style="margin:0;flex:1 1 220px" placeholder="Name, Thema oder Anmerkung suchen" value="${esc(abQuery)}" oninput="abQuery=this.value;renderAbBody()">
+    ${['Alle', 'BA', 'MA'].map(x => `<button class="chip ${x === afArt ? 'on' : ''}" onclick="afArt='${x}';renderCurrent()">${x === 'BA' ? 'Bachelor' : x === 'MA' ? 'Master' : 'Alle'}</button>`).join('')}
+    <span class="seg"><button class="${abAbg ? '' : 'on'}" onclick="abAbg=false;renderCurrent()">Laufend</button><button class="${abAbg ? 'on' : ''}" onclick="abAbg=true;renderCurrent()">Inkl. abgeschlossen</button></span>
+  </div>
+  <div id="ab-body"></div>
+  <div class="dim" style="font-size:12px;margin-top:10px">Anmerkungen direkt in der Tabelle eintippen – sie werden beim Verlassen des Feldes gespeichert. Klick auf den Stand schaltet eine Phase weiter, Klick auf den Namen öffnet alle Angaben.</div>`;
+  renderAbBody();
+}
+function renderAbBody() {
+  const el = document.getElementById('ab-body'); if (!el) return;
+  const v = abVisible();
+  if (!v.length) { el.innerHTML = '<div class="empty">Keine betreuten Personen in dieser Auswahl.</div>'; return; }
+  const fb = b => { const a = abLastFb(b); return a ? `<div style="font-size:12.5px">${esc(a.dokument || a.originalname || 'Feedback')}</div><div class="dim" style="font-size:11.5px">${fmtDate(a.eingang)} · ${(AF_COLS.find(c => c.k === a.status) || {}).t || ''}</div>` : '<span class="dim">—</span>'; };
+  const note = b => `<textarea class="bnote" rows="2" placeholder="Anmerkung …" onclick="event.stopPropagation()" onchange="saveAbNote('${abJs(b.id)}', this.value)">${esc(b.anmerkungen)}</textarea>`;
+  const stand = b => `<div class="bstand" title="Klick: nächste Phase" onclick="abNext('${abJs(b.id)}')"><span class="badge ${b.stand === 'abgeschlossen' ? 'b-green' : abStandIdx(b.stand) >= 3 ? 'b-orange' : 'b-blue'}">${abStandLbl(b.stand)}</span>${abSteps(b.stand)}</div>`;
+  const abgabe = b => b.abgabe ? `<div class="dim" style="font-size:11.5px;margin-top:4px">Abgabe ${fmtDate(b.abgabe)}</div>` : '';
+  el.innerHTML = `<div class="card btw" style="padding:0"><div class="table-wrap"><table><thead><tr><th>Person</th><th>Thema der Arbeit</th><th>Stand</th><th>Letztes Feedback</th><th style="width:30%">Anmerkungen</th></tr></thead><tbody>
+    ${v.map(b => `<tr><td><a href="#" class="bname" style="color:var(--text);text-decoration:none" onclick="event.preventDefault();openAbModal('${abJs(b.id)}')">${esc(b.name)}</a><div class="dim" style="font-size:11.5px">${b.art === 'BA' ? 'Bachelor' : b.art === 'MA' ? 'Master' : '—'}${b.rolle ? ' · ' + esc(b.rolle) : ''}</div></td>
+      <td class="bthema">${b.thema ? esc(b.thema) : `<a href="#" class="dim" onclick="event.preventDefault();openAbModal('${abJs(b.id)}')">+ Thema eintragen</a>`}</td>
+      <td>${stand(b)}${abgabe(b)}</td><td>${fb(b)}</td><td>${note(b)}</td></tr>`).join('')}
+  </tbody></table></div></div>
+  <div class="bcards">${v.map(b => `<article class="gcard" onclick="openAbModal('${abJs(b.id)}')">
+    <div class="gmeta"><span class="gtag">${b.art === 'BA' ? 'Bachelor' : b.art === 'MA' ? 'Master' : '—'}</span></div>
+    <h4>${esc(b.name)}</h4><div class="doc">${esc(b.thema || 'Thema noch offen')}</div>
+    <div onclick="event.stopPropagation()" style="margin-top:8px">${stand(b)}${abgabe(b)}</div>
+    <div style="margin-top:8px">${note(b)}</div></article>`).join('')}</div>`;
+}
+async function saveAbNote(id, val) {
+  const b = data.ab.find(x => x.id === id); if (!b) return;
+  const obj = { ...b, anmerkungen: val.trim() || null, geaendert: new Date().toISOString() };
+  if (await upsertItem('abschlussarbeiten_betreuung', obj)) storeLocal('ab', obj, id);
+}
+async function abNext(id) {
+  const b = data.ab.find(x => x.id === id); if (!b) return;
+  const i = abStandIdx(b.stand); if (i >= AB_STAND.length - 1) return;
+  const obj = { ...b, stand: AB_STAND[i + 1][0], geaendert: new Date().toISOString() };
+  if (await upsertItem('abschlussarbeiten_betreuung', obj)) { storeLocal('ab', obj, id); renderAbBody(); }
+}
+function openAbModal(id) {
+  const b = id ? data.ab.find(x => x.id === id) : null, d = b || { stand: 'themenfindung', art: 'MA' };
+  showModal(`<div class="eyebrow">Abschlussarbeit · Betreuung</div><h3>${b ? esc(b.name) : 'Betreute Person erfassen'}</h3>
+  <form class="form-grid" onsubmit="saveAb(event, ${b ? `'${abJs(b.id)}'` : 'null'})">
+    <div class="fg"><label>Name *</label><input name="name" required value="${esc(d.name)}"></div>
+    <div class="fg"><label>Art</label><select name="art"><option value="">–</option><option value="BA" ${d.art === 'BA' ? 'selected' : ''}>Bachelor</option><option value="MA" ${d.art === 'MA' ? 'selected' : ''}>Master</option></select></div>
+    <div class="fg full"><label>Thema der Arbeit</label><textarea name="thema" style="min-height:60px">${esc(d.thema)}</textarea></div>
+    <div class="fg"><label>Stand</label><select name="stand">${AB_STAND.map(x => `<option value="${x[0]}" ${x[0] === d.stand ? 'selected' : ''}>${x[1]}</option>`).join('')}</select></div>
+    <div class="fg"><label>Rolle</label><select name="rolle">${['', 'Erstbetreuung', 'Zweitbetreuung', 'Begutachtung'].map(x => `<option value="${x}" ${x === (d.rolle || '') ? 'selected' : ''}>${x || '–'}</option>`).join('')}</select></div>
+    <div class="fg"><label>Betreuung seit</label><input type="date" name="beginn" value="${esc(d.beginn || '')}"></div>
+    <div class="fg"><label>Geplante Abgabe</label><input type="date" name="abgabe" value="${esc(d.abgabe || '')}"></div>
+    <div class="fg full"><label>Adresse</label><input name="adresse" value="${esc(d.adresse)}" placeholder="25IMC12345@imc.ac.at"></div>
+    <div class="fg full"><label>Anmerkungen</label><textarea name="anmerkungen">${esc(d.anmerkungen)}</textarea></div>
+    <div class="form-actions">${b ? `<button type="button" class="btn btn-ghost" style="margin-right:auto;color:var(--red)" onclick="closeModal();deleteItem('ab','${abJs(b.id)}')">Löschen</button>` : ''}<button type="button" class="btn btn-ghost" onclick="closeModal()">Abbrechen</button><button class="btn btn-primary">Speichern</button></div>
+  </form>`);
+}
+async function saveAb(e, id) {
+  e.preventDefault(); const f = new FormData(e.target), tx = k => String(f.get(k) || '').trim() || null;
+  const obj = { id: id || ((tx('adresse') || tx('name') || 'person').toLowerCase().split('@')[0].replace(/\s+/g, '-') + (tx('adresse') ? '' : '|' + uid())),
+    name: tx('name'), art: tx('art'), thema: tx('thema'), stand: f.get('stand'), rolle: tx('rolle'), beginn: f.get('beginn') || null, abgabe: f.get('abgabe') || null,
+    adresse: tx('adresse'), anmerkungen: tx('anmerkungen'), geaendert: new Date().toISOString() };
+  if (!id && data.ab.some(x => x.id === obj.id)) obj.id += '|' + uid();
+  if (await upsertItem('abschlussarbeiten_betreuung', obj)) { storeLocal('ab', obj, id); closeModal(); renderCurrent(); }
 }
 
 /* ---------- Kennzahlen & IMC Targets ---------- */
@@ -2218,7 +2327,7 @@ async function login(e) {
   if (!ALLOWED.includes((d.user.email || '').toLowerCase())) { await sb.auth.signOut(); showLogin('Dieses Konto hat keinen Zugriff auf das Cockpit.'); return; }
   e.target.reset(); document.getElementById('login').style.display = 'none'; await start();
 }
-async function logout() { await sb.auth.signOut(); data = { meilensteine: [], termine: [], kontakte: [], doku: [], journals: [], auswahl: [], pubs: [], settings: {}, iv: [], gtd: [], lehre: [], jpV: [], jpE: [], lv: [], lvG: [], lvP: [], lvE: [], mt: [], kz: [], tg: [], ka: [], af: [] }; document.getElementById('content').innerHTML = ''; showLogin(); }
+async function logout() { await sb.auth.signOut(); data = { meilensteine: [], termine: [], kontakte: [], doku: [], journals: [], auswahl: [], pubs: [], settings: {}, iv: [], gtd: [], lehre: [], jpV: [], jpE: [], lv: [], lvG: [], lvP: [], lvE: [], mt: [], kz: [], tg: [], ka: [], af: [], ab: [] }; document.getElementById('content').innerHTML = ''; showLogin(); }
 async function start() { document.getElementById('content').innerHTML = '<div class="loading"><div class="spinner"></div> Lade Daten…</div>'; await loadAll(); renderCurrent(); }
 (async () => {
   const { data: { session } } = await sb.auth.getSession();
