@@ -286,6 +286,17 @@
   .lstat { width: auto; padding: 2px 8px; font: 500 10px var(--mono); letter-spacing: .06em; text-transform: uppercase; border-radius: 20px; cursor: pointer; background: transparent; }
   .lstat.s-nicht-begonnen { color: var(--slate-2); } .lstat.s-in-arbeit { color: var(--orange); border-color: rgba(255,158,27,.45); } .lstat.s-fertig { color: var(--green); border-color: rgba(95,195,154,.4); }
   .lempty { color: var(--dim); font-size: 12px; padding: 2px 2px 6px; }
+
+  .jpitem { display: flex; gap: 10px; align-items: flex-start; border-left: 3px solid var(--c); background: var(--bg-2); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; }
+  .jpitem input { width: 17px; height: 17px; margin-top: 2px; flex: none; accent-color: var(--orange); padding: 0; }
+  .jpitem .jpbody { flex: 1; min-width: 0; cursor: pointer; }
+  .jpitem .tt { font-weight: 500; font-size: 13.5px; }
+  .jpitem:hover { background: var(--card-2); }
+  .jpitem.done .tt { text-decoration: line-through; color: var(--dim); }
+  .jpitem.done { opacity: .7; }
+  .jpmeta { display: flex; gap: 10px; align-items: center; margin-top: 3px; font: 10.5px var(--mono); letter-spacing: .05em; text-transform: uppercase; color: var(--dim); }
+  .pdot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+  .lhead h4 small { margin-left: 4px; }
   @media (max-width: 1100px) { .gboard { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 760px) {
     nav .ngroup { display: none; }
@@ -371,6 +382,7 @@ const ICONS = {
   plus: '<path d="M12 5v14M5 12h14"/>',
   report: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 17v-3M13 17v-5M16 17v-2"/>',
   start: '<path d="M4 13a8 8 0 0 1 16 0"/><path d="M12 13l4-4"/><circle cx="12" cy="13" r="1.3"/><path d="M4 17h16"/>',
+  year: '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4m8-4v4"/><path d="m8.5 15 2.2 2.2 4.8-4.7"/>',
   kanban: '<rect x="3.5" y="4" width="5" height="15" rx="1.5"/><rect x="9.5" y="4" width="5" height="10" rx="1.5"/><rect x="15.5" y="4" width="5" height="12.5" rx="1.5"/>',
   teach: '<path d="M2.5 9 12 4.5 21.5 9 12 13.5z"/><path d="M6.5 11v4.5c1.5 1.5 3.4 2.2 5.5 2.2s4-.7 5.5-2.2V11M21.5 9v5"/>',
   book: '<path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H19v15H5.5A1.5 1.5 0 0 0 4 19.5z"/><path d="M4 19.5A1.5 1.5 0 0 0 5.5 21H19v-3M8 7h7M8 10.5h5"/>'
@@ -381,6 +393,7 @@ const SECTIONS = [
   { id: 'start', label: 'Start', icon: 'start', eyebrow: 'Cockpit', title: 'Mein <i>Cockpit</i>', group: 'Cockpit' },
   { id: 'gtd', label: 'Projekte', icon: 'kanban', eyebrow: 'GTD · Projektübersicht', title: 'Pro<i>jekte</i>' },
   { id: 'lehre', label: 'Lehre', icon: 'teach', eyebrow: 'Lehraufträge', title: 'Lehr<i>einsätze</i>' },
+  { id: 'jahresplan', label: 'Jahresplan', icon: 'year', eyebrow: 'Studiengangsleitung ANP', title: 'Jahres<i>plan</i>' },
   { id: 'dashboard', group: 'Dissertation', label: 'Übersicht', icon: 'home', eyebrow: 'Dashboard', title: 'Stand der <i>Dissertation</i>' },
   { id: 'meilensteine', label: 'Meilensteine', icon: 'flag', eyebrow: 'Arbeitsplan', title: 'Meilen<i>steine</i>' },
   { id: 'gantt', label: 'Zeitplan', icon: 'chart', eyebrow: 'Gantt', title: 'Zeit<i>plan</i>' },
@@ -393,7 +406,7 @@ const SECTIONS = [
 ];
 document.getElementById('nav').innerHTML = SECTIONS.map(s=>(s.group ? `<div class="ngroup">${s.group}</div>` : '') + `<button data-s="${s.id}" onclick="showSection('${s.id}')">${icon(s.icon)}<span>${s.label}</span></button>`).join('');
 
-let data = { meilensteine: [], termine: [], kontakte: [], doku: [], journals: [], auswahl: [], pubs: [], settings: {}, iv: [], gtd: [], lehre: [] };
+let data = { meilensteine: [], termine: [], kontakte: [], doku: [], journals: [], auswahl: [], pubs: [], settings: {}, iv: [], gtd: [], lehre: [], jpV: [], jpE: [] };
 
 /* ---------- Supabase ---------- */
 function setSync(s) {
@@ -403,7 +416,7 @@ function setSync(s) {
 async function loadAll() {
   setSync('loading');
   try {
-    const [m, t, k, d, jn, ja, pb, st, iv, gp, le] = await Promise.all([
+    const [m, t, k, d, jn, ja, pb, st, iv, gp, le, jv, je] = await Promise.all([
       sb.from('meilensteine').select('*').order('created_at'),
       sb.from('termine').select('*').order('datum'),
       sb.from('kontakte').select('*').order('name'),
@@ -414,10 +427,12 @@ async function loadAll() {
       sb.from('diss_settings').select('*'),
       sb.from('interviews').select('*').order('ip'),
       sb.from('gtd_projekte').select('*'),
-      sb.from('lehre_einsaetze').select('*').order('jahr').order('monat')
+      sb.from('lehre_einsaetze').select('*').order('jahr').order('monat'),
+      sb.from('jahresplan_vorlagen').select('*'),
+      sb.from('jahresplan_eintraege').select('*')
     ]);
-    data.meilensteine = m.data || []; data.termine = t.data || []; data.kontakte = k.data || []; data.doku = d.data || []; data.journals = jn.data || []; data.auswahl = ja.data || []; data.pubs = pb.data || []; data.iv = iv.data || []; data.gtd = gp.data || []; data.lehre = le.data || []; data.settings = Object.fromEntries((st.data || []).map(x => [x.key, x.value]));
-    setSync(m.error || t.error || k.error || d.error || gp.error || le.error ? 'error' : 'ok');
+    data.meilensteine = m.data || []; data.termine = t.data || []; data.kontakte = k.data || []; data.doku = d.data || []; data.journals = jn.data || []; data.auswahl = ja.data || []; data.pubs = pb.data || []; data.iv = iv.data || []; data.gtd = gp.data || []; data.lehre = le.data || []; data.jpV = jv.data || []; data.jpE = je.data || []; data.settings = Object.fromEntries((st.data || []).map(x => [x.key, x.value]));
+    setSync(m.error || t.error || k.error || d.error || gp.error || le.error || jv.error || je.error ? 'error' : 'ok');
   } catch (e) { setSync('error'); console.error(e); }
 }
 async function upsertItem(table, obj) {
@@ -430,7 +445,7 @@ async function upsertItem(table, obj) {
 async function deleteItem(list, id) {
   if (!confirm('Wirklich löschen?')) return;
   setSync('loading');
-  const tbl = { doku: 'dokumentenanalyse', pubs: 'publikationen', gtd: 'gtd_projekte', lehre: 'lehre_einsaetze' }[list] || list;
+  const tbl = { doku: 'dokumentenanalyse', pubs: 'publikationen', gtd: 'gtd_projekte', lehre: 'lehre_einsaetze', jpV: 'jahresplan_vorlagen', jpE: 'jahresplan_eintraege' }[list] || list;
   const { error } = await sb.from(tbl).delete().eq('id', id);
   if (!error) { data[list] = data[list].filter(x => x.id !== id); renderCurrent(); }
   setSync(error ? 'error' : 'ok');
@@ -475,9 +490,9 @@ function renderCurrent() {
   document.getElementById('page-eyebrow').textContent = s.eyebrow;
   document.getElementById('page-title').innerHTML = s.title;
   const act = document.getElementById('topbar-actions'), el = document.getElementById('content');
-  const add = { meilensteine: ['openMeilensteinModal()','Meilenstein'], termine: ['openTerminModal()','Termin'], kontakte: ['openKontaktModal()','Kontakt'], doku: ['openDokuModal()','Einheit'], pub: ['openPubModal()','Publikation'], iv: ['openIvModal()','Interview'], gtd: ['openGtdModal()','Projekt'], lehre: ['openLehreModal()','Einsatz'] }[currentSection];
+  const add = { meilensteine: ['openMeilensteinModal()','Meilenstein'], termine: ['openTerminModal()','Termin'], kontakte: ['openKontaktModal()','Kontakt'], doku: ['openDokuModal()','Einheit'], pub: ['openPubModal()','Publikation'], iv: ['openIvModal()','Interview'], gtd: ['openGtdModal()','Projekt'], lehre: ['openLehreModal()','Einsatz'], jahresplan: ['openJpModal()','Aufgabe'] }[currentSection];
   act.innerHTML = (add ? `<button class="btn btn-primary" onclick="${add[0]}">${icon('plus').replace('<svg','<svg width="16" height="16"')} ${add[1]}</button>` : '') + (currentSection === 'start' ? '<button class="btn btn-ghost mobile-logout" onclick="logout()">Abmelden</button>' : '');
-  ({ start: renderStart, gtd: renderGtd, lehre: renderLehre, dashboard: renderDashboard, meilensteine: renderMeilensteine, gantt: renderGantt, termine: renderTermine, kontakte: renderKontakte, doku: renderDoku, pub: renderPub, berichte: renderBerichte, iv: renderIv })[currentSection](el);
+  ({ start: renderStart, gtd: renderGtd, lehre: renderLehre, jahresplan: renderJahresplan, dashboard: renderDashboard, meilensteine: renderMeilensteine, gantt: renderGantt, termine: renderTermine, kontakte: renderKontakte, doku: renderDoku, pub: renderPub, berichte: renderBerichte, iv: renderIv })[currentSection](el);
 }
 
 /* ---------- Dashboard ---------- */
@@ -1356,6 +1371,11 @@ function renderStart(el) {
         <div class="card-head"><h3>Warten <i>auf</i></h3><span class="num">${warten.length}</span></div>
         ${warten.length ? warten.map(p => `<div class="frow" onclick="openGtdModal('${p.id}')"><div class="fmain"><div class="tt">${esc(p.titel)}</div><div class="ss">${esc(p.warten_auf || '—')}</div></div><div class="fside">${gtdNeeds(p) ? '<span class="warnline">' + esc(gtdNeeds(p)) + '</span>' : ''}</div></div>`).join('') : '<div class="empty">Nichts offen.</div>'}
       </div>
+      <div class="card">
+        <div class="card-head"><h3>Studiengangsleitung <i>${MONATE[mon-1]}</i></h3><button class="btn btn-ghost" onclick="jpJahr=studienjahrHeute();showSection('jahresplan')">Jahresplan</button></div>
+        ${(() => { const l = jpItems(studienjahrHeute()).filter(it => it.monat === mon).sort(jpSort); const nm = mon % 12 + 1, nx = jpItems(studienjahrHeute() + (nm === 9 ? 1 : 0)).filter(it => it.monat === nm && !it.erledigt);
+          return (l.length ? l.map(it => jpRow(it, true)).join('') : '<div class="empty" style="padding:14px">Keine Aufgaben in diesem Monat.</div>') + (nx.length ? `<div class="dim" style="font:11px var(--mono);letter-spacing:.06em;margin-top:10px">VORSCHAU ${MONATE[nm-1].toUpperCase()}: ${nx.map(i => esc(i.titel)).join(' · ')}</div>` : ''); })()}
+      </div>
     </div>
     <div>
       <div class="card">
@@ -1532,6 +1552,108 @@ async function saveLehre(ev, id) {
 async function deleteLehre(id) { closeModal(); await deleteItem('lehre', id); }
 
 
+
+/* ---------- Jahresplan Studiengangsleitung ---------- */
+const JP_KAT = [
+  {k:'lehre',t:'Lehre',c:'#7aa7d6'},{k:'verwaltung',t:'Verwaltung',c:'#c79bf0'},{k:'pruefung',t:'Prüfungen',c:'#ef6b6b'},
+  {k:'planung',t:'Planung',c:'#FFB859'},{k:'extern',t:'Extern',c:'#5fc39a'},{k:'veranstaltung',t:'Veranstaltungen',c:'#f08bb4'},
+  {k:'kongress',t:'Kongresse',c:'#6fd0d6'},{k:'sonstiges',t:'Sonstiges',c:'#a3b0ba'}];
+const JP_PRIO = {hoch:['Hoch','var(--red)'],mittel:['Mittel','var(--orange)'],niedrig:['Niedrig','var(--slate-2)']};
+const JP_MONATE = [9,10,11,12,1,2,3,4,5,6,7,8];
+const jpKat = k => JP_KAT.find(x => x.k === k) || JP_KAT[JP_KAT.length-1];
+const studienjahrHeute = () => { const d = new Date(); return d.getMonth() >= 8 ? d.getFullYear() : d.getFullYear() - 1; };
+let jpJahr = studienjahrHeute(), jpKatFilter = 'Alle', jpNurOffen = false;
+const sjLabel = y => `${y}/${String(y + 1).slice(-2)}`;
+const jpKalJahr = (sj, m) => m >= 9 ? sj : sj + 1;
+
+// Aufgaben eines Studienjahres: Vorlagen (mit Erledigt-Status) + Einzelaufgaben
+function jpItems(sj) {
+  const rows = data.jpE.filter(e => e.studienjahr === sj);
+  const fromV = data.jpV.map(v => { const r = rows.find(e => e.vorlage_id === v.id);
+    return { key: 'v:' + v.id, vorlage: v, eintrag: r, titel: v.titel, kategorie: v.kategorie, prio: v.prio, monat: v.monat, erledigt: !!(r && r.erledigt), wiederkehrend: true, notizen: r ? r.notizen : null }; });
+  const einzel = rows.filter(e => !e.vorlage_id).map(e => ({ key: 'e:' + e.id, eintrag: e, titel: e.titel, kategorie: e.kategorie, prio: e.prio, monat: e.monat, erledigt: e.erledigt, wiederkehrend: false, notizen: e.notizen }));
+  return [...fromV, ...einzel];
+}
+const jpPrioOrd = { hoch: 0, mittel: 1, niedrig: 2 };
+const jpSort = (a, b) => (a.erledigt - b.erledigt) || (jpPrioOrd[a.prio] - jpPrioOrd[b.prio]) || a.titel.localeCompare(b.titel, 'de');
+function jpRow(it, compact) {
+  const k = jpKat(it.kategorie), p = JP_PRIO[it.prio] || JP_PRIO.mittel;
+  return `<div class="jpitem ${it.erledigt ? 'done' : ''}" style="--c:${k.c}">
+    <input type="checkbox" ${it.erledigt ? 'checked' : ''} onclick="event.stopPropagation()" onchange="jpToggle('${it.key}', this.checked, ${compact ? 'true' : 'false'})" aria-label="Erledigt">
+    <div class="jpbody" onclick="openJpModal('${it.key}')"><div class="tt">${esc(it.titel)}</div>
+    <div class="jpmeta"><span style="color:${k.c}">${esc(k.t)}</span><span class="pdot" style="background:${p[1]}" title="Priorität ${p[0]}"></span>${it.wiederkehrend ? '<span title="Jährlich wiederkehrend">↻ jährlich</span>' : ''}${compact ? '' : ''}</div></div></div>`;
+}
+function renderJahresplan(el) {
+  const items = jpItems(jpJahr), now = new Date(), curSJ = studienjahrHeute(), curM = now.getMonth() + 1;
+  const vis = items.filter(it => (jpKatFilter === 'Alle' || it.kategorie === jpKatFilter) && (!jpNurOffen || !it.erledigt));
+  const offen = items.filter(it => !it.erledigt).length;
+  el.innerHTML = `
+  <div class="filters">
+    <span class="seg" style="margin-left:0"><button onclick="jpJahr--;renderCurrent()" aria-label="Voriges Studienjahr">‹</button><button class="on" style="min-width:90px">SJ ${sjLabel(jpJahr)}</button><button onclick="jpJahr++;renderCurrent()" aria-label="Nächstes Studienjahr">›</button></span>
+    <button class="chip ${jpKatFilter === 'Alle' ? 'on' : ''}" onclick="jpKatFilter='Alle';renderCurrent()">Alle</button>
+    ${JP_KAT.filter(k => items.some(i => i.kategorie === k.k)).map(k => `<button class="chip ${jpKatFilter === k.k ? 'on' : ''}" onclick="jpKatFilter='${k.k}';renderCurrent()"><span class="dot" style="background:${k.c}"></span>${k.t}</button>`).join('')}
+    <button class="chip ${jpNurOffen ? 'on' : ''}" onclick="jpNurOffen=!jpNurOffen;renderCurrent()">Nur offene</button>
+    <span class="dim" style="margin-left:auto;font:11px var(--mono);letter-spacing:.06em">${items.length} AUFGABEN · ${offen} OFFEN</span>
+  </div>
+  <div class="lgrid">${JP_MONATE.map(m => { const l = vis.filter(it => it.monat === m).sort(jpSort);
+    const isCur = jpJahr === curSJ && m === curM, past = jpJahr < curSJ || (jpJahr === curSJ && JP_MONATE.indexOf(m) < JP_MONATE.indexOf(curM));
+    const open = items.filter(it => it.monat === m && !it.erledigt).length;
+    return `<section class="lmon ${isCur ? 'cur' : ''} ${past ? 'past' : ''}"><div class="lhead"><h4>${MONATE[m - 1]} <small class="dim" style="font:11px var(--mono)">${jpKalJahr(jpJahr, m)}</small></h4><span style="display:flex;gap:8px;align-items:center"><span class="num">${open} offen</span><button class="btn-icon" title="Aufgabe im ${MONATE[m - 1]} anlegen" onclick="openJpModal(null, ${m})">${icon('plus')}</button></span></div>
+    ${l.map(it => jpRow(it)).join('') || '<div class="lempty">—</div>'}</section>`; }).join('')}</div>
+  <div class="dim" style="font:11px var(--mono);letter-spacing:.06em;margin-top:14px">↻ = wiederkehrende Aufgabe, erscheint in jedem Studienjahr · Abhaken gilt nur für das gewählte Studienjahr</div>`;
+  if (innerWidth < 760) { const c = el.querySelector('.lmon.cur'); if (c) setTimeout(() => c.scrollIntoView({ block: 'start' }), 0); }
+}
+function jpFind(key) { return jpItems(jpJahr).find(i => i.key === key) || jpItems(studienjahrHeute()).find(i => i.key === key); }
+async function jpToggle(key, done, fromStart) {
+  const sj = fromStart ? studienjahrHeute() : jpJahr, it = jpItems(sj).find(i => i.key === key); if (!it) return;
+  const now = new Date().toISOString();
+  let obj;
+  if (it.wiederkehrend) { const v = it.vorlage, r = it.eintrag;
+    obj = { id: r ? r.id : uid(), studienjahr: sj, monat: v.monat, titel: v.titel, kategorie: v.kategorie, prio: v.prio, erledigt: done, vorlage_id: v.id, notizen: r ? r.notizen : null, geaendert: now };
+  } else obj = { ...it.eintrag, erledigt: done, geaendert: now };
+  if (await upsertItem('jahresplan_eintraege', obj)) { storeLocal('jpE', obj, data.jpE.some(e => e.id === obj.id) ? obj.id : null); renderCurrent(); }
+}
+function openJpModal(key, monat) {
+  const it = key ? jpFind(key) : null;
+  const d = it || { titel: '', kategorie: 'verwaltung', prio: 'mittel', monat: monat || new Date().getMonth() + 1, wiederkehrend: false };
+  showModal(`<div class="eyebrow">Jahresplan · Studiengangsleitung</div><h3>${it ? 'Aufgabe bearbeiten' : 'Neue Aufgabe'}</h3>
+  <form class="form-grid" onsubmit="saveJp(event, ${it ? `'${it.key}'` : 'null'})">
+    <div class="fg full"><label>Aufgabe</label><input name="titel" required value="${esc(d.titel)}"></div>
+    <div class="fg"><label>Kategorie</label><select name="kategorie">${JP_KAT.map(k => `<option value="${k.k}" ${k.k === d.kategorie ? 'selected' : ''}>${k.t}</option>`).join('')}</select></div>
+    <div class="fg"><label>Priorität</label><select name="prio">${Object.entries(JP_PRIO).map(([k, v]) => `<option value="${k}" ${k === d.prio ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></div>
+    <div class="fg"><label>Monat</label><select name="monat">${JP_MONATE.map(m => `<option value="${m}" ${m === d.monat ? 'selected' : ''}>${MONATE[m - 1]}</option>`).join('')}</select></div>
+    <div class="fg"><label>Studienjahr</label><input value="${sjLabel(jpJahr)}" disabled></div>
+    <div class="fg full"><label class="chkl"><input type="checkbox" name="wiederkehrend" ${d.wiederkehrend ? 'checked' : ''} ${it ? 'disabled' : ''}> Jährlich wiederholen</label>${it && it.wiederkehrend ? '<span class="dim" style="font-size:12px">Änderungen an Titel, Kategorie, Priorität und Monat gelten für alle Studienjahre.</span>' : ''}</div>
+    <div class="fg full"><label>Notizen (${sjLabel(jpJahr)})</label><textarea name="notizen">${esc(d.notizen)}</textarea></div>
+    <div class="form-actions">${it ? `<button type="button" class="btn btn-ghost" style="margin-right:auto;color:var(--red)" onclick="deleteJp('${it.key}')">${it.wiederkehrend ? 'Aus allen Jahren löschen' : 'Löschen'}</button>` : ''}<button type="button" class="btn btn-ghost" onclick="closeModal()">Abbrechen</button><button class="btn btn-primary">Speichern</button></div>
+  </form>`);
+}
+async function saveJp(ev, key) {
+  ev.preventDefault(); const f = new FormData(ev.target), now = new Date().toISOString(), it = key ? jpFind(key) : null;
+  const base = { titel: String(f.get('titel')).trim(), kategorie: f.get('kategorie'), prio: f.get('prio'), monat: +f.get('monat') };
+  const notizen = String(f.get('notizen') || '').trim() || null;
+  if (!base.titel) return;
+  const wiederkehrend = it ? it.wiederkehrend : !!f.get('wiederkehrend');
+  if (wiederkehrend) {
+    const v = { id: it ? it.vorlage.id : uid(), ...base };
+    if (!(await upsertItem('jahresplan_vorlagen', v))) return;
+    storeLocal('jpV', v, it ? v.id : null);
+    const r = it && it.eintrag;
+    if (notizen || r) { const e = { id: r ? r.id : uid(), studienjahr: jpJahr, ...base, erledigt: r ? r.erledigt : false, vorlage_id: v.id, notizen, geaendert: now };
+      if (await upsertItem('jahresplan_eintraege', e)) storeLocal('jpE', e, r ? r.id : null); }
+  } else {
+    const r = it && it.eintrag, e = { id: r ? r.id : uid(), studienjahr: r ? r.studienjahr : jpJahr, ...base, erledigt: r ? r.erledigt : false, vorlage_id: null, notizen, geaendert: now };
+    if (!(await upsertItem('jahresplan_eintraege', e))) return;
+    storeLocal('jpE', e, r ? r.id : null);
+  }
+  closeModal(); renderCurrent();
+}
+async function deleteJp(key) {
+  const it = jpFind(key); if (!it) return; closeModal();
+  if (it.wiederkehrend) { await deleteItem('jpV', it.vorlage.id); data.jpE = data.jpE.filter(e => e.vorlage_id !== it.vorlage.id); renderCurrent(); }
+  else await deleteItem('jpE', it.eintrag.id);
+}
+
 /* ---------- Anmeldung ---------- */
 const ALLOWED = ['stefan.huett@imc.ac.at', 'huett.stefan@gmail.com'];
 function showLogin(msg) { document.getElementById('login').style.display = 'flex'; document.getElementById('login-err').textContent = msg || ''; }
@@ -1543,7 +1665,7 @@ async function login(e) {
   if (!ALLOWED.includes((d.user.email || '').toLowerCase())) { await sb.auth.signOut(); showLogin('Dieses Konto hat keinen Zugriff auf das Cockpit.'); return; }
   e.target.reset(); document.getElementById('login').style.display = 'none'; await start();
 }
-async function logout() { await sb.auth.signOut(); data = { meilensteine: [], termine: [], kontakte: [], doku: [], journals: [], auswahl: [], pubs: [], settings: {}, iv: [], gtd: [], lehre: [] }; document.getElementById('content').innerHTML = ''; showLogin(); }
+async function logout() { await sb.auth.signOut(); data = { meilensteine: [], termine: [], kontakte: [], doku: [], journals: [], auswahl: [], pubs: [], settings: {}, iv: [], gtd: [], lehre: [], jpV: [], jpE: [] }; document.getElementById('content').innerHTML = ''; showLogin(); }
 async function start() { document.getElementById('content').innerHTML = '<div class="loading"><div class="spinner"></div> Lade Daten…</div>'; await loadAll(); renderCurrent(); }
 (async () => {
   const { data: { session } } = await sb.auth.getSession();
