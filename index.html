@@ -2059,8 +2059,10 @@ const SM_KAT = ['ANP ERKLÄRT', 'STUDIUM ANP', 'ANP IN DER PRAXIS', 'MYTHOS ODER
 let smFilter = 'offen';
 const smBadge = s => { const x = SM_ST[s] || [s || '—', 'b-gray']; return `<span class="badge ${x[1]}">${x[0]}</span>`; };
 const isoDay = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const SM_START = '2026-12-08'; // erster Posting-Termin
 function smSlots(n) {
   const out = [], d = new Date(); d.setHours(12, 0, 0, 0);
+  if (isoDay(d) < SM_START) { const p = SM_START.split('-').map(Number); d.setFullYear(p[0], p[1] - 1, p[2]); }
   for (let i = 0; out.length < n && i < 120; i++) { const f = SM_SLOTS[d.getDay()]; if (f) out.push({ datum: isoDay(d), format: f, d: new Date(d) }); d.setDate(d.getDate() + 1); }
   return out;
 }
@@ -2113,7 +2115,7 @@ function renderSocial(el) {
             <div class="date"><div class="d">${p.d.getDate()}</div><div class="m">${p.d.toLocaleDateString('de-DE', { weekday: 'short' })}</div></div>
             <div style="flex:1;min-width:0"><div class="tt">${esc(titel)}</div><div class="ss">${sub}</div></div>
             ${b ? smBadge(b.status) : '<span class="badge b-gray">Geplant</span>'}</div>`; }).join('')}
-        <div class="dim" style="font-size:12px;margin-top:10px">Claude erstellt den Entwurf am Termin um 07:00 und schickt dir eine E-Mail. „Voraussichtlich“ heißt: Das Thema rückt nach, wenn du die Reihenfolge änderst.</div>
+        <div class="dim" style="font-size:12px;margin-top:10px">${isoDay(new Date()) < SM_START ? `Start: ${fmtDate(SM_START)}. ` : ''}Claude erstellt den Entwurf am Termin um 07:00 und schickt dir eine E-Mail. „Voraussichtlich“ heißt: Das Thema rückt nach, wenn du die Reihenfolge änderst.</div>
       </div>
       <div class="card">
         <div class="card-head"><h3>Post<i>übersicht</i></h3><span class="num">${data.smB.length}</span></div>
