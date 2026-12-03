@@ -482,7 +482,8 @@ const ICONS = {
   thesis: '<path d="M6 3.5h9l4 4V20.5H6z"/><path d="M15 3.5v4h4"/><path d="m9 14 2 2 4-4"/>',
   target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/>',
   notes: '<path d="M5 3.5h14v17H5z"/><path d="M8.5 8h7M8.5 11.5h7M8.5 15h4"/>',
-  book: '<path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H19v15H5.5A1.5 1.5 0 0 0 4 19.5z"/><path d="M4 19.5A1.5 1.5 0 0 0 5.5 21H19v-3M8 7h7M8 10.5h5"/>'
+  book: '<path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H19v15H5.5A1.5 1.5 0 0 0 4 19.5z"/><path d="M4 19.5A1.5 1.5 0 0 0 5.5 21H19v-3M8 7h7M8 10.5h5"/>',
+  social: '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".9"/>'
 };
 function icon(n){ return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]}</svg>`; }
 
@@ -494,6 +495,7 @@ const SECTIONS = [
   { id: 'arbeiten', label: 'Abschlussarbeiten', icon: 'thesis', eyebrow: 'Betreuungen · Feedbacks', title: 'Abschluss<i>arbeiten</i>' },
   { id: 'kennzahlen', label: 'Kennzahlen', icon: 'target', eyebrow: 'Master ANP · IMC Krems', title: 'Kennzahlen & <i>Targets</i>' },
   { id: 'meetings', label: 'Meetingnotizen', icon: 'notes', eyebrow: 'Notizen · Abgleich mit Second Brain', title: 'Meeting<i>notizen</i>' },
+  { id: 'social', label: 'Social Media', icon: 'social', eyebrow: 'Instagram · LinkedIn · Master ANP', title: 'Social <i>Media</i>' },
   { id: 'dashboard', label: 'Dissertation', icon: 'home', eyebrow: 'Dashboard', title: 'Stand der <i>Dissertation</i>' },
   { id: 'meilensteine', sub: true, label: 'Meilensteine', icon: 'flag', eyebrow: 'Arbeitsplan', title: 'Meilen<i>steine</i>' },
   { id: 'gantt', sub: true, label: 'Zeitplan', icon: 'chart', eyebrow: 'Gantt', title: 'Zeit<i>plan</i>' },
@@ -511,7 +513,7 @@ document.getElementById('nav').innerHTML = SECTIONS.filter(s => !s.sub).map(s =>
 function toggleDiss() { dissOpen = !document.getElementById('nsub').classList.contains('open'); updateNavSub(); }
 function updateNavSub() { const open = dissOpen === null ? DISS_IDS.includes(currentSection) : dissOpen; document.getElementById('nsub').classList.toggle('open', open); document.querySelector('nav button[data-s=dashboard]').classList.toggle('expanded', open); }
 
-let data = { meilensteine: [], termine: [], kontakte: [], doku: [], journals: [], auswahl: [], pubs: [], settings: {}, iv: [], gtd: [], lehre: [], jpV: [], jpE: [], lv: [], lvG: [], lvP: [], lvE: [], mt: [], kz: [], tg: [], ka: [], af: [], ab: [] };
+let data = { meilensteine: [], termine: [], kontakte: [], doku: [], journals: [], auswahl: [], pubs: [], settings: {}, iv: [], gtd: [], lehre: [], jpV: [], jpE: [], lv: [], lvG: [], lvP: [], lvE: [], mt: [], kz: [], tg: [], ka: [], af: [], ab: [], smT: [], smB: [] };
 
 /* ---------- Supabase ---------- */
 function setSync(s) {
@@ -521,7 +523,7 @@ function setSync(s) {
 async function loadAll() {
   setSync('loading');
   try {
-    const [m, t, k, d, jn, ja, pb, st, iv, gp, le, jv, je, l1, l2, l3, l4, mt, kz, tg, ka, af, ab] = await Promise.all([
+    const [m, t, k, d, jn, ja, pb, st, iv, gp, le, jv, je, l1, l2, l3, l4, mt, kz, tg, ka, af, ab, smT, smB] = await Promise.all([
       sb.from('meilensteine').select('*').order('created_at'),
       sb.from('termine').select('*').order('datum'),
       sb.from('kontakte').select('*').order('name'),
@@ -544,8 +546,11 @@ async function loadAll() {
       sb.from('imc_targets').select('*').order('sort'),
       sb.from('imc_key_actions').select('*').order('sort'),
       sb.from('abschlussarbeiten_feedback').select('*').order('eingang', { ascending: false }),
-      sb.from('abschlussarbeiten_betreuung').select('*').order('name')
+      sb.from('abschlussarbeiten_betreuung').select('*').order('name'),
+      sb.from('social_themen').select('*').order('sort'),
+      sb.from('social_beitraege').select('*').order('datum', { ascending: false })
     ]);
+    data.smT = smT.data || []; data.smB = smB.data || [];
     data.meilensteine = m.data || []; data.termine = t.data || []; data.kontakte = k.data || []; data.doku = d.data || []; data.journals = jn.data || []; data.auswahl = ja.data || []; data.pubs = pb.data || []; data.iv = iv.data || []; data.gtd = gp.data || []; data.lehre = le.data || []; data.jpV = jv.data || []; data.jpE = je.data || []; data.lv = l1.data || []; data.lvG = l2.data || []; data.lvP = l3.data || []; data.lvE = l4.data || []; data.mt = mt.data || []; data.kz = kz.data || []; data.tg = tg.data || []; data.ka = ka.data || []; data.af = af.data || []; data.ab = ab.data || []; data.settings = Object.fromEntries((st.data || []).map(x => [x.key, x.value]));
     setSync(m.error || t.error || k.error || d.error || gp.error || le.error || jv.error || je.error || l1.error || l4.error ? 'error' : 'ok');
   } catch (e) { setSync('error'); console.error(e); }
@@ -560,7 +565,7 @@ async function upsertItem(table, obj) {
 async function deleteItem(list, id) {
   if (!confirm('Wirklich löschen?')) return;
   setSync('loading');
-  const tbl = { doku: 'dokumentenanalyse', pubs: 'publikationen', gtd: 'gtd_projekte', lehre: 'lehre_einsaetze', jpV: 'jahresplan_vorlagen', jpE: 'jahresplan_eintraege', lvG: 'lv_gruppen', lvP: 'lv_pruefungen', lvE: 'lv_einheiten', mt: 'meeting_notizen', af: 'abschlussarbeiten_feedback', ab: 'abschlussarbeiten_betreuung' }[list] || list;
+  const tbl = { doku: 'dokumentenanalyse', pubs: 'publikationen', gtd: 'gtd_projekte', lehre: 'lehre_einsaetze', jpV: 'jahresplan_vorlagen', jpE: 'jahresplan_eintraege', lvG: 'lv_gruppen', lvP: 'lv_pruefungen', lvE: 'lv_einheiten', mt: 'meeting_notizen', af: 'abschlussarbeiten_feedback', ab: 'abschlussarbeiten_betreuung', smT: 'social_themen', smB: 'social_beitraege' }[list] || list;
   const { error } = await sb.from(tbl).delete().eq('id', id);
   if (!error) { data[list] = data[list].filter(x => x.id !== id); renderCurrent(); }
   setSync(error ? 'error' : 'ok');
@@ -607,9 +612,9 @@ function renderCurrent() {
   document.getElementById('page-eyebrow').textContent = s.eyebrow;
   document.getElementById('page-title').innerHTML = s.title;
   const act = document.getElementById('topbar-actions'), el = document.getElementById('content');
-  const add = { meilensteine: ['openMeilensteinModal()','Meilenstein'], termine: ['openTerminModal()','Termin'], kontakte: ['openKontaktModal()','Kontakt'], doku: ['openDokuModal()','Einheit'], pub: ['openPubModal()','Publikation'], iv: ['openIvModal()','Interview'], gtd: ['openGtdModal()','Projekt'], lehre: ['lehreAdd()', lehreTab === 'monat' ? 'Einsatz' : lvOpen ? 'Einheit' : 'Lehrveranstaltung'], jahresplan: ['openJpModal()','Aufgabe'], meetings: ['openMeetingModal()','Meetingnotiz'], arbeiten: afTab === 'betreuung' ? ['openAbModal()','Person'] : ['openAfModal()','Feedback'] }[currentSection];
+  const add = { meilensteine: ['openMeilensteinModal()','Meilenstein'], termine: ['openTerminModal()','Termin'], kontakte: ['openKontaktModal()','Kontakt'], doku: ['openDokuModal()','Einheit'], pub: ['openPubModal()','Publikation'], iv: ['openIvModal()','Interview'], gtd: ['openGtdModal()','Projekt'], lehre: ['lehreAdd()', lehreTab === 'monat' ? 'Einsatz' : lvOpen ? 'Einheit' : 'Lehrveranstaltung'], jahresplan: ['openJpModal()','Aufgabe'], meetings: ['openMeetingModal()','Meetingnotiz'], social: ['openThemaModal()','Eigenes Thema'], arbeiten: afTab === 'betreuung' ? ['openAbModal()','Person'] : ['openAfModal()','Feedback'] }[currentSection];
   act.innerHTML = (add ? `<button class="btn btn-primary" onclick="${add[0]}">${icon('plus').replace('<svg','<svg width="16" height="16"')} ${add[1]}</button>` : '') + (currentSection === 'start' ? '<button class="btn btn-ghost mobile-logout" onclick="logout()">Abmelden</button>' : '');
-  ({ start: renderStart, gtd: renderGtd, lehre: renderLehre, jahresplan: renderJahresplan, meetings: renderMeetings, kennzahlen: renderKennzahlen, arbeiten: renderArbeiten, dashboard: renderDashboard, meilensteine: renderMeilensteine, gantt: renderGantt, termine: renderTermine, kontakte: renderKontakte, doku: renderDoku, pub: renderPub, berichte: renderBerichte, iv: renderIv })[currentSection](el);
+  ({ start: renderStart, gtd: renderGtd, lehre: renderLehre, jahresplan: renderJahresplan, meetings: renderMeetings, social: renderSocial, kennzahlen: renderKennzahlen, arbeiten: renderArbeiten, dashboard: renderDashboard, meilensteine: renderMeilensteine, gantt: renderGantt, termine: renderTermine, kontakte: renderKontakte, doku: renderDoku, pub: renderPub, berichte: renderBerichte, iv: renderIv })[currentSection](el);
 }
 
 /* ---------- Dashboard ---------- */
@@ -1515,6 +1520,10 @@ function renderStart(el) {
         <div class="card-head"><h3>Nächste <i>30 Tage</i></h3><span class="num">${ev.length}</span></div>
         ${ev.length ? ev.slice(0, 10).map(x => `<div class="appt click" onclick="${x.go}"><div class="date"><div class="d">${x.d.getDate()}</div><div class="m">${x.d.toLocaleDateString('de-DE',{month:'short'})}</div></div><div style="flex:1;min-width:0"><div class="tt">${esc(x.t)}</div><div class="ss">${esc(x.s)}</div></div><span class="badge ${kCol[x.k]}">${x.k}</span></div>`).join('') : '<div class="empty">Keine Termine in den nächsten 30 Tagen.</div>'}
       </div>
+      ${(() => { const w = data.smB.filter(b => b.status === 'entwurf'), nx = smPlan(2);
+        return `<div class="card"><div class="card-head"><h3>Social <i>Media</i></h3><button class="btn btn-ghost" onclick="showSection('social')">Redaktionsplan</button></div>
+        ${w.map(b => `<div class="frow" onclick="showSection('social')"><div class="fmain"><div class="tt">${esc(b.titel)}</div><div class="ss">${fmtDate(b.datum)} · ${esc(b.format)}</div></div><div class="fside"><span class="badge b-orange">Freigabe offen</span></div></div>`).join('')}
+        ${nx.filter(p => !p.beitrag).map(p => `<div class="frow" onclick="showSection('social')"><div class="fmain"><div class="tt">${esc(p.thema ? p.thema.thema : 'Thema offen')}</div><div class="ss">${p.d.toLocaleDateString('de-AT', { weekday: 'long' })}, ${fmtDate(p.datum)} · ${esc(p.format)}</div></div><div class="fside"><span class="badge b-gray">Geplant</span></div></div>`).join('')}</div>`; })()}
       <div class="card">
         <div class="card-head"><h3>Unterricht <i>dokumentieren</i></h3><button class="btn btn-ghost" onclick="lehreTab='lv';lvOpen=null;showSection('lehre')">Lehre</button></div>
         ${lvOhneProt.length ? lvOhneProt.slice(0, 6).map(e => { const l = lvById(e.lv_id), g = data.lvG.find(x => x.id === e.gruppe_id); return `<div class="frow" onclick="openEinheitModal('${e.id}')"><div class="fmain"><div class="tt">${esc(l.titel || '')}${g ? ' <span class="dim" style="font-size:12px">' + esc(g.name) + '</span>' : ''}</div><div class="ss">${esc(fmtZeit(e))}</div></div><div class="fside"><span class="warnline">Protokoll fehlt</span></div></div>`; }).join('') + (lvOhneProt.length > 6 ? `<div class="dim" style="font-size:12px;margin-top:8px">+ ${lvOhneProt.length - 6} weitere</div>` : '') : '<div class="empty" style="padding:14px">Alle Einheiten der letzten 3 Wochen sind dokumentiert.</div>'}
@@ -2040,6 +2049,175 @@ async function saveMeeting(e, keepOpen) {
   renderMeetingsBody();
 }
 
+/* ---------- Social Media (Instagram + LinkedIn) ----------
+   Redaktionsplan: Di = Karussell, Fr = Einzelbeitrag. Die geplante Claude-Aufgabe wählt das Thema nach derselben
+   Reihenfolge wie smPick(): 1. fälliges Wunschdatum (gleiches Format), 2. Vorrang, 3. Reihenfolge im Pool, 4. anderes Format.
+   Gepostet wird nur nach Freigabe im Chat mit Claude. */
+const SM_SLOTS = { 2: 'Karussell', 5: 'Einzel' };
+const SM_ST = { offen: ['Offen', 'b-gray'], entwurf: ['Entwurf · Freigabe offen', 'b-orange'], freigegeben: ['Freigegeben', 'b-blue'], gepostet: ['Gepostet', 'b-green'], verworfen: ['Verworfen', 'b-red'], geplant: ['Geplant', 'b-gray'] };
+const SM_KAT = ['ANP ERKLÄRT', 'STUDIUM ANP', 'ANP IN DER PRAXIS', 'MYTHOS ODER FAKT', 'FRAGE AN SIE', 'ZITAT', 'FORSCHUNG', 'ANP INTERNATIONAL', 'LEADERSHIP'];
+let smFilter = 'offen';
+const smBadge = s => { const x = SM_ST[s] || [s || '—', 'b-gray']; return `<span class="badge ${x[1]}">${x[0]}</span>`; };
+const isoDay = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+function smSlots(n) {
+  const out = [], d = new Date(); d.setHours(12, 0, 0, 0);
+  for (let i = 0; out.length < n && i < 120; i++) { const f = SM_SLOTS[d.getDay()]; if (f) out.push({ datum: isoDay(d), format: f, d: new Date(d) }); d.setDate(d.getDate() + 1); }
+  return out;
+}
+function smPick(pool, slot) {
+  const ok = t => !t.wunschdatum || t.wunschdatum <= slot.datum;
+  const same = pool.filter(t => t.format === slot.format && ok(t));
+  return same.filter(t => t.wunschdatum).sort((a, b) => a.wunschdatum.localeCompare(b.wunschdatum) || a.sort - b.sort)[0]
+    || same.filter(t => t.vorrang).sort((a, b) => a.sort - b.sort)[0]
+    || same.sort((a, b) => a.sort - b.sort)[0]
+    || pool.filter(ok).sort((a, b) => (b.vorrang - a.vorrang) || a.sort - b.sort)[0] || null;
+}
+function smPlan(n) {
+  let pool = data.smT.filter(t => t.status === 'offen');
+  return smSlots(n).map(s => {
+    const b = data.smB.find(x => x.datum === s.datum);
+    if (b) return { ...s, beitrag: b, thema: data.smT.find(t => t.id === b.thema_id) || null };
+    const t = smPick(pool, s); if (t) pool = pool.filter(x => x.id !== t.id);
+    return { ...s, thema: t, beitrag: null };
+  });
+}
+function smKanal(url, am) { return url ? `<a href="${esc(/^https:\/\//.test(url) ? url : '#')}" target="_blank" rel="noopener" class="badge b-green" onclick="event.stopPropagation()" title="${esc(fmtDT(am))}">Online ↗</a>` : '<span class="badge b-gray">offen</span>'; }
+function smFreigabeText(b) { return `Freigabe: ${b.titel} – Instagram und LinkedIn`; }
+async function smCopy(id) {
+  const b = data.smB.find(x => x.id === id); if (!b) return;
+  try { await navigator.clipboard.writeText(smFreigabeText(b)); const el = document.getElementById('smcp-' + id); if (el) { el.textContent = 'Kopiert ✓'; setTimeout(() => { el.textContent = 'Freigabe-Satz kopieren'; }, 1800); } } catch (e) { prompt('Freigabe-Satz für Claude:', smFreigabeText(b)); }
+}
+
+function renderSocial(el) {
+  const plan = smPlan(8);
+  const warten = data.smB.filter(b => b.status === 'entwurf');
+  const gepostet = data.smB.filter(b => b.status === 'gepostet');
+  const offen = data.smT.filter(t => t.status === 'offen');
+  const eigene = offen.filter(t => t.quelle === 'eigen');
+  const next = plan.find(p => !p.beitrag);
+  el.innerHTML = `
+  <div class="kpis">
+    <div class="kpi ${warten.length ? 'alert' : ''}"><div class="eyebrow">Zur Freigabe</div><div class="v">${warten.length}</div><div class="s">${warten.length ? 'Entwürfe warten auf dein OK' : 'nichts offen'}</div></div>
+    <div class="kpi"><div class="eyebrow">Nächster Entwurf</div><div class="v" style="font-size:24px">${next ? fmtDate(next.datum) : '–'}</div><div class="s">${next ? next.d.toLocaleDateString('de-AT', { weekday: 'long' }) + ' · ' + next.format : ''}</div></div>
+    <div class="kpi"><div class="eyebrow">Gepostet</div><div class="v">${gepostet.length}</div><div class="s">Beiträge auf Instagram und LinkedIn</div></div>
+    <div class="kpi click" onclick="smFilter='offen';renderSmThemen()"><div class="eyebrow">Themen offen</div><div class="v">${offen.length}</div><div class="s">davon ${eigene.length} eigene</div></div>
+  </div>
+  <div class="grid-2">
+    <div>
+      <div class="card">
+        <div class="card-head"><h3>Redaktions<i>plan</i></h3><span class="num">DI KARUSSELL · FR EINZEL</span></div>
+        ${plan.map(p => { const b = p.beitrag, t = p.thema;
+          const titel = b ? b.titel : t ? t.thema : 'Kein offenes Thema – Claude schlägt neue vor';
+          const sub = [p.format, b ? b.kategorie : t && t.kategorie, !b && t ? 'voraussichtlich' : '', t && t.quelle === 'eigen' ? 'eigenes Thema' : '', t && t.vorrang && !b ? 'Vorrang' : ''].filter(Boolean).map(esc).join(' · ');
+          return `<div class="appt ${b || t ? 'click' : ''}" ${b ? `onclick="openBeitragModal('${b.id}')"` : t ? `onclick="openThemaModal('${t.id}')"` : ''}>
+            <div class="date"><div class="d">${p.d.getDate()}</div><div class="m">${p.d.toLocaleDateString('de-DE', { weekday: 'short' })}</div></div>
+            <div style="flex:1;min-width:0"><div class="tt">${esc(titel)}</div><div class="ss">${sub}</div></div>
+            ${b ? smBadge(b.status) : '<span class="badge b-gray">Geplant</span>'}</div>`; }).join('')}
+        <div class="dim" style="font-size:12px;margin-top:10px">Claude erstellt den Entwurf am Termin um 07:00 und schickt dir eine E-Mail. „Voraussichtlich“ heißt: Das Thema rückt nach, wenn du die Reihenfolge änderst.</div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Post<i>übersicht</i></h3><span class="num">${data.smB.length}</span></div>
+        ${data.smB.length ? `<div class="table-wrap"><table><thead><tr><th>Datum</th><th>Beitrag</th><th>Instagram</th><th>LinkedIn</th><th>Story</th><th>Status</th></tr></thead><tbody>${[...data.smB].sort((a, b) => b.datum.localeCompare(a.datum)).map(b => `<tr class="click" onclick="openBeitragModal('${b.id}')">
+          <td class="muted" style="white-space:nowrap">${fmtDate(b.datum)}</td>
+          <td style="min-width:220px"><div style="font-weight:500">${esc(b.titel)}</div><div class="dim" style="font-size:12px;margin-top:3px">${esc(b.format)}${b.kategorie ? ' · ' + esc(b.kategorie) : ''}</div></td>
+          <td>${smKanal(b.instagram_url, b.instagram_am)}</td><td>${smKanal(b.linkedin_url, b.linkedin_am)}</td>
+          <td>${b.story_gepostet ? '<span class="badge b-green">Ja</span>' : '<span class="badge b-gray">offen</span>'}</td>
+          <td>${b.status === 'entwurf' ? '<span class="badge b-orange">Entwurf</span>' : smBadge(b.status)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">Noch keine Beiträge.</div>'}
+      </div>
+    </div>
+    <div>
+      ${warten.length ? `<div class="card"><div class="card-head"><h3>Wartet auf <i>Freigabe</i></h3><span class="num">${warten.length}</span></div>
+        ${warten.map(b => `<div class="frow" onclick="openBeitragModal('${b.id}')"><div class="fmain"><div class="tt">${esc(b.titel)}</div><div class="ss">${fmtDate(b.datum)} · ${esc(b.format)}${b.pruefen ? ' · <span class="warnline">[prüfen] ' + esc(b.pruefen) + '</span>' : ''}</div></div>
+          <div class="fside"><button type="button" class="nextbtn" id="smcp-${esc(b.id)}" onclick="event.stopPropagation();smCopy('${b.id}')">Freigabe-Satz kopieren</button></div></div>`).join('')}
+        <div class="dim" style="font-size:12px;margin-top:8px">Freigeben kannst du nur im Chat mit Claude. Kopiere den Satz und schick ihn dort ab, dann postet Claude auf Instagram und LinkedIn.</div></div>` : ''}
+      <div class="card">
+        <div class="card-head"><h3>Themen<i>pool</i></h3><button class="btn btn-ghost" onclick="openThemaModal()">${icon('plus').replace('<svg', '<svg width="14" height="14"')} Eigenes Thema</button></div>
+        <div class="filters" style="margin-bottom:8px">${[['offen', 'Offen'], ['eigen', 'Eigene'], ['erledigt', 'Verwendet'], ['alle', 'Alle']].map(([k, l]) => `<button class="chip ${smFilter === k ? 'on' : ''}" onclick="smFilter='${k}';renderSmThemen()">${l}</button>`).join('')}</div>
+        <div id="sm-themen"></div>
+      </div>
+    </div>
+  </div>
+  <div class="dim" style="font-size:12px;margin-top:6px">Konzept, Design und Freigabe-Ablauf stehen im Second Brain unter Social Media / Instagram ANP. Story mit Link-Sticker postest du selbst in der Instagram-App, danach hier im Beitrag abhaken.</div>`;
+  renderSmThemen();
+}
+function renderSmThemen() {
+  const el = document.getElementById('sm-themen'); if (!el) return;
+  const l = data.smT.filter(t => smFilter === 'alle' ? true : smFilter === 'eigen' ? t.quelle === 'eigen' && t.status === 'offen' : smFilter === 'erledigt' ? ['entwurf', 'gepostet', 'verworfen'].includes(t.status) : t.status === 'offen')
+    .sort((a, b) => (b.vorrang - a.vorrang) || a.sort - b.sort);
+  el.closest('.card').querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.getAttribute('onclick').includes(`'${smFilter}'`)));
+  el.innerHTML = l.length ? l.map((t, i) => `<div class="frow" onclick="openThemaModal('${t.id}')"><div class="fmain"><div class="tt">${t.vorrang ? '<span title="Vorrang" style="color:var(--orange)">★</span> ' : ''}${esc(t.thema)}</div>
+    <div class="ss">${[t.format, t.kategorie, t.quelle === 'eigen' ? 'eigenes Thema' : '', t.wunschdatum ? 'ab ' + fmtDate(t.wunschdatum) : ''].filter(Boolean).map(esc).join(' · ')}</div></div>
+    <div class="fside">${t.status !== 'offen' ? smBadge(t.status) : smFilter === 'offen' ? `<span style="display:flex;gap:4px"><button class="btn-icon" title="Nach oben" onclick="event.stopPropagation();smMove('${t.id}',-1)">▲</button><button class="btn-icon" title="Nach unten" onclick="event.stopPropagation();smMove('${t.id}',1)">▼</button></span>` : ''}</div></div>`).join('')
+    : '<div class="empty" style="padding:16px">Keine Themen in dieser Ansicht.</div>';
+}
+async function smMove(id, dir) {
+  const l = data.smT.filter(t => t.status === 'offen').sort((a, b) => (b.vorrang - a.vorrang) || a.sort - b.sort);
+  const i = l.findIndex(t => t.id === id), j = i + dir; if (i < 0 || j < 0 || j >= l.length) return;
+  const a = l[i], b = l[j];
+  if (a.vorrang !== b.vorrang) return; // Vorrang-Themen bleiben oben
+  const sa = a.sort === b.sort ? b.sort + dir : b.sort, sb2 = a.sort;
+  const now = new Date().toISOString();
+  setSync('loading');
+  const { error } = await sb.from('social_themen').upsert([{ id: a.id, thema: a.thema, sort: sa, geaendert: now }, { id: b.id, thema: b.thema, sort: sb2, geaendert: now }]);
+  setSync(error ? 'error' : 'ok');
+  if (error) { alert('Fehler beim Speichern: ' + error.message); return; }
+  a.sort = sa; b.sort = sb2; renderCurrent();
+}
+function openThemaModal(id) {
+  const t = id ? data.smT.find(x => x.id === id) : null, d = t || { format: 'Karussell', kategorie: '', quelle: 'eigen', status: 'offen', vorrang: false };
+  const used = t && t.status !== 'offen';
+  showModal(`<div class="eyebrow">Social Media · ${t ? (t.quelle === 'eigen' ? 'Eigenes Thema' : 'Themenpool Nr. ' + esc(t.nr ?? '')) : 'Neues eigenes Thema'}</div><h3>${t ? 'Thema bearbeiten' : 'Eigenes Thema einbringen'}</h3>
+  <form class="form-grid" onsubmit="saveThema(event,'${t ? esc(t.id) : ''}')">
+    <div class="fg full"><label>Thema / Kernaussage</label><textarea name="thema" required placeholder="z. B. Was eine APN in der Hauskrankenpflege bewirken kann">${esc(d.thema)}</textarea></div>
+    <div class="fg"><label>Format</label><select name="format">${['Karussell', 'Einzel'].map(f => `<option ${f === d.format ? 'selected' : ''}>${f}</option>`).join('')}</select></div>
+    <div class="fg"><label>Kategorie</label><input name="kategorie" list="sm-kat" value="${esc(d.kategorie)}" placeholder="z. B. ANP IN DER PRAXIS"><datalist id="sm-kat">${SM_KAT.map(k => `<option value="${esc(k)}">`).join('')}</datalist></div>
+    <div class="fg full"><label>Notiz für Claude (Quellen, Ideen, was rein soll)</label><textarea name="notiz" placeholder="z. B. Beispiel aus dem Praxisprojekt von Jahrgang 2025, Quelle: …">${esc(d.notiz)}</textarea></div>
+    <div class="fg"><label>Frühestens am (optional)</label><input type="date" name="wunschdatum" value="${esc(d.wunschdatum || '')}"></div>
+    <div class="fg"><label>Status</label><select name="status" ${used && t.status !== 'verworfen' ? 'disabled' : ''}>${['offen', 'verworfen'].concat(used && t.status !== 'verworfen' ? [t.status] : []).map(s => `<option value="${s}" ${s === d.status ? 'selected' : ''}>${SM_ST[s][0]}</option>`).join('')}</select></div>
+    <div class="fg full"><label style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font:14px var(--sans);color:var(--text)"><input type="checkbox" name="vorrang" style="width:auto" ${d.vorrang ? 'checked' : ''}> Vorrang: als Nächstes in diesem Format verwenden</label></div>
+    <div class="form-actions">${t && t.status === 'offen' ? `<button type="button" class="btn btn-ghost" style="margin-right:auto;color:var(--red)" onclick="closeModal();deleteItem('smT','${esc(t.id)}')">Löschen</button>` : ''}<button type="button" class="btn btn-ghost" onclick="requestCloseModal()">Abbrechen</button><button class="btn btn-primary">Speichern</button></div>
+  </form>`);
+}
+async function saveThema(e, id) {
+  e.preventDefault(); const f = new FormData(e.target), now = new Date().toISOString(), old = id ? data.smT.find(x => x.id === id) : null;
+  const tx = k => String(f.get(k) || '').trim() || null;
+  const maxSort = Math.max(0, ...data.smT.map(t => t.sort || 0));
+  const obj = { id: id || uid(), thema: tx('thema'), format: f.get('format'), kategorie: tx('kategorie') ? tx('kategorie').toUpperCase() : null, notiz: tx('notiz'),
+    wunschdatum: f.get('wunschdatum') || null, vorrang: f.get('vorrang') === 'on', geaendert: now };
+  if (f.get('status')) obj.status = f.get('status');
+  if (!old) Object.assign(obj, { quelle: 'eigen', status: 'offen', sort: maxSort + 10, erstellt: now });
+  if (!obj.thema) return;
+  if (!(await upsertItem('social_themen', obj))) return;
+  storeLocal('smT', old ? obj : { ...obj, nr: null, beitrag_id: null }, id || null); closeModal(); renderCurrent();
+}
+function openBeitragModal(id) {
+  const b = data.smB.find(x => x.id === id); if (!b) return;
+  showModal(`<div class="eyebrow">Beitrag · ${fmtDate(b.datum)} · ${esc(b.format)}</div><h3>${esc(b.titel)}</h3>
+  ${b.status === 'entwurf' ? `<div class="donebox" style="margin:-6px 0 14px;font-size:13px">Zum Posten im Chat mit Claude schreiben: <b>${esc(smFreigabeText(b))}</b></div>` : ''}
+  <form class="form-grid" onsubmit="saveBeitrag(event,'${esc(b.id)}')">
+    <div class="fg"><label>Status</label><select name="status">${['entwurf', 'freigegeben', 'gepostet', 'verworfen'].map(s => `<option value="${s}" ${s === b.status ? 'selected' : ''}>${SM_ST[s][0]}</option>`).join('')}</select></div>
+    <div class="fg"><label>Kategorie</label><input name="kategorie" value="${esc(b.kategorie || '')}"></div>
+    <div class="fg full"><label>Instagram-Link</label><input name="instagram_url" type="url" value="${esc(b.instagram_url || '')}" placeholder="https://www.instagram.com/p/…"></div>
+    <div class="fg full"><label>LinkedIn-Link</label><input name="linkedin_url" type="url" value="${esc(b.linkedin_url || '')}" placeholder="https://www.linkedin.com/feed/update/…"></div>
+    <div class="fg full"><label style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font:14px var(--sans);color:var(--text)"><input type="checkbox" name="story_gepostet" style="width:auto" ${b.story_gepostet ? 'checked' : ''}> Story mit Link-Sticker gepostet</label></div>
+    <div class="fg full dim" style="font-size:12px">Notiz im Second Brain: ${esc(b.notiz_pfad || '—')}<br>Folien: ${esc(b.ordner_pfad || '—')}${b.pruefen ? '<br><span class="warnline">[prüfen] ' + esc(b.pruefen) + '</span>' : ''}</div>
+    <div class="form-actions"><button type="button" class="btn btn-ghost" onclick="requestCloseModal()">Abbrechen</button><button class="btn btn-primary">Speichern</button></div>
+  </form>`);
+}
+async function saveBeitrag(e, id) {
+  e.preventDefault(); const f = new FormData(e.target), b = data.smB.find(x => x.id === id), now = new Date().toISOString();
+  const url = k => { const v = String(f.get(k) || '').trim(); return /^https:\/\//.test(v) ? v : null; };
+  const obj = { id, datum: b.datum, titel: b.titel, format: b.format, status: f.get('status'), kategorie: String(f.get('kategorie') || '').trim() || null,
+    instagram_url: url('instagram_url'), linkedin_url: url('linkedin_url'), story_gepostet: f.get('story_gepostet') === 'on', geaendert: now };
+  if (obj.instagram_url && !b.instagram_url) obj.instagram_am = now;
+  if (obj.linkedin_url && !b.linkedin_url) obj.linkedin_am = now;
+  if (!(await upsertItem('social_beitraege', obj))) return;
+  Object.assign(b, obj);
+  const t = data.smT.find(x => x.id === b.thema_id);
+  if (t && ['gepostet', 'verworfen'].includes(obj.status) && t.status !== obj.status) { if (await upsertItem('social_themen', { id: t.id, thema: t.thema, status: obj.status, geaendert: now })) t.status = obj.status; }
+  closeModal(); renderCurrent();
+}
+
 /* ---------- Lehre ---------- */
 let lehreJahr = new Date().getFullYear(), lehreInst = 'Alle';
 function lehreSort(a, b) { return (a.datum_von || '9999').localeCompare(b.datum_von || '9999') || String(a.titel).localeCompare(String(b.titel), 'de'); }
@@ -2388,7 +2566,7 @@ async function login(e) {
   if (!ALLOWED.includes((d.user.email || '').toLowerCase())) { await sb.auth.signOut(); showLogin('Dieses Konto hat keinen Zugriff auf das Cockpit.'); return; }
   e.target.reset(); document.getElementById('login').style.display = 'none'; await start();
 }
-async function logout() { await sb.auth.signOut(); data = { meilensteine: [], termine: [], kontakte: [], doku: [], journals: [], auswahl: [], pubs: [], settings: {}, iv: [], gtd: [], lehre: [], jpV: [], jpE: [], lv: [], lvG: [], lvP: [], lvE: [], mt: [], kz: [], tg: [], ka: [], af: [], ab: [] }; document.getElementById('content').innerHTML = ''; showLogin(); }
+async function logout() { await sb.auth.signOut(); data = { meilensteine: [], termine: [], kontakte: [], doku: [], journals: [], auswahl: [], pubs: [], settings: {}, iv: [], gtd: [], lehre: [], jpV: [], jpE: [], lv: [], lvG: [], lvP: [], lvE: [], mt: [], kz: [], tg: [], ka: [], af: [], ab: [], smT: [], smB: [] }; document.getElementById('content').innerHTML = ''; showLogin(); }
 async function start() { document.getElementById('content').innerHTML = '<div class="loading"><div class="spinner"></div> Lade Daten…</div>'; await loadAll(); renderCurrent(); }
 (async () => {
   const { data: { session } } = await sb.auth.getSession();
