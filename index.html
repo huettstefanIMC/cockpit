@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="de">
 <head>
 <meta charset="UTF-8">
@@ -434,7 +434,7 @@ async function installApp(){if(!_instPrompt)return;_instPrompt.prompt();await _i
   </div>
 </div>
 
-<div id="modal" class="modal-overlay" style="display:none" onclick="if(event.target===this)closeModal()">
+<div id="modal" class="modal-overlay" style="display:none">
   <div class="modal" id="modal-content"></div>
 </div>
 
@@ -757,7 +757,7 @@ function openMeilensteinModal(id) {
       <div class="fg"><label>Kategorie</label><select name="kategorie">${kats.map(k=>`<option ${m?.kategorie===k?'selected':''}>${esc(k)}</option>`).join('')}</select></div>
       <div class="fg"><label>Status</label><select name="status">${Object.entries(STATUS).map(([k,v])=>`<option value="${k}" ${(m?.status||'geplant')===k?'selected':''}>${v[0]}</option>`).join('')}</select></div>
       <div class="fg full"><label>Fortschritt: <span id="pv">${m?.fortschritt ?? 0}</span>%</label><input type="range" name="fortschritt" min="0" max="100" step="5" value="${m?.fortschritt ?? 0}" oninput="pv.textContent=this.value"></div>
-      <div class="form-actions"><button type="button" class="btn btn-ghost" onclick="closeModal()">Abbrechen</button><button type="submit" class="btn btn-primary">Speichern</button></div>
+      <div class="form-actions"><button type="button" class="btn btn-ghost" onclick="requestCloseModal()">Abbrechen</button><button type="submit" class="btn btn-primary">Speichern</button></div>
     </form>`);
 }
 async function saveMeilenstein(e, id) {
@@ -818,7 +818,7 @@ function openTerminModal(id) {
       <div class="fg full"><label>Person</label><input name="person" value="${esc(t?.person)}" list="kontaktliste"><datalist id="kontaktliste">${data.kontakte.map(k=>`<option value="${esc(k.name)}">`).join('')}</datalist></div>
       <div class="fg full"><label>Ort / Meeting-Link</label><input name="ort" value="${esc(t?.ort)}"></div>
       <div class="fg full"><label>Notizen</label><textarea name="notizen">${esc(t?.notizen)}</textarea></div>
-      <div class="form-actions"><button type="button" class="btn btn-ghost" onclick="closeModal()">Abbrechen</button><button type="submit" class="btn btn-primary">Speichern</button></div>
+      <div class="form-actions"><button type="button" class="btn btn-ghost" onclick="requestCloseModal()">Abbrechen</button><button type="submit" class="btn btn-primary">Speichern</button></div>
     </form>`);
 }
 async function saveTermin(e, id) {
@@ -865,7 +865,7 @@ function openKontaktModal(id) {
       <div class="fg"><label>Status</label><select name="interview_status">${Object.entries(IV).map(([v,x])=>`<option value="${v}" ${(k?.interview_status||'offen')===v?'selected':''}>${x[0]}</option>`).join('')}</select></div>
       <div class="fg"><label>Erhebungsdatum</label><input type="date" name="interview_datum" value="${k?.interview_datum||''}"></div>
       <div class="fg full"><label>Notizen (z. B. Pseudonym IP-Nr.)</label><textarea name="notiz">${esc(k?.notiz)}</textarea></div>
-      <div class="form-actions"><button type="button" class="btn btn-ghost" onclick="closeModal()">Abbrechen</button><button type="submit" class="btn btn-primary">Speichern</button></div>
+      <div class="form-actions"><button type="button" class="btn btn-ghost" onclick="requestCloseModal()">Abbrechen</button><button type="submit" class="btn btn-primary">Speichern</button></div>
     </form>`);
 }
 async function saveKontakt(e, id) {
@@ -955,7 +955,7 @@ function openDokuModal(id) {
       ${sel('studienplan')}${sel('modulhandbuch')}${sel('ca_nachweis')}${sel('dokument')}${sel('anfrage')}${sel('einschluss')}${sel('relevanz_esm')}${sel('relevanz_fokus')}
       ${txt('dateiname','Dateiname / Ablageort',true)}${txt('beschaffungsweg','Beschaffungsweg',true)}${txt('naechster_schritt','Offener Punkt / nächster Schritt',true)}
       <div class="fg full"><label>Notiz</label><textarea name="notiz">${esc(x?.notiz)}</textarea></div>
-      <div class="form-actions">${x ? `<button type="button" class="btn btn-ghost" style="margin-right:auto;color:var(--red)" onclick="closeModal();deleteItem('doku','${esc(x.id)}')">Löschen</button>` : ''}<button type="button" class="btn btn-ghost" onclick="closeModal()">Abbrechen</button><button type="submit" class="btn btn-primary">Speichern</button></div>
+      <div class="form-actions">${x ? `<button type="button" class="btn btn-ghost" style="margin-right:auto;color:var(--red)" onclick="closeModal();deleteItem('doku','${esc(x.id)}')">Löschen</button>` : ''}<button type="button" class="btn btn-ghost" onclick="requestCloseModal()">Abbrechen</button><button type="submit" class="btn btn-primary">Speichern</button></div>
     </form>`);
 }
 async function saveDoku(e, id) {
@@ -1043,7 +1043,7 @@ function renderJournalList() {
 function openSettingModal(key, label) {
   showModal(`<div class="eyebrow">Publikationsplanung</div><h3>${esc(label)}</h3>
     <form class="form-grid" style="grid-template-columns:1fr" onsubmit="saveSetting(event,'${key}')"><div class="fg"><textarea name="v" style="min-height:260px">${esc(data.settings[key] || '')}</textarea></div>
-    <div class="form-actions"><button type="button" class="btn btn-ghost" onclick="closeModal()">Abbrechen</button><button class="btn btn-primary" type="submit">Speichern</button></div></form>`);
+    <div class="form-actions"><button type="button" class="btn btn-ghost" onclick="requestCloseModal()">Abbrechen</button><button class="btn btn-primary" type="submit">Speichern</button></div></form>`);
 }
 async function saveSetting(e, key) {
   e.preventDefault(); const v = new FormData(e.target).get('v');
@@ -1077,7 +1077,7 @@ function openPubModal(id) {
       <div class="fg"><label>Entscheidung am</label><input type="date" name="entscheidung" value="${p?.entscheidung || ''}"></div>
       <div class="fg"><label>DOI</label><input name="doi" value="${esc(p?.doi)}"></div>
       <div class="fg full"><label>Notizen</label><textarea name="notizen">${esc(p?.notizen)}</textarea></div>
-      <div class="form-actions">${p ? `<button type="button" class="btn btn-ghost" style="margin-right:auto;color:var(--red)" onclick="closeModal();deleteItem('pubs','${esc(p.id)}')">Löschen</button>` : ''}<button type="button" class="btn btn-ghost" onclick="closeModal()">Abbrechen</button><button class="btn btn-primary" type="submit">Speichern</button></div>
+      <div class="form-actions">${p ? `<button type="button" class="btn btn-ghost" style="margin-right:auto;color:var(--red)" onclick="closeModal();deleteItem('pubs','${esc(p.id)}')">Löschen</button>` : ''}<button type="button" class="btn btn-ghost" onclick="requestCloseModal()">Abbrechen</button><button class="btn btn-primary" type="submit">Speichern</button></div>
     </form>`);
 }
 async function savePub(e, id) {
@@ -1099,7 +1099,7 @@ function openAuswahlModal(nr) {
       <div class="fg"><label>Open Access / APC</label><input name="oa_apc" value="${esc(a?.oa_apc)}" placeholder="z. B. Hybrid, APC ca. …"></div>
       <div class="fg full"><label>Review-Dauer (laut Journal)</label><input name="review_dauer" value="${esc(a?.review_dauer)}"></div>
       <div class="fg full"><label>Notiz (Scope, Wortlimit, qualitative Studien?)</label><textarea name="notiz">${esc(a?.notiz)}</textarea></div>
-      <div class="form-actions">${a ? `<button type="button" class="btn btn-ghost" style="margin-right:auto;color:var(--red)" onclick="closeModal();removeAuswahl(${nr})">Entfernen</button>` : ''}<button type="button" class="btn btn-ghost" onclick="closeModal()">Abbrechen</button><button class="btn btn-primary" type="submit">${a ? 'Speichern' : 'Zur Shortlist'}</button></div>
+      <div class="form-actions">${a ? `<button type="button" class="btn btn-ghost" style="margin-right:auto;color:var(--red)" onclick="closeModal();removeAuswahl(${nr})">Entfernen</button>` : ''}<button type="button" class="btn btn-ghost" onclick="requestCloseModal()">Abbrechen</button><button class="btn btn-primary" type="submit">${a ? 'Speichern' : 'Zur Shortlist'}</button></div>
     </form>`);
 }
 async function saveAuswahl(e, nr) {
@@ -1369,7 +1369,7 @@ function openIvModal(ip) {
       <div class="fg"><label>MAXQDA-Fall-ID</label><input name="maxqda" value="${esc(x?.maxqda)}"></div>
       <div class="fg full"><label>Anmerkungen (keine personenbezogenen Daten)</label><textarea name="anmerkung">${esc(x?.anmerkung)}</textarea></div>
       <div class="fg full"><label>Aufbereitung</label><div style="display:flex;gap:8px;flex-wrap:wrap">${IV_STEPS.map(([k, l]) => `<label class="chip ${x?.[k] ? 'on' : ''}" style="text-transform:none;letter-spacing:0;font:500 12px var(--sans);display:inline-flex;gap:6px;align-items:center"><input type="checkbox" name="${k}" ${x?.[k] ? 'checked' : ''} style="width:auto;accent-color:var(--orange)">${l}</label>`).join('')}</div></div>
-      <div class="form-actions">${x ? `<button type="button" class="btn btn-ghost" style="margin-right:auto;color:var(--red)" onclick="closeModal();deleteIv('${esc(x.ip)}')">Löschen</button>` : ''}<button type="button" class="btn btn-ghost" onclick="closeModal()">Abbrechen</button><button class="btn btn-primary" type="submit">Speichern</button></div>
+      <div class="form-actions">${x ? `<button type="button" class="btn btn-ghost" style="margin-right:auto;color:var(--red)" onclick="closeModal();deleteIv('${esc(x.ip)}')">Löschen</button>` : ''}<button type="button" class="btn btn-ghost" onclick="requestCloseModal()">Abbrechen</button><button class="btn btn-primary" type="submit">Speichern</button></div>
     </form>`);
 }
 async function saveIv(e, ip) {
@@ -1394,9 +1394,20 @@ function rInterviews() {
 }
 
 /* ---------- Modal ---------- */
-function showModal(html) { document.getElementById('modal-content').innerHTML = html; document.getElementById('modal').style.display = 'flex'; }
-function closeModal() { document.getElementById('modal').style.display = 'none'; }
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+/* Die Maske schließt nur über Abbrechen/Speichern/Esc – nicht mehr per Klick daneben.
+   Bei ungespeicherten Änderungen wird vor dem Schließen nachgefragt. */
+let modalSnap = '', modalOnDiscard = null;
+function modalFormState() { const f = document.querySelector('#modal-content form'); return f ? JSON.stringify([...new FormData(f).entries()]) : ''; }
+function markModalClean() { modalSnap = modalFormState(); }
+function showModal(html) { document.getElementById('modal-content').innerHTML = html; document.getElementById('modal').style.display = 'flex'; modalOnDiscard = null; markModalClean(); }
+function closeModal() { document.getElementById('modal').style.display = 'none'; modalOnDiscard = null; }
+function requestCloseModal() {
+  if (document.getElementById('modal').style.display === 'none') return;
+  if (modalFormState() !== modalSnap && !confirm('Ungespeicherte Änderungen verwerfen?')) return;
+  if (modalOnDiscard) modalOnDiscard();
+  closeModal();
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') requestCloseModal(); });
 
 
 /* ================= COCKPIT: Start · Projekte (GTD) · Lehre ================= */
@@ -1609,7 +1620,7 @@ function openGtdModal(id) {
     <div class="fg"><label>Priorität</label><label class="chkl"><input type="checkbox" name="prio" ${d.prio ? 'checked' : ''}> Hohe Priorität</label></div>
     <div class="fg full"><label>Meilensteine</label><div id="gtd-steps"></div><button type="button" class="btn btn-ghost" style="align-self:flex-start;margin-top:4px" onclick="gtdSteps.push({t:'',d:false});renderGtdSteps()">${icon('plus').replace('<svg', '<svg width="14" height="14"')} Meilenstein</button></div>
     <div class="fg full"><label>Notizen</label><textarea name="notizen">${esc(d.notizen)}</textarea></div>
-    <div class="form-actions">${p ? `<button type="button" class="btn btn-ghost" style="margin-right:auto;color:var(--red)" onclick="deleteGtd('${p.id}')">Löschen</button>` : ''}<button type="button" class="btn btn-ghost" onclick="closeModal()">Abbrechen</button><button class="btn btn-primary">Speichern</button></div>
+    <div class="form-actions">${p ? `<button type="button" class="btn btn-ghost" style="margin-right:auto;color:var(--red)" onclick="deleteGtd('${p.id}')">Löschen</button>` : ''}<button type="button" class="btn btn-ghost" onclick="requestCloseModal()">Abbrechen</button><button class="btn btn-primary">Speichern</button></div>
   </form>`);
   renderGtdSteps();
 }
@@ -1633,7 +1644,7 @@ function openWeiterModal(id) {
     <div class="fg"><label>Status danach</label><select name="status"><option value="aktiv">Aktiv</option><option value="warten">Warten auf …</option><option value="erledigt">Projekt abgeschlossen</option></select></div>
     <div class="fg full"><label>Warten auf (bei Status „Warten auf“)</label><input name="warten_auf" value="${esc(p.warten_auf)}"></div>
     <div class="dim full" style="font-size:12px;grid-column:1/-1">Eine neue nächste Handlung landet automatisch in deiner To-Do-Inbox (7:52, 11:52, 15:52 Uhr).</div>
-    <div class="form-actions"><button type="button" class="btn btn-ghost" onclick="closeModal()">Abbrechen</button><button class="btn btn-primary">Speichern</button></div>
+    <div class="form-actions"><button type="button" class="btn btn-ghost" onclick="requestCloseModal()">Abbrechen</button><button class="btn btn-primary">Speichern</button></div>
   </form>`);
   setTimeout(() => { const i = document.querySelector('#modal-content input[name=naechste]'); if (i) i.focus(); }, 30);
 }
@@ -1717,7 +1728,7 @@ function openAfModal(id) {
     <div class="fg"><label>Übermittelt am</label><input type="datetime-local" name="uebermittelt_am" value="${loc(d.uebermittelt_am)}"></div>
     <div class="fg"><label>Kommentare</label><input type="number" name="kommentare" min="0" value="${d.kommentare ?? ''}"></div>
     <div class="fg full"><label>Notiz</label><textarea name="notiz">${esc(d.notiz)}</textarea></div>
-    <div class="form-actions">${a ? `<button type="button" class="btn btn-ghost" style="margin-right:auto;color:var(--red)" onclick="closeModal();deleteItem('af','${esc(a.id).replace(/'/g, "\\'")}')">Löschen</button>` : ''}<button type="button" class="btn btn-ghost" onclick="closeModal()">Abbrechen</button><button class="btn btn-primary">Speichern</button></div>
+    <div class="form-actions">${a ? `<button type="button" class="btn btn-ghost" style="margin-right:auto;color:var(--red)" onclick="closeModal();deleteItem('af','${esc(a.id).replace(/'/g, "\\'")}')">Löschen</button>` : ''}<button type="button" class="btn btn-ghost" onclick="requestCloseModal()">Abbrechen</button><button class="btn btn-primary">Speichern</button></div>
   </form>`);
 }
 async function saveAf(e, id) {
@@ -1821,7 +1832,7 @@ function openAbModal(id) {
     <div class="fg"><label>Geplante Abgabe</label><input type="date" name="abgabe" value="${esc(d.abgabe || '')}"></div>
     <div class="fg full"><label>Adresse</label><input name="adresse" value="${esc(d.adresse)}" placeholder="25IMC12345@imc.ac.at"></div>
     <div class="fg full"><label>Anmerkungen</label><textarea name="anmerkungen">${esc(d.anmerkungen)}</textarea></div>
-    <div class="form-actions">${b ? `<button type="button" class="btn btn-ghost" style="margin-right:auto;color:var(--red)" onclick="closeModal();deleteItem('ab','${abJs(b.id)}')">Löschen</button><button type="button" class="btn btn-ghost" onclick="abRemove('${abJs(b.id)}'${abAktiv(b) ? '' : ', true'})">${abAktiv(b) ? 'Entfernen' : 'Wiederherstellen'}</button>` : ''}<button type="button" class="btn btn-ghost" onclick="closeModal()">Abbrechen</button><button class="btn btn-primary">Speichern</button></div>
+    <div class="form-actions">${b ? `<button type="button" class="btn btn-ghost" style="margin-right:auto;color:var(--red)" onclick="closeModal();deleteItem('ab','${abJs(b.id)}')">Löschen</button><button type="button" class="btn btn-ghost" onclick="abRemove('${abJs(b.id)}'${abAktiv(b) ? '' : ', true'})">${abAktiv(b) ? 'Entfernen' : 'Wiederherstellen'}</button>` : ''}<button type="button" class="btn btn-ghost" onclick="requestCloseModal()">Abbrechen</button><button class="btn btn-primary">Speichern</button></div>
   </form>`);
 }
 async function saveAb(e, id) {
@@ -1923,7 +1934,7 @@ function openTgModal(id) {
     <div class="fg"><label>Status</label><select name="status">${Object.entries(TG_ST).map(([k, v]) => `<option value="${k}" ${k === t.status ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></div>
     <div class="fg"><label>Fällig</label><input type="date" name="faellig" value="${esc(t.faellig || '')}"></div>
     <div class="fg full"><label>Kommentar</label><textarea name="kommentar">${esc(t.kommentar || '')}</textarea></div>
-    <div class="form-actions"><button type="button" class="btn btn-ghost" onclick="closeModal()">Abbrechen</button><button class="btn btn-primary">Speichern</button></div>
+    <div class="form-actions"><button type="button" class="btn btn-ghost" onclick="requestCloseModal()">Abbrechen</button><button class="btn btn-primary">Speichern</button></div>
   </form>`);
 }
 async function saveTg(e, id) {
@@ -1971,7 +1982,8 @@ function openMeetingModal(id) {
   const m = id ? data.mt.find(x => x.id === id) : null, d = m || { datum: new Date().toISOString().slice(0, 10), bereich: mtFilter !== 'Alle' ? mtFilter : '' };
   const projs = data.gtd.filter(p => p.status !== 'erledigt' || p.id === d.projekt_id).sort((a, b) => (a.titel || '').localeCompare(b.titel || '', 'de'));
   showModal(`<div class="eyebrow">Meetingnotiz${m ? (m.im_vault ? ' · im Second Brain' : ' · wartet auf Abgleich') : ''}</div><h3>${m ? 'Meetingnotiz bearbeiten' : 'Neue Meetingnotiz'}</h3>
-  <form class="form-grid" onsubmit="saveMeeting(event, ${m ? `'${m.id}'` : 'null'})">
+  <div id="mt-draft-note" class="dim" style="display:none;font-size:12px;margin:-12px 0 14px"></div>
+  <form class="form-grid" id="mt-form" data-id="${m ? esc(m.id) : ''}" onsubmit="saveMeeting(event)" oninput="mtDraftSave(this)">
     <div class="fg full"><label>Meeting</label><input name="titel" required value="${esc(d.titel)}" placeholder="z. B. Teambesprechung ANP"></div>
     <div class="fg"><label>Datum</label><input type="date" name="datum" value="${esc(d.datum || '')}"></div>
     <div class="fg"><label>Bereich</label><input name="bereich" list="mt-bl" value="${esc(d.bereich)}"><datalist id="mt-bl">${GTD_BER.map(b => `<option value="${esc(b)}">`).join('')}</datalist></div>
@@ -1980,17 +1992,52 @@ function openMeetingModal(id) {
     <div class="fg full"><label>Notizen</label><textarea name="notizen" style="min-height:200px" placeholder="Was wurde besprochen?">${esc(d.notizen)}</textarea></div>
     <div class="fg full"><label>Entscheidungen</label><textarea name="entscheidungen" placeholder="Eine Entscheidung pro Zeile">${esc(d.entscheidungen)}</textarea></div>
     <div class="fg full"><label>To-dos</label><textarea name="todos" placeholder="Ein To-do pro Zeile, z. B. Stefan: Protokoll verschicken bis 10.12.">${esc(d.todos)}</textarea></div>
-    <div class="form-actions">${m ? `<button type="button" class="btn btn-ghost" style="margin-right:auto;color:var(--red)" onclick="closeModal();deleteItem('mt','${m.id}')">Löschen</button>` : ''}<button type="button" class="btn btn-ghost" onclick="closeModal()">Abbrechen</button><button class="btn btn-primary">Speichern</button></div>
+    <div class="form-actions">${m ? `<button type="button" class="btn btn-ghost" style="margin-right:auto;color:var(--red)" onclick="closeModal();deleteItem('mt','${m.id}')">Löschen</button>` : ''}<span id="mt-saved" class="dim" style="font-size:12px;align-self:center"></span><button type="button" class="btn btn-ghost" onclick="requestCloseModal()">Abbrechen</button><button type="button" class="btn btn-ghost" onclick="saveMeeting(event, true)" title="Speichert, ohne die Maske zu schließen">Zwischenspeichern</button><button class="btn btn-primary">Speichern</button></div>
   </form>`);
+  mtDraftRestore(document.getElementById('mt-form'));
 }
-async function saveMeeting(e, id) {
-  e.preventDefault(); const f = new FormData(e.target), now = new Date().toISOString(), old = id ? data.mt.find(x => x.id === id) : null;
+/* Entwurf jeder Meetingnotiz wird beim Tippen lokal im Browser gesichert
+   und beim nächsten Öffnen wiederhergestellt, bis sie gespeichert ist. */
+const MT_DRAFT = id => 'cockpit-mt-entwurf:' + (id || 'neu');
+const MT_FIELDS = ['titel', 'datum', 'bereich', 'teilnehmende', 'projekt_id', 'notizen', 'entscheidungen', 'todos'];
+function mtDraftSave(form) {
+  const v = {}; MT_FIELDS.forEach(k => { if (form.elements[k]) v[k] = form.elements[k].value; });
+  try { localStorage.setItem(MT_DRAFT(form.dataset.id), JSON.stringify({ at: new Date().toISOString(), v })); } catch (e) {}
+}
+function mtDraftClear(id) { try { localStorage.removeItem(MT_DRAFT(id)); } catch (e) {} }
+function mtDraftRestore(form) {
+  if (!form) return;
+  modalOnDiscard = () => mtDraftClear(form.dataset.id);
+  let d = null; try { d = JSON.parse(localStorage.getItem(MT_DRAFT(form.dataset.id)) || 'null'); } catch (e) {}
+  if (!d || !d.v) return;
+  const differs = MT_FIELDS.some(k => form.elements[k] && d.v[k] != null && d.v[k] !== form.elements[k].value);
+  if (!differs) { mtDraftClear(form.dataset.id); return; }
+  MT_FIELDS.forEach(k => { if (form.elements[k] && d.v[k] != null) form.elements[k].value = d.v[k]; });
+  const n = document.getElementById('mt-draft-note');
+  n.style.display = 'block';
+  n.innerHTML = `Ungespeicherter Entwurf vom ${esc(fmtDT(d.at))} wiederhergestellt. <a href="#" style="color:var(--orange)" onclick="event.preventDefault();mtDraftDiscard()">Entwurf verwerfen</a>`;
+}
+function mtDraftDiscard() {
+  const form = document.getElementById('mt-form'); if (!form) return;
+  mtDraftClear(form.dataset.id); const id = form.dataset.id || null;
+  closeModal(); openMeetingModal(id);
+}
+async function saveMeeting(e, keepOpen) {
+  e.preventDefault(); const form = e.target.closest('form') || e.target;
+  const id = form.dataset.id || null;
+  const f = new FormData(form), now = new Date().toISOString(), old = id ? data.mt.find(x => x.id === id) : null;
   const tx = k => String(f.get(k) || '').trim() || null;
   const obj = { id: id || uid(), titel: tx('titel'), datum: f.get('datum') || null, bereich: tx('bereich'), projekt_id: tx('projekt_id'), teilnehmende: tx('teilnehmende'),
     notizen: tx('notizen'), entscheidungen: tx('entscheidungen'), todos: tx('todos'), im_vault: false, vault_pfad: old ? old.vault_pfad : null,
     erstellt: old ? old.erstellt : now, geaendert: now };
-  if (!obj.titel) return;
-  if (await upsertItem('meeting_notizen', obj)) { storeLocal('mt', obj, id); closeModal(); renderCurrent(); }
+  if (!obj.titel) { if (form.elements.titel) form.elements.titel.reportValidity(); return; }
+  if (!(await upsertItem('meeting_notizen', obj))) return;
+  storeLocal('mt', obj, id); mtDraftClear(id);
+  if (!keepOpen || document.getElementById('mt-form') !== form) { closeModal(); renderCurrent(); return; }
+  form.dataset.id = obj.id; modalOnDiscard = () => mtDraftClear(obj.id); markModalClean();
+  const n = document.getElementById('mt-draft-note'); if (n) n.style.display = 'none';
+  const s = document.getElementById('mt-saved'); if (s) s.textContent = 'Zwischengespeichert ' + new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  renderMeetingsBody();
 }
 
 /* ---------- Lehre ---------- */
@@ -2032,7 +2079,7 @@ function openLehreModal(id, monat) {
     <div class="fg"><label>Monat (ohne Datum)</label><select name="monat">${MONATE.map((m, i) => `<option value="${i + 1}" ${i + 1 === d.monat ? 'selected' : ''}>${m}</option>`).join('')}</select></div>
     <div class="fg"><label>Jahr</label><input type="number" name="jahr" value="${d.jahr}" min="2020" max="2040"></div>
     <div class="fg full"><label>Notizen</label><textarea name="notizen" placeholder="Ort, Ansprechperson, Vorbereitung …">${esc(d.notizen)}</textarea></div>
-    <div class="form-actions">${e ? `<button type="button" class="btn btn-ghost" style="margin-right:auto;color:var(--red)" onclick="deleteLehre('${e.id}')">Löschen</button>` : ''}<button type="button" class="btn btn-ghost" onclick="closeModal()">Abbrechen</button><button class="btn btn-primary">Speichern</button></div>
+    <div class="form-actions">${e ? `<button type="button" class="btn btn-ghost" style="margin-right:auto;color:var(--red)" onclick="deleteLehre('${e.id}')">Löschen</button>` : ''}<button type="button" class="btn btn-ghost" onclick="requestCloseModal()">Abbrechen</button><button class="btn btn-primary">Speichern</button></div>
   </form>`);
 }
 async function saveLehre(ev, id) {
@@ -2119,7 +2166,7 @@ function openJpModal(key, monat) {
     <div class="fg"><label>Studienjahr</label><input value="${sjLabel(jpJahr)}" disabled></div>
     <div class="fg full"><label class="chkl"><input type="checkbox" name="wiederkehrend" ${d.wiederkehrend ? 'checked' : ''} ${it ? 'disabled' : ''}> Jährlich wiederholen</label>${it && it.wiederkehrend ? '<span class="dim" style="font-size:12px">Änderungen an Titel, Kategorie, Priorität und Monat gelten für alle Studienjahre.</span>' : ''}</div>
     <div class="fg full"><label>Notizen (${sjLabel(jpJahr)})</label><textarea name="notizen">${esc(d.notizen)}</textarea></div>
-    <div class="form-actions">${it ? `<button type="button" class="btn btn-ghost" style="margin-right:auto;color:var(--red)" onclick="deleteJp('${it.key}')">${it.wiederkehrend ? 'Aus allen Jahren löschen' : 'Löschen'}</button>` : ''}<button type="button" class="btn btn-ghost" onclick="closeModal()">Abbrechen</button><button class="btn btn-primary">Speichern</button></div>
+    <div class="form-actions">${it ? `<button type="button" class="btn btn-ghost" style="margin-right:auto;color:var(--red)" onclick="deleteJp('${it.key}')">${it.wiederkehrend ? 'Aus allen Jahren löschen' : 'Löschen'}</button>` : ''}<button type="button" class="btn btn-ghost" onclick="requestCloseModal()">Abbrechen</button><button class="btn btn-primary">Speichern</button></div>
   </form>`);
 }
 async function saveJp(ev, key) {
@@ -2251,7 +2298,7 @@ function openLvModal(id) {
     <div class="fg full"><label>Mitlehrende</label><input name="mitlehrende" value="${esc(d.mitlehrende)}"></div>
     <div class="fg full"><label>Moodle / Kurslink</label><input name="moodle_url" value="${esc(d.moodle_url)}" placeholder="https://"></div>
     <div class="fg full"><label>Notizen</label><textarea name="notizen">${esc(d.notizen)}</textarea></div>
-    <div class="form-actions">${l ? `<button type="button" class="btn btn-ghost" style="margin-right:auto;color:var(--red)" onclick="deleteLv('${l.id}')">Löschen</button>` : ''}<button type="button" class="btn btn-ghost" onclick="closeModal()">Abbrechen</button><button class="btn btn-primary">Speichern</button></div>
+    <div class="form-actions">${l ? `<button type="button" class="btn btn-ghost" style="margin-right:auto;color:var(--red)" onclick="deleteLv('${l.id}')">Löschen</button>` : ''}<button type="button" class="btn btn-ghost" onclick="requestCloseModal()">Abbrechen</button><button class="btn btn-primary">Speichern</button></div>
   </form>`);
 }
 const fv = (f, k) => { const v = String(f.get(k) ?? '').trim(); return v || null; };
@@ -2273,7 +2320,7 @@ function openGruppeModal(id) {
     <div class="fg full"><label>Teilnehmende (Namen, optional)</label><textarea name="teilnehmende" placeholder="Ein Name pro Zeile">${esc(d.teilnehmende)}</textarea></div>
     <div class="fg full"><label>Kalender-Stichwort</label><input name="kalender_stichwort" value="${esc(d.kalender_stichwort)}" placeholder="z. B. Gruppe1 - 5. GuK BA VZ MI"></div>
     <div class="fg full"><label>Notizen</label><textarea name="notizen">${esc(d.notizen)}</textarea></div>
-    <div class="form-actions">${g ? `<button type="button" class="btn btn-ghost" style="margin-right:auto;color:var(--red)" onclick="deleteGruppe('${g.id}')">Löschen</button>` : ''}<button type="button" class="btn btn-ghost" onclick="closeModal()">Abbrechen</button><button class="btn btn-primary">Speichern</button></div>
+    <div class="form-actions">${g ? `<button type="button" class="btn btn-ghost" style="margin-right:auto;color:var(--red)" onclick="deleteGruppe('${g.id}')">Löschen</button>` : ''}<button type="button" class="btn btn-ghost" onclick="requestCloseModal()">Abbrechen</button><button class="btn btn-primary">Speichern</button></div>
   </form>`);
 }
 async function saveGruppe(ev, id) {
@@ -2295,7 +2342,7 @@ function openPruefungModal(id) {
     <div class="fg"><label>Gewichtung</label><input name="gewichtung" value="${esc(d.gewichtung)}" placeholder="z. B. 60 %"></div>
     <div class="fg full"><label>Beschreibung / Anforderungen</label><textarea name="beschreibung" placeholder="Umfang, Kriterien, Abgabeweg …">${esc(d.beschreibung)}</textarea></div>
     <div class="fg full"><label>Notizen</label><textarea name="notizen">${esc(d.notizen)}</textarea></div>
-    <div class="form-actions">${p ? `<button type="button" class="btn btn-ghost" style="margin-right:auto;color:var(--red)" onclick="deletePruefung('${p.id}')">Löschen</button>` : ''}<button type="button" class="btn btn-ghost" onclick="closeModal()">Abbrechen</button><button class="btn btn-primary">Speichern</button></div>
+    <div class="form-actions">${p ? `<button type="button" class="btn btn-ghost" style="margin-right:auto;color:var(--red)" onclick="deletePruefung('${p.id}')">Löschen</button>` : ''}<button type="button" class="btn btn-ghost" onclick="requestCloseModal()">Abbrechen</button><button class="btn btn-primary">Speichern</button></div>
   </form>`);
 }
 async function savePruefung(ev, id) {
@@ -2318,7 +2365,7 @@ function openEinheitModal(id, lvId) {
     <div class="fg full"><label>Protokoll: Was wurde gemacht, wie weit sind wir?</label><textarea name="protokoll" style="min-height:130px">${esc(d.protokoll)}</textarea></div>
     <div class="fg full"><label>Nächstes Mal</label><input name="naechstes_mal" value="${esc(d.naechstes_mal)}" placeholder="Anknüpfen bei …"></div>
     ${e && e.quelle === 'kalender' ? '<div class="fg full dim" style="font-size:12px">Datum, Uhrzeit und Ort kommen aus dem Outlook-Kalender und werden beim Abgleich aktualisiert.</div>' : ''}
-    <div class="form-actions">${e ? `<button type="button" class="btn btn-ghost" style="margin-right:auto;color:var(--red)" onclick="deleteEinheit('${e.id}')">Löschen</button>` : ''}<button type="button" class="btn btn-ghost" onclick="closeModal()">Abbrechen</button><button class="btn btn-primary">Speichern</button></div>
+    <div class="form-actions">${e ? `<button type="button" class="btn btn-ghost" style="margin-right:auto;color:var(--red)" onclick="deleteEinheit('${e.id}')">Löschen</button>` : ''}<button type="button" class="btn btn-ghost" onclick="requestCloseModal()">Abbrechen</button><button class="btn btn-primary">Speichern</button></div>
   </form>`);
 }
 async function saveEinheit(ev, id, lid) {
