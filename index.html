@@ -227,6 +227,7 @@
   nav .nsub { display: none; margin: 2px 0 6px 18px; padding-left: 8px; border-left: 1px solid var(--line); }
   nav .nsub.open { display: block; }
   nav .nsub button { font-size: 13px; padding-top: 7px; padding-bottom: 7px; }
+  nav .nsub button.nlink span { color: var(--orange); }
   nav .nchev { margin-left: auto; font-style: normal; color: var(--dim); padding: 0 4px; transition: transform .15s; transform: rotate(-90deg); }
   nav button.expanded .nchev { transform: none; }
   nav button.inside { color: var(--text); }
@@ -519,7 +520,7 @@ const SECTIONS = [
 const DISS_IDS = ['dashboard', ...SECTIONS.filter(s => s.sub).map(s => s.id)];
 let dissOpen = null;
 function navBtn(s) { return `<button data-s="${s.id}" class="${s.sub ? 'nsubbtn' : ''}" onclick="showSection('${s.id}')">${icon(s.icon)}<span>${s.label}</span>${s.id === 'dashboard' ? `<i class="nchev" onclick="event.stopPropagation();toggleDiss()">▾</i>` : ''}</button>`; }
-document.getElementById('nav').innerHTML = SECTIONS.filter(s => !s.sub).map(s => (s.group ? `<div class="ngroup">${s.group}</div>` : '') + navBtn(s) + (s.id === 'dashboard' ? `<div class="nsub" id="nsub">${SECTIONS.filter(x => x.sub).map(navBtn).join('')}</div>` : '')).join('');
+document.getElementById('nav').innerHTML = SECTIONS.filter(s => !s.sub).map(s => (s.group ? `<div class="ngroup">${s.group}</div>` : '') + navBtn(s) + (s.id === 'dashboard' ? `<div class="nsub" id="nsub">${SECTIONS.filter(x => x.sub).map(navBtn).join('')}<button class="nsubbtn nlink" title="Forscherbereich von Learning Traces in neuem Tab öffnen" onclick="window.open('https://huettstefanimc.github.io/learning-traces/admin.html','_blank','noopener')">${icon('mic')}<span>Learning Traces ↗</span></button></div>` : '')).join('');
 function toggleDiss() { dissOpen = !document.getElementById('nsub').classList.contains('open'); updateNavSub(); }
 function updateNavSub() { const open = dissOpen === null ? DISS_IDS.includes(currentSection) : dissOpen; document.getElementById('nsub').classList.toggle('open', open); document.querySelector('nav button[data-s=dashboard]').classList.toggle('expanded', open); }
 
