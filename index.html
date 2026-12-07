@@ -1441,12 +1441,13 @@ const LIT_CLUSTER = [
   { k: 'Sonstiges', s: 'Forschungsstand', c: '#a3b0ba' }
 ];
 // Wochenrhythmus: Wochentag (0 = So) -> Thema und Cluster; Joker = alles Offene, "jetzt" zuerst
+// Fokusphase (ab 07.12.2026): alle Arbeitstage Experience Sampling – Vorbereitung Prätest Learning Traces (Jänner 2027) und Methodenpaper
 const LIT_WOCHE = {
-  1: { t: 'Methode · Erhebung', cl: ['Experience Sampling', 'Interviews & Fokusgruppen'] },
-  2: { t: 'Methode · Auswertung', cl: ['Reflexive Thematische Analyse', 'Dokumentenanalyse', 'Triangulation & Güte'] },
-  3: { t: 'Forschungsstand', cl: ['Clinical Assessment', 'Sonstiges'] },
-  4: { t: 'Theorie · Buchkapitel', cl: ['Klinische Kompetenz', 'Not-Invented-Here', 'Constructive Alignment', 'Kirkpatrick'] },
-  5: { t: 'Joker · Rückstau', cl: null },
+  1: { t: 'ESM · Methodik', cl: ['Experience Sampling'] },
+  2: { t: 'ESM · Methodik', cl: ['Experience Sampling'] },
+  3: { t: 'ESM · Anwendungen', cl: ['Experience Sampling'] },
+  4: { t: 'ESM · Anwendungen', cl: ['Experience Sampling'] },
+  5: { t: 'ESM · Rückstau', cl: ['Experience Sampling'] },
   6: { t: 'Wochenende · optional', cl: null },
   0: { t: 'Wochenende · optional', cl: null }
 };
@@ -1521,7 +1522,7 @@ function renderLesen(el) {
     <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px">${[1, 2, 3, 4, 5].map((wd, i) => `<div style="border:1px solid ${i === wdNow ? 'var(--orange)' : 'var(--line-2)'};border-radius:10px;padding:10px;${i === wdNow ? 'background:rgba(255,158,27,.07)' : ''}">
       <div style="display:flex;justify-content:space-between;font:500 11px var(--mono);letter-spacing:.06em;color:var(--dim)"><span>${['MO', 'DI', 'MI', 'DO', 'FR'][i]}</span><span style="color:var(--green)">${dayDone(i) ? '✓' : ''}</span></div>
       <div style="font-size:13px;margin-top:4px">${esc(LIT_WOCHE[wd].t)}</div></div>`).join('')}</div>
-    <div class="dim" style="font-size:12px;margin-top:10px">Der Tagesvorschlag nimmt aus dem Thema des Tages zuerst Angefangenes, dann Priorität „Jetzt“. Ist im Tagesthema nichts offen, kommt das Wichtigste aus allen Clustern. Bücher am besten in Kapitel teilen – ein Kapitel zählt wie ein Paper.</div>
+    <div class="dim" style="font-size:12px;margin-top:10px"><b style="color:var(--orange)">Fokusphase ESM:</b> Bis zum Prätest von Learning Traces (Jänner 2027) schlägt der Plan an allen Arbeitstagen nur Experience-Sampling-Papers vor – in der festgelegten Lesereihenfolge. Sind alle ESM-Texte gelesen, kommt wieder das Wichtigste aus den übrigen Clustern. Bücher am besten in Kapitel teilen – ein Kapitel zählt wie ein Paper.</div>
   </div>
   <div class="card-head" style="margin:22px 2px 12px"><h3>Cluster <i>&amp; Fortschritt</i></h3><span class="num">${LIT_SPUREN.join(' · ')}</span></div>
   <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-bottom:18px">${LIT_CLUSTER.filter(c => c.k !== 'Sonstiges' || L.some(x => litCl(x.cluster).k === 'Sonstiges')).map(c => {
