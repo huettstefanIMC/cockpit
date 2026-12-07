@@ -1488,6 +1488,7 @@ function litTodayHtml(compact) {
       <button class="btn btn-primary" onclick="openLitDone('${litJs(x.id)}')">✓ Gelesen · Exzerpt</button>
       ${x.status === 'Zu lesen' ? `<button class="btn btn-ghost" onclick="litSetStatus('${litJs(x.id)}','Am Lesen')">Beginnen</button>` : ''}
       ${x.link ? `<a class="btn btn-ghost" href="${esc(x.link)}" target="_blank" rel="noopener">Öffnen ↗</a>` : ''}
+      ${x.zotero_key ? `<a class="btn btn-ghost" href="zotero://select/library/items/${esc(x.zotero_key)}">In Zotero</a>` : ''}
       ${sug.length > 1 ? `<button class="btn btn-ghost" onclick="litSkip++;renderCurrent()">Anderer Vorschlag (${(litSkip % sug.length) + 1}/${sug.length})</button>` : ''}
       ${compact ? `<button class="btn btn-ghost" onclick="showSection('lesen')">Zur Lektüre</button>` : ''}
     </div></div>`;
@@ -1521,6 +1522,7 @@ function renderLesen(el) {
   <div class="filters">
     <input class="search" style="margin:0;flex:1 1 220px" placeholder="Titel, Autor:in, Cluster oder Bezug suchen" value="${esc(litQuery)}" oninput="litQuery=this.value;renderLitBody()">
     ${['Alle', ...LIT_SPUREN].map(x => `<button class="chip ${x === litSpur ? 'on' : ''}" onclick="litSpur='${x}';renderCurrent()">${x}</button>`).join('')}
+    <button class="btn btn-ghost" onclick="openZotImport()" title="Neue Einträge aus Zotero übernehmen">↓ Aus Zotero</button>
     <span class="seg">${[['offen', 'Offen'], ['gelesen', 'Gelesen'], ['alle', 'Alle']].map(([k, t]) => `<button class="${litFilter === k ? 'on' : ''}" onclick="litFilter='${k}';renderCurrent()">${t}</button>`).join('')}</span>
   </div>
   <div id="lit-body"></div>
@@ -1612,6 +1614,85 @@ async function saveLit(e, id) {
   }
   const obj = { ...(id ? data.lit.find(i => i.id === id) : { sort: 0 }), ...base, id: id || uid() };
   if (await litSave(obj)) { closeModal(); renderCurrent(); }
+}
+/* ---------- Lektüre: Import aus Zotero (Web-API) ---------- */
+let zotItems = [], zotCols = [];
+const ZOT_ART = { journalArticle: 'Paper', book: 'Buch', bookSection: 'Buchkapitel', thesis: 'Sonstiges', report: 'Sonstiges', conferencePaper: 'Paper', preprint: 'Paper' };
+const zotCfg = () => ({ user: (data.settings.zotero_user || '').trim(), key: (data.settings.zotero_apikey || '').trim(), col: data.settings.zotero_collection || '' });
+async function zotGet(path) {
+  const c = zotCfg();
+  const r = await fetch(`https://api.zotero.org/users/${encodeURIComponent(c.user)}${path}`, { headers: { 'Zotero-API-Key': c.key, 'Zotero-API-Version': '3' } });
+  if (!r.ok) throw new Error(r.status === 403 ? 'Zugriff verweigert – User-ID oder API-Schlüssel prüfen.' : 'Zotero antwortet mit ' + r.status);
+  return r.json();
+}
+function zotAuthor(cr) {
+  const n = (cr || []).filter(c => c.creatorType === 'author' || c.creatorType === 'editor').map(c => c.lastName || c.name || '').filter(Boolean);
+  return n.length > 2 ? n[0] + ' et al.' : n.join(' & ');
+}
+function zotCluster(colNames) {
+  for (const n of colNames) { const c = LIT_CLUSTER.find(x => x.k.toLowerCase() === n.toLowerCase() || n.toLowerCase().includes(x.k.toLowerCase())); if (c) return c.k; }
+  return (LIT_WOCHE[new Date().getDay()].cl || ['Clinical Assessment'])[0];
+}
+function openZotSettings() {
+  const c = zotCfg();
+  showModal(`<div class="eyebrow">Lektüre · Zotero</div><h3>Zotero <i>verbinden</i></h3>
+  <p class="dim" style="font-size:13px;line-height:1.55;margin:-4px 0 14px">Auf <a href="https://www.zotero.org/settings/security#applications" target="_blank" rel="noopener">zotero.org → Settings → Security → Applications</a> steht deine User-ID. Dort über „Create new private key“ einen Schlüssel nur mit Lesezugriff auf die eigene Bibliothek anlegen. Zotero muss mit zotero.org synchronisiert werden.</p>
+  <form class="form-grid" onsubmit="saveZotSettings(event)">
+    <div class="fg"><label>User-ID (Zahl)</label><input name="user" required value="${esc(c.user)}" placeholder="z. B. 1234567"></div>
+    <div class="fg"><label>API-Schlüssel (nur lesen)</label><input name="key" required type="password" value="${esc(c.key)}" autocomplete="off"></div>
+    <div class="form-actions"><button type="button" class="btn btn-ghost" onclick="requestCloseModal()">Abbrechen</button><button class="btn btn-primary" type="submit">Speichern &amp; Import öffnen</button></div>
+  </form>`);
+}
+async function saveZotSettings(e) {
+  e.preventDefault(); const f = new FormData(e.target), now = new Date().toISOString();
+  const u = String(f.get('user')).trim(), k = String(f.get('key')).trim();
+  if (await upsertItem('diss_settings', { key: 'zotero_user', value: u, updated_at: now }) && await upsertItem('diss_settings', { key: 'zotero_apikey', value: k, updated_at: now })) {
+    data.settings.zotero_user = u; data.settings.zotero_apikey = k; openZotImport();
+  }
+}
+async function openZotImport() {
+  const c = zotCfg(); if (!c.user || !c.key) return openZotSettings();
+  showModal(`<div class="eyebrow">Lektüre · Zotero</div><h3>Aus Zotero <i>importieren</i></h3><div id="zot-body"><div class="loading"><div class="spinner"></div> Lade Sammlungen…</div></div>`);
+  try {
+    zotCols = []; let s = 0;
+    for (;;) { const p = await zotGet(`/collections?limit=100&start=${s}`); zotCols.push(...p); if (p.length < 100) break; s += 100; }
+    zotCols.sort((a, b) => a.data.name.localeCompare(b.data.name, 'de'));
+    await zotLoad(c.col);
+  } catch (err) { document.getElementById('zot-body').innerHTML = `<div class="empty" style="color:var(--red)">${esc(err.message)}</div><div class="form-actions"><button class="btn btn-ghost" onclick="openZotSettings()">Zugangsdaten ändern</button></div>`; }
+}
+async function zotLoad(col) {
+  const el = document.getElementById('zot-body'); if (!el) return;
+  data.settings.zotero_collection = col;
+  upsertItem('diss_settings', { key: 'zotero_collection', value: col, updated_at: new Date().toISOString() });
+  el.innerHTML = '<div class="loading"><div class="spinner"></div> Lade Einträge…</div>';
+  try {
+    const raw = await zotGet(`${col ? '/collections/' + encodeURIComponent(col) : ''}/items/top?limit=100&sort=dateAdded&direction=desc`).then(l => l.filter(i => !['attachment', 'note', 'annotation'].includes(i.data.itemType)));
+    const colName = k => (zotCols.find(c => c.key === k) || { data: { name: '' } }).data.name;
+    const have = new Set(data.lit.map(x => x.zotero_key).filter(Boolean)), titles = new Set(data.lit.map(x => (x.titel || '').toLowerCase().trim()));
+    zotItems = raw.map(i => { const d = i.data; return { key: i.key, titel: d.title || '(ohne Titel)', autor: zotAuthor(d.creators), jahr: parseInt((d.date || '').match(/\d{4}/)?.[0]) || null,
+      art: ZOT_ART[d.itemType] || 'Sonstiges', link: d.DOI ? 'https://doi.org/' + d.DOI : (d.url || null), abschnitt: d.itemType === 'bookSection' && d.bookTitle ? 'in: ' + d.bookTitle : null,
+      cluster: zotCluster([...(d.collections || []).map(colName), colName(col)]), dateAdded: d.dateAdded, da: have.has(i.key) || titles.has((d.title || '').toLowerCase().trim()) }; });
+    const neu = zotItems.filter(x => !x.da);
+    el.innerHTML = `<div class="filters" style="margin:0 0 12px"><select onchange="zotLoad(this.value)" style="flex:1 1 240px"><option value="">Ganze Bibliothek (neueste 100)</option>${zotCols.map(c => `<option value="${esc(c.key)}" ${c.key === col ? 'selected' : ''}>${esc(c.data.name)}</option>`).join('')}</select>
+      <button type="button" class="btn btn-ghost" onclick="openZotSettings()">Zugang</button></div>
+    ${!neu.length ? `<div class="empty">Alles schon in der Leseliste (${zotItems.length} Einträge geprüft).</div>` : `
+    <div class="dim" style="font-size:12.5px;margin-bottom:8px">${neu.length} neue Einträge · ${zotItems.length - neu.length} schon in der Leseliste. Cluster wird aus dem Sammlungsnamen erraten – bitte prüfen.</div>
+    <div style="max-height:52vh;overflow:auto;border:1px solid var(--line-2);border-radius:10px">${neu.map(x => `<label style="display:grid;grid-template-columns:22px 1fr 190px;gap:10px;align-items:center;padding:9px 12px;border-bottom:1px solid var(--line-2);text-transform:none;letter-spacing:0;font:400 13px var(--sans);color:var(--text)">
+      <input type="checkbox" class="zot-cb" data-k="${esc(x.key)}" checked style="width:auto;accent-color:var(--orange)">
+      <span>${esc(x.titel)}<span class="dim" style="display:block;font-size:12px">${esc(x.autor || 'o. A.')}${x.jahr ? ' (' + x.jahr + ')' : ''} · ${esc(x.art)}</span></span>
+      <select class="zot-cl" data-k="${esc(x.key)}" onclick="event.stopPropagation()">${LIT_SPUREN.map(s => `<optgroup label="${s}">${LIT_CLUSTER.filter(c => c.s === s).map(c => `<option ${c.k === x.cluster ? 'selected' : ''}>${esc(c.k)}</option>`).join('')}</optgroup>`).join('')}</select></label>`).join('')}</div>
+    <div class="form-grid" style="margin-top:12px"><div class="fg"><label>Priorität für den Import</label><select id="zot-prio">${Object.entries(LIT_PRIO).map(([k, p]) => `<option value="${k}" ${k === 'bald' ? 'selected' : ''}>${p[0]}</option>`).join('')}</select></div></div>`}
+    <div class="form-actions"><button type="button" class="btn btn-ghost" onclick="closeModal()">Schließen</button>${neu.length ? '<button type="button" class="btn btn-primary" onclick="zotImport()">Auswahl importieren</button>' : ''}</div>`;
+  } catch (err) { el.innerHTML = `<div class="empty" style="color:var(--red)">${esc(err.message)}</div><div class="form-actions"><button class="btn btn-ghost" onclick="openZotSettings()">Zugangsdaten ändern</button></div>`; }
+}
+async function zotImport() {
+  const sel = [...document.querySelectorAll('.zot-cb:checked')].map(c => c.dataset.k); if (!sel.length) return;
+  const prio = document.getElementById('zot-prio').value;
+  const rows = sel.map((k, i) => { const x = zotItems.find(z => z.key === k), cl = litCl(document.querySelector(`.zot-cl[data-k="${k}"]`).value);
+    return { id: uid(), titel: x.titel, autor: x.autor || null, jahr: x.jahr, art: x.art, cluster: cl.k, typ: cl.s, abschnitt: x.abschnitt, link: x.link, zotero_key: k, prioritaet: prio, status: 'Zu lesen', sort: 0 }; });
+  setSync('loading'); const { error } = await sb.from('literatur').insert(rows); setSync(error ? 'error' : 'ok');
+  if (error) { alert('Fehler beim Import: ' + error.message); return; }
+  data.lit.push(...rows); closeModal(); litFilter = 'offen'; renderCurrent();
 }
 
 /* ---------- Modal ---------- */
