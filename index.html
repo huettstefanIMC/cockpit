@@ -1629,8 +1629,14 @@ function zotAuthor(cr) {
   const n = (cr || []).filter(c => c.creatorType === 'author' || c.creatorType === 'editor').map(c => c.lastName || c.name || '').filter(Boolean);
   return n.length > 2 ? n[0] + ' et al.' : n.join(' & ');
 }
+const ZOT_ALIAS = [['experience sampling', 'Experience Sampling'], ['esm', 'Experience Sampling'], ['thematische analyse', 'Reflexive Thematische Analyse'], ['thematic', 'Reflexive Thematische Analyse'],
+  ['triangulation', 'Triangulation & Güte'], ['güte', 'Triangulation & Güte'], ['dokument', 'Dokumentenanalyse'], ['inhaltsanalyse', 'Dokumentenanalyse'], ['interview', 'Interviews & Fokusgruppen'], ['fokusgruppe', 'Interviews & Fokusgruppen'],
+  ['klinische kompetenz', 'Klinische Kompetenz'], ['not invented', 'Not-Invented-Here'], ['constructive alignment', 'Constructive Alignment'], ['kirkpatrick', 'Kirkpatrick'],
+  ['clinical reasoning', 'Clinical Assessment'], ['praxis', 'Clinical Assessment'], ['lehre', 'Clinical Assessment'], ['clinical assessment', 'Clinical Assessment']];
+const zotParents = k => { const out = []; let c = zotCols.find(x => x.key === k); while (c) { out.push(c.data.name); c = c.data.parentCollection ? zotCols.find(x => x.key === c.data.parentCollection) : null; } return out; };
+const zotDesc = k => [k, ...zotCols.filter(c => c.data.parentCollection === k).flatMap(c => zotDesc(c.key))];
 function zotCluster(colNames) {
-  for (const n of colNames) { const c = LIT_CLUSTER.find(x => x.k.toLowerCase() === n.toLowerCase() || n.toLowerCase().includes(x.k.toLowerCase())); if (c) return c.k; }
+  for (const n of colNames) { const l = n.toLowerCase(); const a = ZOT_ALIAS.find(([s]) => l.includes(s)); if (a) return a[1]; }
   return (LIT_WOCHE[new Date().getDay()].cl || ['Clinical Assessment'])[0];
 }
 function openZotSettings() {
@@ -1656,8 +1662,8 @@ async function openZotImport() {
   try {
     zotCols = []; let s = 0;
     for (;;) { const p = await zotGet(`/collections?limit=100&start=${s}`); zotCols.push(...p); if (p.length < 100) break; s += 100; }
-    zotCols.sort((a, b) => a.data.name.localeCompare(b.data.name, 'de'));
-    await zotLoad(c.col);
+    zotCols.sort((a, b) => zotParents(a.key).reverse().join('/').localeCompare(zotParents(b.key).reverse().join('/'), 'de'));
+    await zotLoad(c.col || (zotCols.find(x => x.data.name === 'Doktoratsstudium') || {}).key || '');
   } catch (err) { document.getElementById('zot-body').innerHTML = `<div class="empty" style="color:var(--red)">${esc(err.message)}</div><div class="form-actions"><button class="btn btn-ghost" onclick="openZotSettings()">Zugangsdaten ändern</button></div>`; }
 }
 async function zotLoad(col) {
@@ -1666,14 +1672,18 @@ async function zotLoad(col) {
   upsertItem('diss_settings', { key: 'zotero_collection', value: col, updated_at: new Date().toISOString() });
   el.innerHTML = '<div class="loading"><div class="spinner"></div> Lade Einträge…</div>';
   try {
-    const raw = await zotGet(`${col ? '/collections/' + encodeURIComponent(col) : ''}/items/top?limit=100&sort=dateAdded&direction=desc`).then(l => l.filter(i => !['attachment', 'note', 'annotation'].includes(i.data.itemType)));
-    const colName = k => (zotCols.find(c => c.key === k) || { data: { name: '' } }).data.name;
+    const seen = new Set(), raw = [];
+    for (const k of col ? zotDesc(col) : ['']) {
+      let s = 0;
+      for (;;) { const p = await zotGet(`${k ? '/collections/' + encodeURIComponent(k) : ''}/items/top?limit=100&start=${s}&sort=dateAdded&direction=desc`); p.forEach(i => { if (!seen.has(i.key) && !['attachment', 'note', 'annotation'].includes(i.data.itemType)) { seen.add(i.key); raw.push(i); } }); if (!k || p.length < 100) break; s += 100; }
+    }
+    const colName = k => zotParents(k).join(' ');
     const have = new Set(data.lit.map(x => x.zotero_key).filter(Boolean)), titles = new Set(data.lit.map(x => (x.titel || '').toLowerCase().trim()));
     zotItems = raw.map(i => { const d = i.data; return { key: i.key, titel: d.title || '(ohne Titel)', autor: zotAuthor(d.creators), jahr: parseInt((d.date || '').match(/\d{4}/)?.[0]) || null,
-      art: ZOT_ART[d.itemType] || 'Sonstiges', link: d.DOI ? 'https://doi.org/' + d.DOI : (d.url || null), abschnitt: d.itemType === 'bookSection' && d.bookTitle ? 'in: ' + d.bookTitle : null,
-      cluster: zotCluster([...(d.collections || []).map(colName), colName(col)]), dateAdded: d.dateAdded, da: have.has(i.key) || titles.has((d.title || '').toLowerCase().trim()) }; });
+      art: ZOT_ART[d.itemType] || 'Sonstiges', link: d.DOI ? 'https://doi.org/' + d.DOI : (d.url || i.links?.alternate?.href || null), abschnitt: d.itemType === 'bookSection' && d.bookTitle ? 'in: ' + d.bookTitle : null,
+      cluster: zotCluster((d.collections || []).map(colName).concat(col ? [colName(col)] : [])), dateAdded: d.dateAdded, da: have.has(i.key) || titles.has((d.title || '').toLowerCase().trim()) }; });
     const neu = zotItems.filter(x => !x.da);
-    el.innerHTML = `<div class="filters" style="margin:0 0 12px"><select onchange="zotLoad(this.value)" style="flex:1 1 240px"><option value="">Ganze Bibliothek (neueste 100)</option>${zotCols.map(c => `<option value="${esc(c.key)}" ${c.key === col ? 'selected' : ''}>${esc(c.data.name)}</option>`).join('')}</select>
+    el.innerHTML = `<div class="filters" style="margin:0 0 12px"><select onchange="zotLoad(this.value)" style="flex:1 1 240px"><option value="">Ganze Bibliothek (neueste 100)</option>${zotCols.map(c => `<option value="${esc(c.key)}" ${c.key === col ? 'selected' : ''}>${esc(zotParents(c.key).reverse().join(' › '))}</option>`).join('')}</select>
       <button type="button" class="btn btn-ghost" onclick="openZotSettings()">Zugang</button></div>
     ${!neu.length ? `<div class="empty">Alles schon in der Leseliste (${zotItems.length} Einträge geprüft).</div>` : `
     <div class="dim" style="font-size:12.5px;margin-bottom:8px">${neu.length} neue Einträge · ${zotItems.length - neu.length} schon in der Leseliste. Cluster wird aus dem Sammlungsnamen erraten – bitte prüfen.</div>
