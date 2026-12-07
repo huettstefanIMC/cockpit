@@ -32,12 +32,13 @@
   body { font-family: var(--sans); background: var(--bg); color: var(--text); display: flex; height: 100vh; height: 100dvh; overflow: hidden; font-size: 14px; -webkit-font-smoothing: antialiased; }
 
   /* Sidebar */
-  #sidebar { width: 236px; min-width: 236px; background: var(--bg-2); border-right: 1px solid var(--line); display: flex; flex-direction: column; }
+  #sidebar { width: 236px; min-width: 236px; min-height: 0; background: var(--bg-2); border-right: 1px solid var(--line); display: flex; flex-direction: column; }
   #brand { padding: 26px 22px 22px; display: flex; gap: 12px; align-items: center; border-bottom: 1px solid var(--line); }
   #brand .t1 { font-family: var(--serif); font-size: 19px; line-height: 1.1; }
   #brand .t1 i { color: var(--orange); }
   #brand .t2 { font-family: var(--mono); font-size: 10px; letter-spacing: .12em; color: var(--dim); text-transform: uppercase; margin-top: 4px; }
-  nav { flex: 1; padding: 14px 12px; display: flex; flex-direction: column; gap: 2px; }
+  nav { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 12px; display: flex; flex-direction: column; gap: 2px; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.15) transparent; }
+  nav > * { flex-shrink: 0; }
   nav button { display: flex; align-items: center; gap: 12px; width: 100%; background: none; border: none; color: var(--muted); cursor: pointer; padding: 10px 12px; font: 500 13.5px var(--sans); text-align: left; border-radius: 9px; transition: all .15s; }
   nav button svg { width: 18px; height: 18px; flex-shrink: 0; }
   nav button:hover { background: rgba(255,255,255,0.04); color: var(--text); }
@@ -205,7 +206,7 @@
     #sidebar { width: 100%; min-width: 0; flex-direction: row; border-right: none; border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
     #brand, #sync-info { display: none; }
     .mobile-logout { display: inline-flex; }
-    nav { flex-direction: row; justify-content: flex-start; padding: 6px; overflow-x: auto; gap: 2px; }
+    nav { flex-direction: row; justify-content: flex-start; padding: 6px; overflow-x: auto; overflow-y: hidden; gap: 2px; }
     nav button { width: auto; min-width: 64px; flex-shrink: 0; }
     .grid-2 { grid-template-columns: 1fr !important; }
     nav button { flex-direction: column; gap: 4px; font-size: 10.5px; padding: 8px 4px; align-items: center; }
@@ -738,7 +739,7 @@ function renderDashboard(el) {
       </div>
       <div class="card">
         <div class="card-head"><h3>Publikations<i>pfad</i></h3><span class="num">Kumulativ</span></div>
-        <div class="pubs" style="grid-template-columns:1fr">${pubs.length ? pubs.sort(msSort).map((m,i) => `<div class="pub"><div class="k">${esc(msCode(m.titel))} · ${esc(m.kategorie)}</div><div class="tt" style="min-height:0">${esc(msTitle(m.titel).replace(/^Publikation \d+:\s*/,''))}</div>${(() => { const pb = data.pubs.find(x => x.meilenstein === msCode(m.titel)); const z = pb && jById(pb.zieljournal); return pb ? `<div style="font-size:12px;color:var(--muted);margin:-4px 0 10px">${esc(pb.status)}${z ? ' · ' + esc(z.name) + ' ' + katBadge(z.kat) : ''}</div>` : ''; })()}<div class="bar"><div style="width:${m.status==='abgeschlossen'?100:(m.fortschritt||0)}%"></div></div><div class="dd">Fällig ${fmtDate(m.faellig)}</div></div>`).join('') : '<div class="empty">Keine Publikations-Meilensteine.</div>'}</div>
+        <div class="pubs" style="grid-template-columns:1fr">${pubs.length ? pubs.sort(msSort).map((m,i) => `<div class="pub"><div class="k">${esc(msCode(m.titel))} · ${esc(m.kategorie)}</div><div class="tt" style="min-height:0">${esc(msTitle(m.titel).replace(/^Publikation \d+:\s*/,''))}</div>${(() => { const pb = data.pubs.find(x => x.meilenstein === msCode(m.titel)); const z = pb && zielJ(pb); return pb ? `<div style="font-size:12px;color:var(--muted);margin:-4px 0 10px">${esc(pb.status)}${z ? ' · ' + esc(z.name) + ' ' + jBadge(z) : ''}</div>` : ''; })()}<div class="bar"><div style="width:${m.status==='abgeschlossen'?100:(m.fortschritt||0)}%"></div></div><div class="dd">Fällig ${fmtDate(m.faellig)}</div></div>`).join('') : '<div class="empty">Keine Publikations-Meilensteine.</div>'}</div>
       </div>
     </div>
   </div>
@@ -993,6 +994,10 @@ const KAT_INFO = { A: 'Top-Zeitschrift (JCR, oberes Quartil)', B: 'Hohe Standard
 const KAT_CLS = { A: 'b-green', B: 'b-blue', C: 'b-orange', D: 'b-gray', E: 'b-red', F: 'b-red', '–': 'b-gray' };
 const katBadge = k => k ? `<span class="badge ${KAT_CLS[k] || 'b-gray'}" title="${esc(KAT_INFO[k] || '')}">Kat. ${esc(k)}</span>` : '';
 const jById = nr => data.journals.find(j => j.nr === +nr);
+const freeJ = n => ({ name: n, kat: null, frei: true });
+const zielJ = p => jById(p.zieljournal) || (p.zieljournal_frei ? freeJ(p.zieljournal_frei) : null);
+const altJ = p => [...(p.alternativen || '').split(',').map(x => jById(x.trim())).filter(Boolean), ...(p.alternativen_frei || '').split(';').map(x => x.trim()).filter(Boolean).map(freeJ)];
+const jBadge = j => j.frei ? '<span class="badge b-gray" title="Nicht in der UMIT-Liste">extern</span>' : katBadge(j.kat);
 const FACH = /nurs|pflege|health|gesund|educ|bildung|qualitat|midwi|simulation|sozialforschung/i;
 let jQuery = '', jKat = 'Alle', jFach = true, jLimit = 40;
 function pubStep(st) {
@@ -1021,14 +1026,14 @@ function renderPub(el) {
         <div style="margin-top:14px;display:grid;grid-template-columns:auto 1fr;gap:6px 10px;font-size:12px;color:var(--muted)">${Object.entries(KAT_INFO).filter(([k]) => k !== '–').map(([k, v]) => `${katBadge(k)}<span>${v}</span>`).join('')}</div></div>
     </div>
     <div class="card-head" style="margin:22px 2px 12px"><h3>Publikations<i>pipeline</i></h3><span class="num">${P.length} Vorhaben</span></div>
-    ${P.length ? `<div class="streams" style="grid-template-columns:repeat(auto-fill,minmax(340px,1fr))">${P.map(p => { const z = jById(p.zieljournal); const alts = (p.alternativen || '').split(',').map(x => jById(x.trim())).filter(Boolean);
+    ${P.length ? `<div class="streams" style="grid-template-columns:repeat(auto-fill,minmax(340px,1fr))">${P.map(p => { const z = zielJ(p); const alts = altJ(p);
       return `<div class="stream" style="cursor:pointer" onclick="openPubModal('${esc(p.id)}')">
         <div class="top"><span class="num">${esc(p.meilenstein || '')} · ${esc(p.typ || '')}</span><span class="badge ${p.status === 'Akzeptiert' || p.status === 'Publiziert' ? 'b-green' : p.status === 'Abgelehnt' ? 'b-red' : 'b-gray'}">${esc(p.sprache || '')}</span></div>
         <h4>${esc(p.titel)}</h4>
         ${p.fragestellung ? `<div class="desc">${esc(p.fragestellung)}</div>` : '<div class="desc"></div>'}
         <div style="font-size:12.5px;line-height:1.7">
-          <div><span class="dim">Zieljournal</span> ${z ? `<b>${esc(z.name)}</b> ${katBadge(z.kat)}` : '<span class="dim">noch offen</span>'}</div>
-          ${alts.length ? `<div><span class="dim">Ausweich</span> ${alts.map(a => `${esc(a.name)} ${katBadge(a.kat)}`).join(' → ')}</div>` : ''}
+          <div><span class="dim">Zieljournal</span> ${z ? `<b>${esc(z.name)}</b> ${jBadge(z)}` : '<span class="dim">noch offen</span>'}</div>
+          ${alts.length ? `<div><span class="dim">Ausweich</span> ${alts.map(a => `${esc(a.name)} ${jBadge(a)}`).join(' → ')}</div>` : ''}
           ${p.datenbasis ? `<div><span class="dim">Daten</span> ${esc(p.datenbasis)}</div>` : ''}
           <div><span class="dim">Einreichung geplant</span> ${fmtDate(p.einreichung_geplant)}${p.einreichung_ist ? ` · <span class="dim">eingereicht</span> ${fmtDate(p.einreichung_ist)}` : ''}</div>
         </div>
@@ -1069,10 +1074,11 @@ async function saveSetting(e, key) {
   e.preventDefault(); const v = new FormData(e.target).get('v');
   if (await upsertItem('diss_settings', { key, value: v, updated_at: new Date().toISOString() })) { data.settings[key] = v; closeModal(); renderCurrent(); }
 }
-function journalOptions(sel) {
+function journalOptions(sel, frei) {
   const A = data.auswahl.map(a => jById(a.nr)).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name));
   return `<option value="">— offen —</option><optgroup label="Shortlist">${A.map(j => `<option value="${j.nr}" ${+sel === j.nr ? 'selected' : ''}>${esc(j.name)} (Kat. ${j.kat})</option>`).join('')}</optgroup>
-    ${sel && !A.some(j => j.nr === +sel) && jById(sel) ? `<option value="${sel}" selected>${esc(jById(sel).name)}</option>` : ''}`;
+    ${sel && !A.some(j => j.nr === +sel) && jById(sel) ? `<option value="${sel}" selected>${esc(jById(sel).name)}</option>` : ''}
+    <option value="__frei" ${frei ? 'selected' : ''}>✎ Anderes Journal (nicht in der Liste) …</option>`;
 }
 function openPubModal(id) {
   const p = id ? data.pubs.find(x => x.id === id) : null;
@@ -1089,9 +1095,11 @@ function openPubModal(id) {
       <div class="fg full"><label>Fragestellung / Kernaussage</label><textarea name="fragestellung">${esc(p?.fragestellung)}</textarea></div>
       <div class="fg full"><label>Datenbasis</label><input name="datenbasis" value="${esc(p?.datenbasis)}" placeholder="z. B. M2c Tagebuchstudie, M2d Einzelinterviews"></div>
       <div class="fg full"><label>Autor:innen (Reihenfolge)</label><input name="autor_innen" value="${esc(p?.autor_innen)}"></div>
-      <div class="fg full"><label>Zieljournal (aus der Shortlist)</label><select name="zieljournal">${journalOptions(p?.zieljournal)}</select></div>
+      <div class="fg full"><label>Zieljournal (Shortlist oder anderes)</label><select name="zieljournal" onchange="document.getElementById('zj-frei').style.display=this.value==='__frei'?'':'none'">${journalOptions(p?.zieljournal, !p?.zieljournal && p?.zieljournal_frei)}</select>
+        <input id="zj-frei" name="zieljournal_frei" placeholder="Name des Journals" value="${esc(p?.zieljournal_frei)}" style="margin-top:8px;${!p?.zieljournal && p?.zieljournal_frei ? '' : 'display:none'}"></div>
       <div class="fg full"><label>Ausweich-Journals (Reihenfolge der Einreichung)</label>
-        <div style="display:flex;flex-wrap:wrap;gap:6px">${A.length ? A.map(j => `<label class="chip ${alts.includes(String(j.nr)) ? 'on' : ''}" style="text-transform:none;letter-spacing:0;font:500 12px var(--sans);display:inline-flex;gap:6px;align-items:center"><input type="checkbox" name="alt" value="${j.nr}" ${alts.includes(String(j.nr)) ? 'checked' : ''} style="width:auto;accent-color:var(--orange)">${esc(j.name)}</label>`).join('') : '<span class="dim" style="font-size:12.5px">Zuerst Journals auf die Shortlist setzen.</span>'}</div></div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px">${A.length ? A.map(j => `<label class="chip ${alts.includes(String(j.nr)) ? 'on' : ''}" style="text-transform:none;letter-spacing:0;font:500 12px var(--sans);display:inline-flex;gap:6px;align-items:center"><input type="checkbox" name="alt" value="${j.nr}" ${alts.includes(String(j.nr)) ? 'checked' : ''} style="width:auto;accent-color:var(--orange)">${esc(j.name)}</label>`).join('') : '<span class="dim" style="font-size:12.5px">Zuerst Journals auf die Shortlist setzen.</span>'}</div>
+        <input name="alternativen_frei" placeholder="Weitere Journals außerhalb der Liste (mit ; trennen)" value="${esc(p?.alternativen_frei)}" style="margin-top:8px"></div>
       <div class="fg"><label>Einreichung geplant</label><input type="date" name="einreichung_geplant" value="${p?.einreichung_geplant || ''}"></div>
       <div class="fg"><label>Eingereicht am</label><input type="date" name="einreichung_ist" value="${p?.einreichung_ist || ''}"></div>
       <div class="fg"><label>Entscheidung am</label><input type="date" name="entscheidung" value="${p?.entscheidung || ''}"></div>
@@ -1103,7 +1111,10 @@ function openPubModal(id) {
 async function savePub(e, id) {
   e.preventDefault(); const f = new FormData(e.target); const obj = { id: id || uid() };
   ['titel','typ','meilenstein','status','sprache','fragestellung','datenbasis','autor_innen','einreichung_geplant','einreichung_ist','entscheidung','doi','notizen'].forEach(k => obj[k] = f.get(k) || null);
-  obj.zieljournal = f.get('zieljournal') ? +f.get('zieljournal') : null;
+  const zj = f.get('zieljournal');
+  obj.zieljournal = zj && zj !== '__frei' ? +zj : null;
+  obj.zieljournal_frei = zj === '__frei' ? ((f.get('zieljournal_frei') || '').trim() || null) : null;
+  obj.alternativen_frei = (f.get('alternativen_frei') || '').split(';').map(x => x.trim()).filter(Boolean).join('; ') || null;
   obj.alternativen = f.getAll('alt').join(',') || null;
   if (!id) obj.sort = data.pubs.length;
   if (await upsertItem('publikationen', obj)) { storeLocal('pubs', obj, id); closeModal(); renderCurrent(); }
@@ -1250,13 +1261,13 @@ function rDokuKpis() {
 function rPubs(full) {
   const P = [...data.pubs].sort((a, b) => (a.sort || 0) - (b.sort || 0));
   if (!P.length) return '<p class="small">Noch keine Publikationsvorhaben angelegt.</p>';
-  return P.map(p => { const z = jById(p.zieljournal), alts = (p.alternativen || '').split(',').map(x => jById(x.trim())).filter(Boolean);
+  return P.map(p => { const z = zielJ(p), alts = altJ(p);
     return `<div class="card"><div class="k">${esc(p.meilenstein || '')} · ${esc(p.typ || '')} · ${esc(p.sprache || '')}</div><div class="t">${esc(p.titel)}</div>
       ${p.fragestellung ? `<p class="small">${esc(p.fragestellung)}</p>` : ''}
       <table style="margin-top:6px"><tbody>
         <tr><td style="width:36mm" class="small">Status</td><td>${rPill(p.status, { Akzeptiert: 'g', Publiziert: 'g', Abgelehnt: 'r', Eingereicht: 'b', 'In Begutachtung': 'b', Revision: 'o' })}</td></tr>
-        <tr><td class="small">Zieljournal</td><td>${z ? `${esc(z.name)} ${rKat(z.kat)}` : '<span class="small">noch offen</span>'}</td></tr>
-        ${alts.length ? `<tr><td class="small">Einreichkette danach</td><td>${alts.map((a, i) => `${i + 2}. ${esc(a.name)} ${rKat(a.kat)}`).join('<br>')}</td></tr>` : ''}
+        <tr><td class="small">Zieljournal</td><td>${z ? `${esc(z.name)} ${z.frei ? '<span class="small">(nicht in UMIT-Liste)</span>' : rKat(z.kat)}` : '<span class="small">noch offen</span>'}</td></tr>
+        ${alts.length ? `<tr><td class="small">Einreichkette danach</td><td>${alts.map((a, i) => `${i + 2}. ${esc(a.name)} ${a.frei ? '<span class="small">(nicht in UMIT-Liste)</span>' : rKat(a.kat)}`).join('<br>')}</td></tr>` : ''}
         ${p.datenbasis ? `<tr><td class="small">Datenbasis</td><td>${esc(p.datenbasis)}</td></tr>` : ''}
         ${full && p.autor_innen ? `<tr><td class="small">Autor:innen</td><td>${esc(p.autor_innen)}</td></tr>` : ''}
         <tr><td class="small">Einreichung</td><td>geplant ${fmtDate(p.einreichung_geplant)}${p.einreichung_ist ? ` · erfolgt ${fmtDate(p.einreichung_ist)}` : ''}${p.entscheidung ? ` · Entscheidung ${fmtDate(p.entscheidung)}` : ''}${p.doi ? ` · DOI ${esc(p.doi)}` : ''}</td></tr>
