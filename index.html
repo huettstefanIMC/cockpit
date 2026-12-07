@@ -1674,10 +1674,10 @@ async function zotLoad(col) {
   upsertItem('diss_settings', { key: 'zotero_collection', value: col, updated_at: new Date().toISOString() });
   el.innerHTML = '<div class="loading"><div class="spinner"></div> Lade Einträge…</div>';
   try {
-    const seen = new Set(), raw = [];
+    const seen = new Set(), raw = [], crKeys = new Set(zotCols.filter(c => /^clinical reasoning$/i.test(c.data.name.trim())).flatMap(c => zotDesc(c.key)));
     for (const k of col ? zotDesc(col) : ['']) {
       let s = 0;
-      for (;;) { const p = await zotGet(`${k ? '/collections/' + encodeURIComponent(k) : ''}/items/top?limit=100&start=${s}&sort=dateAdded&direction=desc`); p.forEach(i => { if (!seen.has(i.key) && !['attachment', 'note', 'annotation'].includes(i.data.itemType)) { seen.add(i.key); raw.push(i); } }); if (!k || p.length < 100) break; s += 100; }
+      for (;;) { const p = await zotGet(`${k ? '/collections/' + encodeURIComponent(k) : ''}/items/top?limit=100&start=${s}&sort=dateAdded&direction=desc`); p.forEach(i => { if (!seen.has(i.key) && !['attachment', 'note', 'annotation'].includes(i.data.itemType) && !(i.data.collections || []).some(c => crKeys.has(c))) { seen.add(i.key); raw.push(i); } }); if (!k || p.length < 100) break; s += 100; }
     }
     const colName = k => zotParents(k).join(' ');
     const have = new Set(data.lit.map(x => x.zotero_key).filter(Boolean)), titles = new Set(data.lit.map(x => (x.titel || '').toLowerCase().trim()));
