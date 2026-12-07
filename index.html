@@ -1632,27 +1632,28 @@ function zotAuthor(cr) {
 const ZOT_ALIAS = [['experience sampling', 'Experience Sampling'], ['esm', 'Experience Sampling'], ['thematische analyse', 'Reflexive Thematische Analyse'], ['thematic', 'Reflexive Thematische Analyse'],
   ['triangulation', 'Triangulation & Güte'], ['güte', 'Triangulation & Güte'], ['dokument', 'Dokumentenanalyse'], ['inhaltsanalyse', 'Dokumentenanalyse'], ['interview', 'Interviews & Fokusgruppen'], ['fokusgruppe', 'Interviews & Fokusgruppen'],
   ['klinische kompetenz', 'Klinische Kompetenz'], ['not invented', 'Not-Invented-Here'], ['constructive alignment', 'Constructive Alignment'], ['kirkpatrick', 'Kirkpatrick'],
-  ['clinical reasoning', 'Clinical Assessment'], ['praxis', 'Clinical Assessment'], ['lehre', 'Clinical Assessment'], ['clinical assessment', 'Clinical Assessment']];
+  ['clinical reasoning', 'Clinical Assessment'], ['praxis', 'Clinical Assessment'], ['lehre', 'Clinical Assessment'], ['clinical assessment', 'Clinical Assessment'],
+  ['problemstellung', 'Clinical Assessment'], ['einleitung', 'Clinical Assessment'], ['dissertationsprojekt', 'Clinical Assessment']];
 const zotParents = k => { const out = []; let c = zotCols.find(x => x.key === k); while (c) { out.push(c.data.name); c = c.data.parentCollection ? zotCols.find(x => x.key === c.data.parentCollection) : null; } return out; };
-const ZOT_SKIP = ['clinical reasoning'];
-const zotDesc = k => [k, ...zotCols.filter(c => c.data.parentCollection === k && !ZOT_SKIP.includes(c.data.name.toLowerCase())).flatMap(c => zotDesc(c.key))];
+const ZOT_SKIP = /^(clinical reasoning|\d+\. semester)$/i;
+const zotDesc = k => [k, ...zotCols.filter(c => c.data.parentCollection === k && !ZOT_SKIP.test(c.data.name.trim())).flatMap(c => zotDesc(c.key))];
 function zotCluster(colNames) {
   for (const n of colNames) { const l = n.toLowerCase(); const a = ZOT_ALIAS.find(([s]) => l.includes(s)); if (a) return a[1]; }
-  return (LIT_WOCHE[new Date().getDay()].cl || ['Clinical Assessment'])[0];
+  return 'Clinical Assessment';
 }
 function openZotSettings() {
   const c = zotCfg();
   showModal(`<div class="eyebrow">Lektüre · Zotero</div><h3>Zotero <i>verbinden</i></h3>
   <p class="dim" style="font-size:13px;line-height:1.55;margin:-4px 0 14px">Auf <a href="https://www.zotero.org/settings/security#applications" target="_blank" rel="noopener">zotero.org → Settings → Security → Applications</a> steht deine User-ID. Dort über „Create new private key“ einen Schlüssel nur mit Lesezugriff auf die eigene Bibliothek anlegen. Zotero muss mit zotero.org synchronisiert werden.</p>
   <form class="form-grid" onsubmit="saveZotSettings(event)">
-    <div class="fg"><label>User-ID (Zahl)</label><input name="user" required value="${esc(c.user)}" placeholder="z. B. 1234567"></div>
-    <div class="fg"><label>API-Schlüssel (nur lesen)</label><input name="key" required type="password" value="${esc(c.key)}" autocomplete="off"></div>
+    <div class="fg"><label>User-ID (Zahl)</label><input name="zid" required inputmode="numeric" pattern="\d+" title="Nur Ziffern – die User-ID steht auf zotero.org unter Security" autocomplete="off" data-lpignore="true" value="${esc(c.user)}" placeholder="z. B. 1234567"></div>
+    <div class="fg"><label>API-Schlüssel (nur lesen)</label><input name="zkey" required pattern="[A-Za-z0-9]{24}" title="24 Buchstaben/Ziffern – nicht dein Passwort" autocomplete="off" data-lpignore="true" spellcheck="false" value="${esc(c.key)}"></div>
     <div class="form-actions"><button type="button" class="btn btn-ghost" onclick="requestCloseModal()">Abbrechen</button><button class="btn btn-primary" type="submit">Speichern &amp; Import öffnen</button></div>
   </form>`);
 }
 async function saveZotSettings(e) {
   e.preventDefault(); const f = new FormData(e.target), now = new Date().toISOString();
-  const u = String(f.get('user')).trim(), k = String(f.get('key')).trim();
+  const u = String(f.get('zid')).trim(), k = String(f.get('zkey')).trim();
   if (await upsertItem('diss_settings', { key: 'zotero_user', value: u, updated_at: now }) && await upsertItem('diss_settings', { key: 'zotero_apikey', value: k, updated_at: now })) {
     data.settings.zotero_user = u; data.settings.zotero_apikey = k; openZotImport();
   }
