@@ -491,6 +491,7 @@ const ICONS = {
   thesis: '<path d="M6 3.5h9l4 4V20.5H6z"/><path d="M15 3.5v4h4"/><path d="m9 14 2 2 4-4"/>',
   target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/>',
   notes: '<path d="M5 3.5h14v17H5z"/><path d="M8.5 8h7M8.5 11.5h7M8.5 15h4"/>',
+  read: '<path d="M12 6.5C10 5 7 4.5 3.5 5v13.5c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5V20"/>',
   book: '<path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H19v15H5.5A1.5 1.5 0 0 0 4 19.5z"/><path d="M4 19.5A1.5 1.5 0 0 0 5.5 21H19v-3M8 7h7M8 10.5h5"/>',
   todo: '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="m8 12.2 2.8 2.8L16.5 9"/>',
   social: '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".9"/>'
@@ -512,6 +513,7 @@ const SECTIONS = [
   { id: 'gantt', sub: true, label: 'Zeitplan', icon: 'chart', eyebrow: 'Gantt', title: 'Zeit<i>plan</i>' },
   { id: 'termine', sub: true, label: 'Termine', icon: 'cal', eyebrow: 'Kalender', title: 'Termine & <i>Interviews</i>' },
   { id: 'iv', sub: true, label: 'Interviews', icon: 'mic', eyebrow: 'M2d · Pseudonymisiert', title: 'Einzel<i>interviews</i>' },
+  { id: 'lesen', sub: true, label: 'Lektüre', icon: 'read', eyebrow: 'Lesepfad · ein Text pro Tag', title: 'Lek<i>türe</i>' },
   { id: 'pub', sub: true, label: 'Publikationen', icon: 'book', eyebrow: 'Kumulative Dissertation', title: 'Publikations<i>planung</i>' },
   { id: 'doku', sub: true, label: 'Dokumente', icon: 'doc', eyebrow: 'M2a · Recherche-Checkliste', title: 'Dokumenten<i>analyse</i>' },
   { id: 'berichte', sub: true, label: 'Berichte', icon: 'report', eyebrow: 'Export', title: 'Berichte als <i>PDF</i>' },
@@ -524,7 +526,7 @@ document.getElementById('nav').innerHTML = SECTIONS.filter(s => !s.sub).map(s =>
 function toggleDiss() { dissOpen = !document.getElementById('nsub').classList.contains('open'); updateNavSub(); }
 function updateNavSub() { const open = dissOpen === null ? DISS_IDS.includes(currentSection) : dissOpen; document.getElementById('nsub').classList.toggle('open', open); document.querySelector('nav button[data-s=dashboard]').classList.toggle('expanded', open); }
 
-let data = { meilensteine: [], termine: [], kontakte: [], doku: [], journals: [], auswahl: [], pubs: [], settings: {}, iv: [], gtd: [], lehre: [], jpV: [], jpE: [], lv: [], lvG: [], lvP: [], lvE: [], mt: [], kz: [], tg: [], ka: [], af: [], ab: [], smT: [], smB: [] };
+let data = { lit: [], meilensteine: [], termine: [], kontakte: [], doku: [], journals: [], auswahl: [], pubs: [], settings: {}, iv: [], gtd: [], lehre: [], jpV: [], jpE: [], lv: [], lvG: [], lvP: [], lvE: [], mt: [], kz: [], tg: [], ka: [], af: [], ab: [], smT: [], smB: [] };
 
 /* ---------- Supabase ---------- */
 function setSync(s) {
@@ -534,7 +536,7 @@ function setSync(s) {
 async function loadAll() {
   setSync('loading');
   try {
-    const [m, t, k, d, jn, ja, pb, st, iv, gp, le, jv, je, l1, l2, l3, l4, mt, kz, tg, ka, af, ab, smT, smB] = await Promise.all([
+    const [m, t, k, d, jn, ja, pb, st, iv, gp, le, jv, je, l1, l2, l3, l4, mt, kz, tg, ka, af, ab, smT, smB, lit] = await Promise.all([
       sb.from('meilensteine').select('*').order('created_at'),
       sb.from('termine').select('*').order('datum'),
       sb.from('kontakte').select('*').order('name'),
@@ -559,9 +561,10 @@ async function loadAll() {
       sb.from('abschlussarbeiten_feedback').select('*').order('eingang', { ascending: false }),
       sb.from('abschlussarbeiten_betreuung').select('*').order('name'),
       sb.from('social_themen').select('*').order('sort'),
-      sb.from('social_beitraege').select('*').order('datum', { ascending: false })
+      sb.from('social_beitraege').select('*').order('datum', { ascending: false }),
+      sb.from('literatur').select('*').order('created_at')
     ]);
-    data.smT = smT.data || []; data.smB = smB.data || [];
+    data.lit = lit.data || []; data.smT = smT.data || []; data.smB = smB.data || [];
     data.meilensteine = m.data || []; data.termine = t.data || []; data.kontakte = k.data || []; data.doku = d.data || []; data.journals = jn.data || []; data.auswahl = ja.data || []; data.pubs = pb.data || []; data.iv = iv.data || []; data.gtd = gp.data || []; data.lehre = le.data || []; data.jpV = jv.data || []; data.jpE = je.data || []; data.lv = l1.data || []; data.lvG = l2.data || []; data.lvP = l3.data || []; data.lvE = l4.data || []; data.mt = mt.data || []; data.kz = kz.data || []; data.tg = tg.data || []; data.ka = ka.data || []; data.af = af.data || []; data.ab = ab.data || []; data.settings = Object.fromEntries((st.data || []).map(x => [x.key, x.value]));
     setSync(m.error || t.error || k.error || d.error || gp.error || le.error || jv.error || je.error || l1.error || l4.error ? 'error' : 'ok');
   } catch (e) { setSync('error'); console.error(e); }
@@ -576,7 +579,7 @@ async function upsertItem(table, obj) {
 async function deleteItem(list, id) {
   if (!confirm('Wirklich löschen?')) return;
   setSync('loading');
-  const tbl = { doku: 'dokumentenanalyse', pubs: 'publikationen', gtd: 'gtd_projekte', lehre: 'lehre_einsaetze', jpV: 'jahresplan_vorlagen', jpE: 'jahresplan_eintraege', lvG: 'lv_gruppen', lvP: 'lv_pruefungen', lvE: 'lv_einheiten', mt: 'meeting_notizen', af: 'abschlussarbeiten_feedback', ab: 'abschlussarbeiten_betreuung', smT: 'social_themen', smB: 'social_beitraege' }[list] || list;
+  const tbl = { doku: 'dokumentenanalyse', pubs: 'publikationen', gtd: 'gtd_projekte', lehre: 'lehre_einsaetze', jpV: 'jahresplan_vorlagen', jpE: 'jahresplan_eintraege', lvG: 'lv_gruppen', lvP: 'lv_pruefungen', lvE: 'lv_einheiten', mt: 'meeting_notizen', af: 'abschlussarbeiten_feedback', ab: 'abschlussarbeiten_betreuung', smT: 'social_themen', smB: 'social_beitraege', lit: 'literatur' }[list] || list;
   const { error } = await sb.from(tbl).delete().eq('id', id);
   if (!error) { data[list] = data[list].filter(x => x.id !== id); renderCurrent(); }
   setSync(error ? 'error' : 'ok');
@@ -623,9 +626,9 @@ function renderCurrent() {
   document.getElementById('page-eyebrow').textContent = s.eyebrow;
   document.getElementById('page-title').innerHTML = s.title;
   const act = document.getElementById('topbar-actions'), el = document.getElementById('content');
-  const add = { meilensteine: ['openMeilensteinModal()','Meilenstein'], termine: ['openTerminModal()','Termin'], kontakte: ['openKontaktModal()','Kontakt'], doku: ['openDokuModal()','Einheit'], pub: ['openPubModal()','Publikation'], iv: ['openIvModal()','Interview'], gtd: ['openGtdModal()','Projekt'], aufgaben: ['openTdAdd()','Aufgabe'], lehre: ['lehreAdd()', lehreTab === 'monat' ? 'Einsatz' : lvOpen ? 'Einheit' : 'Lehrveranstaltung'], jahresplan: ['openJpModal()','Aufgabe'], meetings: ['openMeetingModal()','Meetingnotiz'], social: ['openThemaModal()','Eigenes Thema'], arbeiten: afTab === 'betreuung' ? ['openAbModal()','Person'] : ['openAfModal()','Feedback'] }[currentSection];
+  const add = { meilensteine: ['openMeilensteinModal()','Meilenstein'], termine: ['openTerminModal()','Termin'], kontakte: ['openKontaktModal()','Kontakt'], doku: ['openDokuModal()','Einheit'], pub: ['openPubModal()','Publikation'], lesen: ['openLitModal()','Literatur'], iv: ['openIvModal()','Interview'], gtd: ['openGtdModal()','Projekt'], aufgaben: ['openTdAdd()','Aufgabe'], lehre: ['lehreAdd()', lehreTab === 'monat' ? 'Einsatz' : lvOpen ? 'Einheit' : 'Lehrveranstaltung'], jahresplan: ['openJpModal()','Aufgabe'], meetings: ['openMeetingModal()','Meetingnotiz'], social: ['openThemaModal()','Eigenes Thema'], arbeiten: afTab === 'betreuung' ? ['openAbModal()','Person'] : ['openAfModal()','Feedback'] }[currentSection];
   act.innerHTML = (add ? `<button class="btn btn-primary" onclick="${add[0]}">${icon('plus').replace('<svg','<svg width="16" height="16"')} ${add[1]}</button>` : '') + (currentSection === 'start' ? '<button class="btn btn-ghost mobile-logout" onclick="logout()">Abmelden</button>' : '');
-  ({ start: renderStart, aufgaben: renderAufgaben, gtd: renderGtd, lehre: renderLehre, jahresplan: renderJahresplan, meetings: renderMeetings, social: renderSocial, kennzahlen: renderKennzahlen, arbeiten: renderArbeiten, dashboard: renderDashboard, meilensteine: renderMeilensteine, gantt: renderGantt, termine: renderTermine, kontakte: renderKontakte, doku: renderDoku, pub: renderPub, berichte: renderBerichte, iv: renderIv })[currentSection](el);
+  ({ start: renderStart, aufgaben: renderAufgaben, gtd: renderGtd, lehre: renderLehre, jahresplan: renderJahresplan, meetings: renderMeetings, social: renderSocial, kennzahlen: renderKennzahlen, arbeiten: renderArbeiten, dashboard: renderDashboard, meilensteine: renderMeilensteine, gantt: renderGantt, termine: renderTermine, kontakte: renderKontakte, doku: renderDoku, pub: renderPub, lesen: renderLesen, berichte: renderBerichte, iv: renderIv })[currentSection](el);
 }
 
 /* ---------- Dashboard ---------- */
@@ -707,6 +710,7 @@ function renderDashboard(el) {
     <div class="kpi"><div class="eyebrow">Termine</div><div class="v">${upcoming.length}</div><div class="s">${upcoming[0] ? 'Nächster: ' + fmtDate(upcoming[0].datum) : 'keine anstehenden'}</div></div>
   </div>
 
+  ${litTodayHtml(true)}
   <div class="card-head" style="margin:22px 2px 12px"><h3>Vier <i>Datenströme</i> · Triangulation</h3><span class="num">M2a – M2d</span></div>
   <div class="streams">
     ${STREAMS.map(st => { const s = streamStats(st); const isDoc = st.key === 'Dokumentenanalyse'; const ziel = isDoc ? data.doku.length : st.ziel; const n = isDoc ? data.doku.filter(x => x.status === 'abgeschlossen').length : s.done; if (isDoc) { s.zug = data.doku.filter(x => x.status === 'in Arbeit').length; s.ang = 0; } const cells = Math.min(ziel, 40); st = { ...st, ziel };
@@ -1407,6 +1411,207 @@ function rInterviews() {
   const S = ivStats();
   return `<p class="small">${S.n} Interviews · ${Math.floor(S.tot / 60)} h ${S.tot % 60} min Audiomaterial · Ø ${S.avg} min (${S.min}–${S.max} min)</p>
   <table><thead><tr><th>Code</th><th>Setting</th><th>Datum</th><th>Dauer</th><th>Modus</th>${IV_STEPS.map(([, l]) => `<th>${l}</th>`).join('')}</tr></thead><tbody>${I.map(x => `<tr><td class="code">${esc(x.ip)}</td><td>${esc(x.setting || '—')}</td><td>${fmtDate(x.datum)}</td><td>${x.dauer_min ? x.dauer_min + ' min' : '—'}</td><td>${esc(x.modus || '—')}</td>${IV_STEPS.map(([k]) => `<td>${x[k] ? '<span class="pill g">ja</span>' : '<span class="pill">offen</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+}
+
+
+/* ---------- Dissertation: Lektüre / Lesepfad ---------- */
+const LIT_SPUREN = ['Methode', 'Theorie', 'Forschungsstand'];
+const LIT_CLUSTER = [
+  { k: 'Experience Sampling', s: 'Methode', c: '#FF9E1B' },
+  { k: 'Reflexive Thematische Analyse', s: 'Methode', c: '#FFB859' },
+  { k: 'Dokumentenanalyse', s: 'Methode', c: '#e8c07a' },
+  { k: 'Interviews & Fokusgruppen', s: 'Methode', c: '#d98f4e' },
+  { k: 'Triangulation & Güte', s: 'Methode', c: '#b98a5c' },
+  { k: 'Klinische Kompetenz', s: 'Theorie', c: '#c79bf0' },
+  { k: 'Not-Invented-Here', s: 'Theorie', c: '#a88be8' },
+  { k: 'Constructive Alignment', s: 'Theorie', c: '#7aa7d6' },
+  { k: 'Kirkpatrick', s: 'Theorie', c: '#9bc1e8' },
+  { k: 'Clinical Assessment', s: 'Forschungsstand', c: '#5fc39a' },
+  { k: 'Sonstiges', s: 'Forschungsstand', c: '#a3b0ba' }
+];
+// Wochenrhythmus: Wochentag (0 = So) -> Thema und Cluster; Joker = alles Offene, "jetzt" zuerst
+const LIT_WOCHE = {
+  1: { t: 'Methode · Erhebung', cl: ['Experience Sampling', 'Interviews & Fokusgruppen'] },
+  2: { t: 'Methode · Auswertung', cl: ['Reflexive Thematische Analyse', 'Dokumentenanalyse', 'Triangulation & Güte'] },
+  3: { t: 'Forschungsstand', cl: ['Clinical Assessment', 'Sonstiges'] },
+  4: { t: 'Theorie · Buchkapitel', cl: ['Klinische Kompetenz', 'Not-Invented-Here', 'Constructive Alignment', 'Kirkpatrick'] },
+  5: { t: 'Joker · Rückstau', cl: null },
+  6: { t: 'Wochenende · optional', cl: null },
+  0: { t: 'Wochenende · optional', cl: null }
+};
+const LIT_PRIO = { jetzt: ['Jetzt', 'b-orange', 0], bald: ['Bald', 'b-blue', 1], spaeter: ['Später', 'b-gray', 2] };
+const LIT_STATUS = { 'Zu lesen': 'b-gray', 'Am Lesen': 'b-blue', 'Gelesen': 'b-green' };
+let litSpur = 'Alle', litFilter = 'offen', litQuery = '', litSkip = 0;
+const litCl = k => LIT_CLUSTER.find(c => c.k === k) || LIT_CLUSTER[LIT_CLUSTER.length - 1];
+const litJs = id => esc(id).replace(/'/g, "\\'");
+const litTodayIso = () => isoDay(new Date());
+function litCite(x) { return `${esc(x.autor || 'o. A.')}${x.jahr ? ' (' + x.jahr + ')' : ''}`; }
+function litRank(a, b) {
+  const st = x => x.status === 'Am Lesen' ? 0 : 1, pr = x => (LIT_PRIO[x.prioritaet] || LIT_PRIO.bald)[2];
+  return st(a) - st(b) || pr(a) - pr(b) || (a.sort || 0) - (b.sort || 0) || String(a.created_at || '').localeCompare(String(b.created_at || ''));
+}
+function litSuggestions() {
+  const open = data.lit.filter(x => x.status !== 'Gelesen').sort(litRank);
+  const w = LIT_WOCHE[new Date().getDay()];
+  const pool = w.cl ? open.filter(x => w.cl.includes(litCl(x.cluster).k)) : open;
+  return pool.length ? pool.concat(open.filter(x => !pool.includes(x))) : open;
+}
+function litWeekStart() { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; }
+function litStreak() {
+  const days = new Set(data.lit.filter(x => x.gelesen_am).map(x => x.gelesen_am));
+  const d = new Date(); d.setHours(12, 0, 0, 0);
+  if (!days.has(isoDay(d))) d.setDate(d.getDate() - 1);
+  let n = 0;
+  for (let i = 0; i < 400; i++) {
+    const wd = d.getDay();
+    if (wd !== 0 && wd !== 6) { if (days.has(isoDay(d))) n++; else break; }
+    else if (days.has(isoDay(d))) n++;
+    d.setDate(d.getDate() - 1);
+  }
+  return n;
+}
+function litTodayHtml(compact) {
+  const w = LIT_WOCHE[new Date().getDay()], sug = litSuggestions(), today = litTodayIso();
+  const doneToday = data.lit.filter(x => x.gelesen_am === today);
+  const x = sug.length ? sug[litSkip % sug.length] : null;
+  const head = `<div class="eyebrow">Heute · ${new Date().toLocaleDateString('de-DE', { weekday: 'long' })} · ${esc(w.t)}</div>`;
+  if (doneToday.length && compact) return `<div class="card" style="border-color:rgba(95,195,154,.4)">${head}<div style="margin-top:6px;font-size:14px"><b style="color:var(--green)">✓ Heute gelesen:</b> ${doneToday.map(d => esc(d.titel)).join(' · ')}</div><button class="btn btn-ghost" style="margin-top:10px" onclick="showSection('lesen')">Zur Lektüre</button></div>`;
+  if (!x) return `<div class="card">${head}<div class="empty" style="padding:14px 0">Leseliste ist leer – lege über „+ Literatur“ Papers und Buchkapitel an.</div></div>`;
+  const cl = litCl(x.cluster);
+  return `<div class="card" style="border-color:${cl.c}66">
+    ${head}
+    ${doneToday.length ? `<div style="font-size:12.5px;color:var(--green);margin-top:4px">✓ Heute schon gelesen: ${doneToday.map(d => esc(d.titel)).join(' · ')} – alles Weitere ist Bonus.</div>` : ''}
+    <div style="display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap"><span class="badge" style="color:${cl.c};border-color:${cl.c}66">${esc(cl.k)}</span>${(() => { const p = LIT_PRIO[x.prioritaet] || LIT_PRIO.bald; return `<span class="badge ${p[1]}">${p[0]}</span>`; })()}<span class="badge ${LIT_STATUS[x.status] || 'b-gray'}">${esc(x.status)}</span><span class="dim" style="font-size:12px">${esc(x.art || '')}</span></div>
+    <h3 style="margin:10px 0 2px;font-size:19px">${esc(x.titel)}${x.abschnitt ? ` <span class="dim" style="font-size:14px">· ${esc(x.abschnitt)}</span>` : ''}</h3>
+    <div class="dim" style="font-size:13px">${litCite(x)}${x.bezug ? ' · Bezug: ' + esc(x.bezug) : ''}</div>
+    <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+      <button class="btn btn-primary" onclick="openLitDone('${litJs(x.id)}')">✓ Gelesen · Exzerpt</button>
+      ${x.status === 'Zu lesen' ? `<button class="btn btn-ghost" onclick="litSetStatus('${litJs(x.id)}','Am Lesen')">Beginnen</button>` : ''}
+      ${x.link ? `<a class="btn btn-ghost" href="${esc(x.link)}" target="_blank" rel="noopener">Öffnen ↗</a>` : ''}
+      ${sug.length > 1 ? `<button class="btn btn-ghost" onclick="litSkip++;renderCurrent()">Anderer Vorschlag (${(litSkip % sug.length) + 1}/${sug.length})</button>` : ''}
+      ${compact ? `<button class="btn btn-ghost" onclick="showSection('lesen')">Zur Lektüre</button>` : ''}
+    </div></div>`;
+}
+function renderLesen(el) {
+  const L = data.lit, ws = litWeekStart(), today = litTodayIso();
+  const week = L.filter(x => x.gelesen_am && new Date(x.gelesen_am + 'T12:00:00') >= ws);
+  const open = L.filter(x => x.status !== 'Gelesen'), streak = litStreak();
+  const dayDone = i => { const d = new Date(ws); d.setDate(d.getDate() + i); return L.some(x => x.gelesen_am === isoDay(d)); };
+  const wdNow = (new Date().getDay() + 6) % 7;
+  el.innerHTML = litTodayHtml(false) + `
+  <div class="kpis">
+    <div class="kpi"><div class="eyebrow">Diese Woche</div><div class="v">${week.length}<small> / 5</small></div><div class="s">Ziel: ein Text pro Arbeitstag</div></div>
+    <div class="kpi"><div class="eyebrow">Serie</div><div class="v">${streak}<small> ${streak === 1 ? 'Tag' : 'Tage'}</small></div><div class="s">Arbeitstage in Folge (Wochenende pausiert)</div></div>
+    <div class="kpi"><div class="eyebrow">Offen</div><div class="v">${open.length}</div><div class="s">${open.filter(x => x.prioritaet === 'jetzt').length} mit Priorität „Jetzt“ · ${open.filter(x => x.status === 'Am Lesen').length} angefangen</div></div>
+    <div class="kpi"><div class="eyebrow">Gelesen</div><div class="v">${L.length - open.length}<small> / ${L.length}</small></div><div class="s">${L.filter(x => x.kernaussage).length} mit Exzerpt</div></div>
+  </div>
+  <div class="card"><div class="card-head"><h3>Wochen<i>rhythmus</i></h3><span class="num">Mo – Fr</span></div>
+    <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px">${[1, 2, 3, 4, 5].map((wd, i) => `<div style="border:1px solid ${i === wdNow ? 'var(--orange)' : 'var(--line-2)'};border-radius:10px;padding:10px;${i === wdNow ? 'background:rgba(255,158,27,.07)' : ''}">
+      <div style="display:flex;justify-content:space-between;font:500 11px var(--mono);letter-spacing:.06em;color:var(--dim)"><span>${['MO', 'DI', 'MI', 'DO', 'FR'][i]}</span><span style="color:var(--green)">${dayDone(i) ? '✓' : ''}</span></div>
+      <div style="font-size:13px;margin-top:4px">${esc(LIT_WOCHE[wd].t)}</div></div>`).join('')}</div>
+    <div class="dim" style="font-size:12px;margin-top:10px">Der Tagesvorschlag nimmt aus dem Thema des Tages zuerst Angefangenes, dann Priorität „Jetzt“. Ist im Tagesthema nichts offen, kommt das Wichtigste aus allen Clustern. Bücher am besten in Kapitel teilen – ein Kapitel zählt wie ein Paper.</div>
+  </div>
+  <div class="card-head" style="margin:22px 2px 12px"><h3>Cluster <i>&amp; Fortschritt</i></h3><span class="num">${LIT_SPUREN.join(' · ')}</span></div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-bottom:18px">${LIT_CLUSTER.filter(c => c.k !== 'Sonstiges' || L.some(x => litCl(x.cluster).k === 'Sonstiges')).map(c => {
+    const l = L.filter(x => litCl(x.cluster).k === c.k), g = l.filter(x => x.status === 'Gelesen').length;
+    return `<div class="card" style="margin:0;padding:12px 14px;border-left:3px solid ${c.c};cursor:pointer" onclick="litQuery='${litJs(c.k)}';litFilter='alle';renderCurrent()">
+      <div class="dim" style="font:11px var(--mono);letter-spacing:.06em">${c.s.toUpperCase()}</div><div style="font-size:14px;margin:2px 0 8px">${esc(c.k)}</div>
+      <div class="bar" style="height:6px"><div style="width:${l.length ? g / l.length * 100 : 0}%;background:${c.c}"></div></div>
+      <div class="dim" style="font-size:12px;margin-top:6px">${g} / ${l.length} gelesen${l.filter(x => x.status !== 'Gelesen' && x.prioritaet === 'jetzt').length ? ' · ' + l.filter(x => x.status !== 'Gelesen' && x.prioritaet === 'jetzt').length + ' jetzt' : ''}</div></div>`; }).join('')}</div>
+  <div class="filters">
+    <input class="search" style="margin:0;flex:1 1 220px" placeholder="Titel, Autor:in, Cluster oder Bezug suchen" value="${esc(litQuery)}" oninput="litQuery=this.value;renderLitBody()">
+    ${['Alle', ...LIT_SPUREN].map(x => `<button class="chip ${x === litSpur ? 'on' : ''}" onclick="litSpur='${x}';renderCurrent()">${x}</button>`).join('')}
+    <span class="seg">${[['offen', 'Offen'], ['gelesen', 'Gelesen'], ['alle', 'Alle']].map(([k, t]) => `<button class="${litFilter === k ? 'on' : ''}" onclick="litFilter='${k}';renderCurrent()">${t}</button>`).join('')}</span>
+  </div>
+  <div id="lit-body"></div>
+  <div class="dim" style="font-size:12px;margin-top:10px">Priorität und Status lassen sich direkt in der Tabelle per Klick weiterschalten. Klick auf den Titel öffnet alle Angaben samt Exzerpt.</div>`;
+  renderLitBody();
+}
+function renderLitBody() {
+  const el = document.getElementById('lit-body'); if (!el) return;
+  const q = litQuery.trim().toLowerCase();
+  const v = data.lit.filter(x => (litSpur === 'Alle' || litCl(x.cluster).s === litSpur) &&
+    (litFilter === 'alle' || (litFilter === 'gelesen') === (x.status === 'Gelesen')) &&
+    (!q || [x.titel, x.autor, x.cluster, x.bezug, x.abschnitt, x.jahr].join(' ').toLowerCase().includes(q)))
+    .sort((a, b) => litFilter === 'gelesen' ? String(b.gelesen_am || '').localeCompare(String(a.gelesen_am || '')) : litRank(a, b));
+  if (!v.length) { el.innerHTML = '<div class="empty">Keine Einträge in dieser Auswahl.</div>'; return; }
+  el.innerHTML = `<div class="card" style="padding:0"><div class="table-wrap"><table><thead><tr><th>Text</th><th>Cluster</th><th>Art</th><th>Priorität</th><th>Status</th><th>Bezug</th><th>Gelesen</th></tr></thead><tbody>
+  ${v.map(x => { const c = litCl(x.cluster), p = LIT_PRIO[x.prioritaet] || LIT_PRIO.bald; return `<tr>
+    <td><a href="#" style="color:var(--text);text-decoration:none" onclick="event.preventDefault();openLitModal('${litJs(x.id)}')">${esc(x.titel)}${x.abschnitt ? ` <span class="dim">· ${esc(x.abschnitt)}</span>` : ''}</a><div class="dim" style="font-size:12px">${litCite(x)}${x.kernaussage ? ' · ✎ Exzerpt' : ''}</div></td>
+    <td><span class="badge" style="color:${c.c};border-color:${c.c}66">${esc(c.k)}</span></td>
+    <td style="font-size:12.5px">${esc(x.art || '—')}</td>
+    <td><span class="badge ${p[1]}" style="cursor:pointer" title="Klick: Priorität wechseln" onclick="litCyclePrio('${litJs(x.id)}')">${p[0]}</span></td>
+    <td><span class="badge ${LIT_STATUS[x.status] || 'b-gray'}" style="cursor:pointer" title="Klick: Status weiterschalten" onclick="litCycleStatus('${litJs(x.id)}')">${esc(x.status || 'Zu lesen')}</span></td>
+    <td style="font-size:12.5px">${esc(x.bezug || '—')}</td>
+    <td style="white-space:nowrap;font-size:12.5px">${x.gelesen_am ? fmtDate(x.gelesen_am) : '—'}</td></tr>`; }).join('')}
+  </tbody></table></div></div>`;
+}
+async function litSave(obj) {
+  if (await upsertItem('literatur', obj)) { const o = data.lit.find(i => i.id === obj.id); if (o) Object.assign(o, obj); else data.lit.push(obj); return true; }
+  return false;
+}
+async function litSetStatus(id, st) {
+  const x = data.lit.find(i => i.id === id); if (!x) return;
+  if (st === 'Gelesen') return openLitDone(id);
+  if (await litSave({ ...x, status: st, gelesen_am: st === 'Gelesen' ? x.gelesen_am : null })) renderCurrent();
+}
+function litCycleStatus(id) { const x = data.lit.find(i => i.id === id); const o = ['Zu lesen', 'Am Lesen', 'Gelesen']; litSetStatus(id, o[(o.indexOf(x.status) + 1) % 3]); }
+async function litCyclePrio(id) {
+  const x = data.lit.find(i => i.id === id); const o = ['jetzt', 'bald', 'spaeter'];
+  if (await litSave({ ...x, prioritaet: o[(o.indexOf(x.prioritaet) + 1) % 3] })) renderLitBody();
+}
+function openLitDone(id) {
+  const x = data.lit.find(i => i.id === id); if (!x) return;
+  showModal(`<div class="eyebrow">Gelesen · Kurzexzerpt</div><h3>${esc(x.titel)}</h3><div class="dim" style="font-size:13px;margin:-4px 0 12px">${litCite(x)}${x.abschnitt ? ' · ' + esc(x.abschnitt) : ''}</div>
+  <form class="form-grid" onsubmit="saveLitDone(event,'${litJs(x.id)}')">
+    <div class="fg full"><label>Kernaussage (1–3 Sätze)</label><textarea name="kernaussage" placeholder="Was ist die zentrale Aussage?">${esc(x.kernaussage)}</textarea></div>
+    <div class="fg full"><label>Relevanz für meine Dissertation</label><textarea name="relevanz" placeholder="Wofür verwende ich das? Kapitel, Forschungsfrage, Paper …">${esc(x.relevanz)}</textarea></div>
+    <div class="fg full"><label>Zitate &amp; Seiten</label><textarea name="notizen" placeholder="Wörtliche Zitate mit Seitenzahl, offene Fragen">${esc(x.notizen)}</textarea></div>
+    <div class="fg"><label>Gelesen am</label><input type="date" name="gelesen_am" value="${x.gelesen_am || litTodayIso()}"></div>
+    <div class="form-actions"><button type="button" class="btn btn-ghost" onclick="requestCloseModal()">Abbrechen</button><button class="btn btn-primary" type="submit">Als gelesen speichern</button></div>
+  </form>`);
+}
+async function saveLitDone(e, id) {
+  e.preventDefault(); const f = new FormData(e.target), x = data.lit.find(i => i.id === id), tx = k => String(f.get(k) || '').trim() || null;
+  if (await litSave({ ...x, status: 'Gelesen', gelesen_am: f.get('gelesen_am') || litTodayIso(), kernaussage: tx('kernaussage'), relevanz: tx('relevanz'), notizen: tx('notizen') })) { litSkip = 0; closeModal(); renderCurrent(); }
+}
+function openLitModal(id) {
+  const x = id ? data.lit.find(i => i.id === id) : null, d = x || { art: 'Paper', status: 'Zu lesen', prioritaet: 'bald', cluster: (LIT_WOCHE[new Date().getDay()].cl || ['Clinical Assessment'])[0] };
+  showModal(`<div class="eyebrow">Dissertation · Lektüre</div><h3>${x ? esc(x.titel) : 'Literatur hinzufügen'}</h3>
+  <form class="form-grid" onsubmit="saveLit(event, ${x ? `'${litJs(x.id)}'` : 'null'})">
+    <div class="fg full"><label>Titel *</label><input name="titel" required value="${esc(d.titel)}"></div>
+    <div class="fg"><label>Autor:innen</label><input name="autor" value="${esc(d.autor)}" placeholder="z. B. Braun & Clarke"></div>
+    <div class="fg"><label>Jahr</label><input type="number" name="jahr" min="1900" max="2100" value="${d.jahr ?? ''}"></div>
+    <div class="fg"><label>Art</label><select name="art" onchange="document.getElementById('lit-kap').style.display=this.value==='Buch'&&${!x}?'':'none'">${['Paper', 'Buch', 'Buchkapitel', 'Sonstiges'].map(a => `<option ${d.art === a ? 'selected' : ''}>${a}</option>`).join('')}</select></div>
+    <div class="fg"><label>Cluster</label><select name="cluster">${LIT_SPUREN.map(s => `<optgroup label="${s}">${LIT_CLUSTER.filter(c => c.s === s).map(c => `<option ${litCl(d.cluster).k === c.k ? 'selected' : ''}>${esc(c.k)}</option>`).join('')}</optgroup>`).join('')}</select></div>
+    <div class="fg"><label>Kapitel / Abschnitt</label><input name="abschnitt" value="${esc(d.abschnitt)}" placeholder="z. B. Kap. 3 oder S. 45–80"></div>
+    <div class="fg" id="lit-kap" style="display:${!x && d.art === 'Buch' ? '' : 'none'}"><label>In Kapitel aufteilen (Anzahl)</label><input type="number" name="kapitel" min="0" max="40" placeholder="leer = als Ganzes"></div>
+    <div class="fg"><label>Priorität</label><select name="prioritaet">${Object.entries(LIT_PRIO).map(([k, p]) => `<option value="${k}" ${d.prioritaet === k ? 'selected' : ''}>${p[0]}</option>`).join('')}</select></div>
+    <div class="fg"><label>Status</label><select name="status">${Object.keys(LIT_STATUS).map(s => `<option ${d.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
+    <div class="fg"><label>Gelesen am</label><input type="date" name="gelesen_am" value="${d.gelesen_am || ''}"></div>
+    <div class="fg full"><label>Bezug (Forschungsfrage, Meilenstein, Paper, Kapitel)</label><input name="bezug" value="${esc(d.bezug)}" placeholder="z. B. F2a · M2c · Paper 1"></div>
+    <div class="fg full"><label>Link (DOI, Zotero, PDF)</label><input name="link" value="${esc(d.link)}"></div>
+    <div class="fg full"><label>Kernaussage</label><textarea name="kernaussage">${esc(d.kernaussage)}</textarea></div>
+    <div class="fg full"><label>Relevanz für meine Dissertation</label><textarea name="relevanz">${esc(d.relevanz)}</textarea></div>
+    <div class="fg full"><label>Zitate, Seiten, Notizen</label><textarea name="notizen">${esc(d.notizen)}</textarea></div>
+    <div class="form-actions">${x ? `<button type="button" class="btn btn-ghost" style="margin-right:auto;color:var(--red)" onclick="closeModal();deleteItem('lit','${litJs(x.id)}')">Löschen</button>` : ''}<button type="button" class="btn btn-ghost" onclick="requestCloseModal()">Abbrechen</button><button class="btn btn-primary" type="submit">Speichern</button></div>
+  </form>`);
+}
+async function saveLit(e, id) {
+  e.preventDefault(); const f = new FormData(e.target), tx = k => String(f.get(k) || '').trim() || null;
+  const cl = litCl(f.get('cluster'));
+  const base = { titel: tx('titel'), autor: tx('autor'), jahr: f.get('jahr') ? +f.get('jahr') : null, art: f.get('art'), cluster: cl.k, typ: cl.s, abschnitt: tx('abschnitt'),
+    prioritaet: f.get('prioritaet'), status: f.get('status'), gelesen_am: f.get('gelesen_am') || (f.get('status') === 'Gelesen' ? litTodayIso() : null),
+    bezug: tx('bezug'), link: tx('link'), kernaussage: tx('kernaussage'), relevanz: tx('relevanz'), notizen: tx('notizen') };
+  const n = !id && base.art === 'Buch' ? parseInt(f.get('kapitel')) || 0 : 0;
+  if (n > 0) {
+    const rows = Array.from({ length: n }, (_, i) => ({ ...base, id: uid(), art: 'Buchkapitel', abschnitt: 'Kap. ' + (i + 1), sort: i + 1 }));
+    setSync('loading'); const { error } = await sb.from('literatur').insert(rows); setSync(error ? 'error' : 'ok');
+    if (error) { alert('Fehler beim Speichern: ' + error.message); return; }
+    data.lit.push(...rows); closeModal(); renderCurrent(); return;
+  }
+  const obj = { ...(id ? data.lit.find(i => i.id === id) : { sort: 0 }), ...base, id: id || uid() };
+  if (await litSave(obj)) { closeModal(); renderCurrent(); }
 }
 
 /* ---------- Modal ---------- */
@@ -2679,7 +2884,7 @@ async function login(e) {
   if (!ALLOWED.includes((d.user.email || '').toLowerCase())) { await sb.auth.signOut(); showLogin('Dieses Konto hat keinen Zugriff auf das Cockpit.'); return; }
   e.target.reset(); document.getElementById('login').style.display = 'none'; await start();
 }
-async function logout() { await sb.auth.signOut(); data = { meilensteine: [], termine: [], kontakte: [], doku: [], journals: [], auswahl: [], pubs: [], settings: {}, iv: [], gtd: [], lehre: [], jpV: [], jpE: [], lv: [], lvG: [], lvP: [], lvE: [], mt: [], kz: [], tg: [], ka: [], af: [], ab: [], smT: [], smB: [] }; document.getElementById('content').innerHTML = ''; showLogin(); }
+async function logout() { await sb.auth.signOut(); data = { lit: [], meilensteine: [], termine: [], kontakte: [], doku: [], journals: [], auswahl: [], pubs: [], settings: {}, iv: [], gtd: [], lehre: [], jpV: [], jpE: [], lv: [], lvG: [], lvP: [], lvE: [], mt: [], kz: [], tg: [], ka: [], af: [], ab: [], smT: [], smB: [] }; document.getElementById('content').innerHTML = ''; showLogin(); }
 async function start() { document.getElementById('content').innerHTML = '<div class="loading"><div class="spinner"></div> Lade Daten…</div>'; await loadAll(); renderCurrent(); tdLoad(); }
 (async () => {
   const { data: { session } } = await sb.auth.getSession();
