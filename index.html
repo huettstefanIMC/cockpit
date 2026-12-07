@@ -1634,7 +1634,8 @@ const ZOT_ALIAS = [['experience sampling', 'Experience Sampling'], ['esm', 'Expe
   ['klinische kompetenz', 'Klinische Kompetenz'], ['not invented', 'Not-Invented-Here'], ['constructive alignment', 'Constructive Alignment'], ['kirkpatrick', 'Kirkpatrick'],
   ['clinical reasoning', 'Clinical Assessment'], ['praxis', 'Clinical Assessment'], ['lehre', 'Clinical Assessment'], ['clinical assessment', 'Clinical Assessment']];
 const zotParents = k => { const out = []; let c = zotCols.find(x => x.key === k); while (c) { out.push(c.data.name); c = c.data.parentCollection ? zotCols.find(x => x.key === c.data.parentCollection) : null; } return out; };
-const zotDesc = k => [k, ...zotCols.filter(c => c.data.parentCollection === k).flatMap(c => zotDesc(c.key))];
+const ZOT_SKIP = ['clinical reasoning'];
+const zotDesc = k => [k, ...zotCols.filter(c => c.data.parentCollection === k && !ZOT_SKIP.includes(c.data.name.toLowerCase())).flatMap(c => zotDesc(c.key))];
 function zotCluster(colNames) {
   for (const n of colNames) { const l = n.toLowerCase(); const a = ZOT_ALIAS.find(([s]) => l.includes(s)); if (a) return a[1]; }
   return (LIT_WOCHE[new Date().getDay()].cl || ['Clinical Assessment'])[0];
