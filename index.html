@@ -388,6 +388,13 @@
   .tdchk.done { background: var(--green); border-color: var(--green); color: #0d1a14; }
   .tdrow.gone { opacity: .35; text-decoration: line-through; }
   .tdlbl { font: 500 10.5px var(--mono); color: var(--blue); letter-spacing: .04em; }
+  .klziele { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .klziel { text-align: left; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--line-2); background: none; color: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 2px; font: 500 13px var(--sans); }
+  .klziel span { font-size: 11.5px; color: var(--muted); font-weight: 400; }
+  .klziel.on { background: var(--orange-soft); border-color: rgba(255,158,27,.55); }
+  .klziel.warn.on { border-color: var(--red); background: none; }
+  .klbanner { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: space-between; padding: 11px 14px; margin-bottom: 12px; border-radius: 10px; border: 1px solid rgba(255,158,27,.4); background: var(--orange-soft); font-size: 13px; }
+  .klbanner.ok { border-color: rgba(95,195,154,.45); background: none; color: var(--green); }
   .tdadd { display: grid; grid-template-columns: 1fr 150px 190px auto; gap: 8px; margin-bottom: 14px; }
   @media (max-width: 760px) { .tdadd { grid-template-columns: 1fr 1fr; } .tdadd input[name=content] { grid-column: 1 / -1; } }
   .nextbtn:hover { background: rgba(95,195,154,.1); }
@@ -2923,7 +2930,7 @@ function tdRow(t, showProj) {
   return `<div class="frow tdrow" id="td-${esc(t.id)}" onclick="window.open('https://app.todoist.com/app/task/${encodeURIComponent(t.id)}','_blank')">
     <button type="button" class="tdchk ${pr}" title="Erledigt" onclick="event.stopPropagation();tdClose('${esc(t.id)}')">✓</button>
     <div class="fmain"><div class="tt">${esc(t.content)}</div>${desc || (showProj && p.name) || (t.labels || []).length ? `<div class="ss">${showProj && p.name && !p.inbox_project ? esc(p.name) + (desc ? ' · ' : '') : ''}${desc ? esc(desc.length > 110 ? desc.slice(0, 110) + '…' : desc) : ''}${(t.labels || []).map(l => ' <span class="tdlbl">@' + esc(l) + '</span>').join('')}</div>` : ''}</div>
-    <div class="fside">${tdDueBadge(t)}</div></div>`;
+    <div class="fside">${tdDueBadge(t)}${t.project_id === tdInbox().id ? `<button type="button" class="btn btn-ghost nextbtn" onclick="event.stopPropagation();openKlaeren('${esc(t.id)}')">Klären →</button>` : ''}</div></div>`;
 }
 function tdStatusLine() {
   if (td.error) return `<div class="warnline" style="font-size:12.5px;margin-bottom:10px">Todoist nicht erreichbar: ${esc(td.error)}</div>`;
@@ -2934,7 +2941,7 @@ function tdStartCard() {
   const l = td.loaded ? tdHeute() : [];
   return `<div class="card"><div class="card-head"><h3>Aufgaben <i>heute</i></h3><button class="btn btn-ghost" onclick="tdTab='heute';showSection('aufgaben')">Alle Aufgaben</button></div>
     ${tdStatusLine()}${td.loaded ? (l.length ? l.slice(0, 8).map(t => tdRow(t, true)).join('') + (l.length > 8 ? `<div class="dim" style="font-size:12px;margin-top:8px">+ ${l.length - 8} weitere</div>` : '') : '<div class="empty" style="padding:14px">Für heute ist nichts fällig.</div>') : ''}
-    ${td.loaded ? `<div class="dim" style="font:11px var(--mono);letter-spacing:.06em;margin-top:10px">INBOX: ${td.tasks.filter(t => t.project_id === tdInbox().id).length} · GESAMT OFFEN: ${td.tasks.length}</div>` : ''}</div>`;
+    ${td.loaded ? (() => { const n = tdInboxTasks().length; return `<div style="display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap"><span class="dim" style="font:11px var(--mono);letter-spacing:.06em">INBOX: ${n} · GESAMT OFFEN: ${td.tasks.length}</span>${n ? `<button class="btn btn-primary nextbtn" style="margin-left:auto" onclick="klaerenStart()">Inbox klären (${n}) →</button>` : '<span class="badge b-green" style="margin-left:auto">Inbox leer ✓</span>'}</div>`; })() : ''}</div>`;
 }
 function renderAufgaben(el) {
   const ps = td.projects.filter(p => !p.is_archived && !p.is_deleted).sort((a, b) => (b.inbox_project ? 1 : 0) - (a.inbox_project ? 1 : 0) || (a.child_order || 0) - (b.child_order || 0));
@@ -2956,7 +2963,8 @@ function renderAufgaben(el) {
       <button class="btn btn-primary">Hinzufügen</button>
     </form>
     ${tdStatusLine()}
-    ${td.loaded ? (list.length ? list.map(t => tdRow(t, tdTab === 'heute')).join('') : `<div class="empty">${tdTab === 'heute' ? 'Für heute ist nichts fällig.' : 'Keine offenen Aufgaben.'}</div>`) : ''}
+    ${td.loaded && tdTab === tdInbox().id ? (list.length ? `<div class="klbanner"><div><b>${list.length} ${list.length === 1 ? 'Eintrag' : 'Einträge'} ungeklärt.</b> Nach GTD bleibt nichts in der Inbox – jede Aufgabe bekommt einen Platz.</div><button class="btn btn-primary" onclick="klaerenStart()">Inbox klären →</button></div>` : '<div class="klbanner ok"><b>Inbox leer ✓</b> Alles geklärt.</div>') : ''}
+    ${td.loaded ? (list.length ? list.map(t => tdRow(t, tdTab === 'heute')).join('') : (tdTab === tdInbox().id ? '' : `<div class="empty">${tdTab === 'heute' ? 'Für heute ist nichts fällig.' : 'Keine offenen Aufgaben.'}</div>`)) : ''}
     ${td.at ? `<div class="dim" style="font:11px var(--mono);letter-spacing:.06em;margin-top:12px">STAND ${fmtTime(td.at)} · KLICK AUF EINE AUFGABE ÖFFNET SIE IN TODOIST</div>` : ''}
   </div>`;
 }
@@ -2983,6 +2991,120 @@ async function tdCloseByContent(text) {
   const t = td.tasks.find(x => String(x.content || '').trim().toLowerCase() === s);
   if (t) { try { await tdCall({ action: 'close', id: t.id }); td.tasks = td.tasks.filter(x => x.id !== t.id); if (['start', 'aufgaben'].includes(currentSection)) renderCurrent(); } catch (e) { console.warn('Todoist-Abhaken fehlgeschlagen', e); } }
 }
+/* ---------- GTD-Klärung der Todoist-Inbox: jede Aufgabe bekommt einen Platz, die Inbox wird leer ---------- */
+const GTD_LISTEN = { na: ['Nächste Handlungen'], warten: ['Warten auf'], vielleicht: ['Irgendwann', 'Irgendwann/Vielleicht'], referenz: ['Referenz'] };
+const GTD_FARBEN = { na: 'orange', warten: 'blue', vielleicht: 'grey', referenz: 'sky_blue' };
+const GTD_KONTEXTE = ['Büro', 'PC', 'Telefon', 'Mail', 'Unterwegs', 'Zuhause', 'Besprechung'];
+const GTD_ZIELE = [
+  { k: 'na', t: 'Nächste Handlung', s: 'Konkreter nächster Schritt, mit Kontext' },
+  { k: 'projekt', t: 'Zu Cockpit-Projekt', s: 'Als nächste Handlung eines Projekts' },
+  { k: 'neu', t: 'Neues Projekt', s: 'Braucht mehr als einen Schritt' },
+  { k: 'warten', t: 'Warten auf', s: 'Delegiert, mit Nachfass-Datum' },
+  { k: 'termin', t: 'Termin / Datum', s: 'Muss an einem bestimmten Tag passieren' },
+  { k: 'vielleicht', t: 'Irgendwann/Vielleicht', s: 'Später wieder ansehen' },
+  { k: 'referenz', t: 'Referenz', s: 'Keine Handlung, nur aufheben' },
+  { k: 'erledigt', t: 'Sofort erledigt', s: '2-Minuten-Regel' },
+  { k: 'loeschen', t: 'Löschen', s: 'Nicht relevant' }
+];
+let gtdKl = { id: null, ziel: 'na', kontexte: [] };
+const tdInboxTasks = () => td.tasks.filter(t => t.project_id === tdInbox().id).sort((a, b) => (a.child_order || 0) - (b.child_order || 0));
+async function tdEnsureProject(key) {
+  const namen = GTD_LISTEN[key].map(n => n.toLowerCase());
+  const p = td.projects.find(x => !x.is_archived && !x.is_deleted && namen.includes(String(x.name).trim().toLowerCase()));
+  if (p) return p.id;
+  const r = await tdCall({ action: 'add_project', name: GTD_LISTEN[key][0], color: GTD_FARBEN[key] });
+  if (r.project) td.projects.push(r.project);
+  return r.project.id;
+}
+function openKlaeren(id) {
+  const t = td.tasks.find(x => x.id === id); if (!t) return;
+  const inbox = tdInboxTasks(), pos = inbox.findIndex(x => x.id === id);
+  gtdKl = { id, ziel: gtdKl.id ? gtdKl.ziel : 'na', kontexte: (t.labels || []).filter(l => GTD_KONTEXTE.includes(l)) };
+  if (!['na', 'projekt'].includes(gtdKl.ziel)) gtdKl.ziel = 'na';
+  const projs = data.gtd.filter(p => p.status !== 'erledigt').sort((a, b) => String(a.titel).localeCompare(String(b.titel), 'de'));
+  showModal(`<div class="eyebrow">Inbox klären · GTD${pos >= 0 ? ` · ${pos + 1} von ${inbox.length}` : ''}</div><h3>Was ist das – und was ist der nächste Schritt?</h3>
+  <form class="form-grid" onsubmit="saveKlaeren(event)">
+    <div class="fg full"><label>Aufgabe</label><input name="content" required value="${esc(t.content)}"></div>
+    <div class="fg full"><label>Wohin damit?</label><div class="klziele">${GTD_ZIELE.map(z => `<button type="button" class="klziel ${z.k === gtdKl.ziel ? 'on' : ''} ${z.k === 'loeschen' ? 'warn' : ''}" data-k="${z.k}" onclick="gtdKlZiel('${z.k}')"><b>${z.t}</b><span>${z.s}</span></button>`).join('')}</div></div>
+    <div class="fg full kl-f" data-for="na projekt"><label>Kontext</label><div style="display:flex;gap:6px;flex-wrap:wrap">${GTD_KONTEXTE.map(k => `<button type="button" class="chip ${gtdKl.kontexte.includes(k) ? 'on' : ''}" onclick="gtdKlKontext(this,'${k}')">@${k}</button>`).join('')}</div></div>
+    <div class="fg full kl-f" data-for="projekt"><label>Projekt</label><select name="projekt">${projs.length ? projs.map(p => `<option value="${esc(p.id)}">${esc(p.titel)}${p.bereich ? ' · ' + esc(p.bereich) : ''}</option>`).join('') : '<option value="">Keine offenen Projekte</option>'}</select><span class="dim" style="font-size:12px">Die Aufgabe wird nächste Handlung des Projekts und landet in „Nächste Handlungen“ mit dem Projektnamen in der Beschreibung.</span></div>
+    <div class="fg full kl-f" data-for="neu"><label>Bereich</label><input name="bereich" list="kl-bl" placeholder="z. B. Studiengangsleitung"><datalist id="kl-bl">${GTD_BER.map(b => `<option value="${esc(b)}">`).join('')}</datalist></div>
+    <div class="fg full kl-f" data-for="neu"><label>Erste nächste Handlung</label><input name="naechste" placeholder="Konkreter, sichtbarer erster Schritt"></div>
+    <div class="fg full kl-f" data-for="warten"><label>Wartet auf (Person)</label><input name="person" placeholder="Wer muss liefern?"></div>
+    <div class="fg kl-f" data-for="na projekt"><label>Fällig (optional)</label><input name="due_na" placeholder="z. B. Freitag"></div>
+    <div class="fg kl-f" data-for="warten"><label>Nachfassen am</label><input name="due_warten" value="in 1 Woche"></div>
+    <div class="fg kl-f" data-for="termin"><label>Datum</label><input name="due_termin" placeholder="z. B. 15.12. 9 Uhr"></div>
+    <div class="fg full kl-f" data-for="referenz"><span class="dim" style="font-size:12px">Kommt in die Todoist-Liste „Referenz“ und ist damit aus der Inbox.</span></div>
+    <div class="form-actions">${pos >= 0 && pos < inbox.length - 1 ? `<button type="button" class="btn btn-ghost" style="margin-right:auto" onclick="openKlaeren('${esc(inbox[pos + 1].id)}')">Überspringen</button>` : ''}<button type="button" class="btn btn-ghost" onclick="closeModal()">Abbrechen</button><button class="btn btn-primary" id="kl-save">Zuordnen</button></div>
+  </form>`);
+  gtdKlZiel(gtdKl.ziel);
+}
+function gtdKlZiel(k) {
+  gtdKl.ziel = k;
+  document.querySelectorAll('.klziel').forEach(b => b.classList.toggle('on', b.dataset.k === k));
+  document.querySelectorAll('.kl-f').forEach(f => { f.style.display = f.dataset.for.split(' ').includes(k) ? '' : 'none'; });
+  const s = document.getElementById('kl-save'); if (s) s.textContent = { erledigt: 'Als erledigt abhaken', loeschen: 'Löschen', neu: 'Projekt anlegen' }[k] || 'Zuordnen';
+}
+function gtdKlKontext(btn, k) {
+  const i = gtdKl.kontexte.indexOf(k); if (i < 0) gtdKl.kontexte.push(k); else gtdKl.kontexte.splice(i, 1);
+  btn.classList.toggle('on', i < 0);
+}
+async function saveKlaeren(ev) {
+  ev.preventDefault();
+  const t = td.tasks.find(x => x.id === gtdKl.id); if (!t) return closeModal();
+  const f = new FormData(ev.target), v = k => String(f.get(k) || '').trim(), k = gtdKl.ziel, btn = document.getElementById('kl-save');
+  const content = v('content') || t.content, fremd = (t.labels || []).filter(l => !GTD_KONTEXTE.includes(l));
+  const naechsteId = (() => { const l = tdInboxTasks(), i = l.findIndex(x => x.id === t.id); return (l[i + 1] || l[i - 1] || {}).id; })();
+  if (k === 'termin' && !v('due_termin')) { alert('Bitte ein Datum angeben.'); return; }
+  if (k === 'warten' && !v('person')) { alert('Bitte angeben, auf wen du wartest.'); return; }
+  if (k === 'loeschen' && !confirm('Aufgabe in Todoist löschen?')) return;
+  btn.disabled = true; setSync('loading');
+  try {
+    let neu = null;
+    if (k === 'erledigt') await tdCall({ action: 'close', id: t.id });
+    else if (k === 'loeschen') await tdCall({ action: 'delete', id: t.id });
+    else if (k === 'neu') {
+      const now = new Date().toISOString();
+      const obj = { id: uid(), titel: content, bereich: v('bereich') || null, status: 'aktiv', prio: false, naechste: v('naechste') || null, notizen: t.description || null, schritte: [], erstellt: now, geaendert: now };
+      if (!(await upsertItem('gtd_projekte', obj))) throw new Error('Projekt konnte nicht gespeichert werden.');
+      storeLocal('gtd', obj, null);
+      if (obj.naechste) {
+        const r = await tdCall({ action: 'add', content: obj.naechste, project_id: await tdEnsureProject('na'), description: 'Projekt: ' + obj.titel });
+        if (r.task) td.tasks.push(r.task);
+        const upd = { ...obj, todo_gesendet: obj.naechste, todo_gesendet_am: now };
+        if (await upsertItem('gtd_projekte', upd)) storeLocal('gtd', upd, obj.id);
+      }
+      await tdCall({ action: 'close', id: t.id });
+    } else {
+      const body = { action: 'update', id: t.id, content };
+      if (k === 'na' || k === 'projekt') {
+        body.project_id = await tdEnsureProject('na'); body.labels = [...fremd, ...gtdKl.kontexte];
+        if (v('due_na')) body.due_string = v('due_na');
+        if (k === 'projekt') {
+          const p = data.gtd.find(x => x.id === v('projekt'));
+          if (p) {
+            body.description = ('Projekt: ' + p.titel + (t.description ? '\n' + t.description : '')).trim();
+            const now = new Date().toISOString(), upd = { ...p, naechste: content, todo_gesendet: content, todo_gesendet_am: now, geaendert: now };
+            if (await upsertItem('gtd_projekte', upd)) storeLocal('gtd', upd, p.id);
+          }
+        }
+      } else if (k === 'warten') {
+        body.project_id = await tdEnsureProject('warten'); body.due_string = v('due_warten') || 'in 1 Woche';
+        body.description = ('Wartet auf: ' + v('person') + (t.description ? '\n' + t.description : '')).trim();
+      } else if (k === 'termin') { body.project_id = await tdEnsureProject('na'); body.due_string = v('due_termin'); }
+      else if (k === 'vielleicht') body.project_id = await tdEnsureProject('vielleicht');
+      else if (k === 'referenz') body.project_id = await tdEnsureProject('referenz');
+      const r = await tdCall(body);
+      neu = r.task;
+    }
+    td.tasks = td.tasks.filter(x => x.id !== t.id);
+    if (neu && !neu.checked) td.tasks.push(neu);
+    setSync('ok');
+    if (naechsteId && td.tasks.some(x => x.id === naechsteId)) { gtdKl.ziel = 'na'; openKlaeren(naechsteId); } else closeModal();
+    if (['start', 'aufgaben'].includes(currentSection)) renderCurrent();
+  } catch (e) { setSync('error'); alert('Todoist: ' + e.message); btn.disabled = false; }
+}
+function klaerenStart() { const l = tdInboxTasks(); if (l.length) { gtdKl = { id: null, ziel: 'na', kontexte: [] }; openKlaeren(l[0].id); } }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && td.loaded && (!td.at || Date.now() - td.at > 120000)) tdLoad(true); });
 
 /* ---------- Anmeldung ---------- */
