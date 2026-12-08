@@ -394,6 +394,9 @@
   .klziel.on { background: var(--orange-soft); border-color: rgba(255,158,27,.55); }
   .klziel.warn.on { border-color: var(--red); background: none; }
   .klbanner { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: space-between; padding: 11px 14px; margin-bottom: 12px; border-radius: 10px; border: 1px solid rgba(255,158,27,.4); background: var(--orange-soft); font-size: 13px; }
+  .tdsun { border: 1px solid var(--line-2); background: none; color: var(--muted); border-radius: 999px; padding: 3px 9px; font: 500 12px var(--sans); cursor: pointer; white-space: nowrap; }
+  .tdsun:hover { border-color: rgba(255,158,27,.6); color: var(--orange); }
+  .tdsun.on { background: var(--orange-soft); border-color: rgba(255,158,27,.6); color: var(--orange); }
   .kldone { margin: 6px 0 10px; padding: 8px 12px; border-radius: 8px; border: 1px solid rgba(95,195,154,.45); background: rgba(95,195,154,.12); color: var(--green); font-size: 13px; }
   .kltoast { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 20px); opacity: 0; transition: .25s; z-index: 9999; padding: 10px 16px; border-radius: 10px; background: #1f3a30; color: #bff0da; border: 1px solid rgba(95,195,154,.5); font-size: 13.5px; pointer-events: none; }
   .kltoast.show { opacity: 1; transform: translate(-50%, 0); }
@@ -2899,7 +2902,7 @@ async function deleteEinheit(id) { closeModal(); await deleteItem('lvE', id); }
 
 
 /* ---------- Aufgaben (Todoist, live über Supabase-Funktion „todoist“) ---------- */
-let td = { projects: [], tasks: [], loaded: false, loading: false, error: null, at: null };
+let td = { projects: [], tasks: [], loaded: false, loading: false, error: null, at: null, meinTag: new Set() };
 let tdTab = (() => { try { return localStorage.getItem('cockpit-td-tab') || 'heute'; } catch (e) { return 'heute'; } })();
 async function tdCall(body) {
   const { data: r, error } = await sb.functions.invoke('todoist', { body });
@@ -2910,7 +2913,12 @@ async function tdCall(body) {
 async function tdLoad(silent) {
   if (td.loading) return; td.loading = true; td.error = null;
   if (!silent && ['start', 'aufgaben'].includes(currentSection)) renderCurrent();
-  try { const r = await tdCall({ action: 'overview' }); td.projects = r.projects || []; td.tasks = (r.tasks || []).filter(t => !t.checked && !t.is_deleted); td.loaded = true; td.at = new Date(); }
+  try {
+    const [r, mt] = await Promise.all([tdCall({ action: 'overview' }), sb.from('mein_tag').select('task_id').eq('datum', tdToday())]);
+    td.projects = r.projects || []; td.tasks = (r.tasks || []).filter(t => !t.checked && !t.is_deleted);
+    td.meinTag = new Set(((mt && mt.data) || []).map(x => x.task_id));
+    td.loaded = true; td.at = new Date();
+  }
   catch (e) { td.error = e.message || String(e); console.error(e); }
   td.loading = false;
   if (['start', 'aufgaben'].includes(currentSection)) renderCurrent();
@@ -2919,8 +2927,20 @@ const tdToday = () => { const d = new Date(); return d.getFullYear() + '-' + Str
 const tdDue = t => t.due ? String(t.due.date || '').slice(0, 10) : '';
 const tdProj = id => td.projects.find(p => p.id === id) || {};
 const tdInbox = () => td.projects.find(p => p.inbox_project) || {};
+const tdNaId = () => (td.projects.find(p => !p.is_archived && String(p.name).trim().toLowerCase() === 'nächste handlungen') || {}).id || '';
 function tdSort(a, b) { const da = tdDue(a) || '9999', db = tdDue(b) || '9999'; return da.localeCompare(db) || (b.priority || 1) - (a.priority || 1) || (a.child_order || 0) - (b.child_order || 0); }
-function tdHeute() { const t = tdToday(); return td.tasks.filter(x => tdDue(x) && tdDue(x) <= t).sort(tdSort); }
+function tdHeute() { const t = tdToday(); return td.tasks.filter(x => (tdDue(x) && tdDue(x) <= t) || td.meinTag.has(x.id)).sort(tdSort); }
+const tdFaelligHeute = x => { const d = tdDue(x); return d && d <= tdToday(); };
+async function tdMeinTag(id) {
+  const an = !td.meinTag.has(id), heute = tdToday();
+  if (an) td.meinTag.add(id); else td.meinTag.delete(id);
+  if (['start', 'aufgaben'].includes(currentSection)) renderCurrent();
+  setSync('loading');
+  const { error } = an ? await sb.from('mein_tag').upsert({ task_id: id, datum: heute }) : await sb.from('mein_tag').delete().eq('task_id', id).eq('datum', heute);
+  if (error) { if (an) td.meinTag.delete(id); else td.meinTag.add(id); setSync('error'); alert('Mein Tag: ' + error.message); renderCurrent(); return; }
+  setSync('ok');
+  if (an && typeof gtdToast === 'function') { const t = td.tasks.find(x => x.id === id); if (t) gtdToast('☀ „' + (t.content.length > 50 ? t.content.slice(0, 47) + '…' : t.content) + '“ ist in Mein Tag'); }
+}
 function tdDueBadge(t) {
   const d = tdDue(t); if (!d) return '';
   const n = daysUntil(d), time = t.due && String(t.due.date).length > 10 ? ' ' + fmtTime(t.due.date) : '';
@@ -2933,7 +2953,7 @@ function tdRow(t, showProj) {
   return `<div class="frow tdrow" id="td-${esc(t.id)}" onclick="window.open('https://app.todoist.com/app/task/${encodeURIComponent(t.id)}','_blank')">
     <button type="button" class="tdchk ${pr}" title="Erledigt" onclick="event.stopPropagation();tdClose('${esc(t.id)}')">✓</button>
     <div class="fmain"><div class="tt">${esc(t.content)}</div>${desc || (showProj && p.name) || (t.labels || []).length ? `<div class="ss">${showProj && p.name && !p.inbox_project ? esc(p.name) + (desc ? ' · ' : '') : ''}${desc ? esc(desc.length > 110 ? desc.slice(0, 110) + '…' : desc) : ''}${(t.labels || []).map(l => ' <span class="tdlbl">@' + esc(l) + '</span>').join('')}</div>` : ''}</div>
-    <div class="fside">${tdDueBadge(t)}${t.project_id === tdInbox().id ? `<button type="button" class="btn btn-ghost nextbtn" onclick="event.stopPropagation();openKlaeren('${esc(t.id)}')">Klären →</button>` : ''}</div></div>`;
+    <div class="fside">${tdDueBadge(t)}${t.project_id !== tdInbox().id ? (tdFaelligHeute(t) ? '' : `<button type="button" class="tdsun ${td.meinTag.has(t.id) ? 'on' : ''}" title="${td.meinTag.has(t.id) ? 'Aus Mein Tag entfernen' : 'Zu Mein Tag hinzufügen'}" onclick="event.stopPropagation();tdMeinTag('${esc(t.id)}')">☀${td.meinTag.has(t.id) ? '' : ' +'}</button>`) : ''}${t.project_id === tdInbox().id ? `<button type="button" class="btn btn-ghost nextbtn" onclick="event.stopPropagation();openKlaeren('${esc(t.id)}')">Klären →</button>` : ''}</div></div>`;
 }
 function tdStatusLine() {
   if (td.error) return `<div class="warnline" style="font-size:12.5px;margin-bottom:10px">Todoist nicht erreichbar: ${esc(td.error)}</div>`;
@@ -2942,13 +2962,13 @@ function tdStatusLine() {
 }
 function tdStartCard() {
   const l = td.loaded ? tdHeute() : [];
-  return `<div class="card"><div class="card-head"><h3>Aufgaben <i>heute</i></h3><button class="btn btn-ghost" onclick="tdTab='heute';showSection('aufgaben')">Alle Aufgaben</button></div>
-    ${tdStatusLine()}${td.loaded ? (l.length ? l.slice(0, 8).map(t => tdRow(t, true)).join('') + (l.length > 8 ? `<div class="dim" style="font-size:12px;margin-top:8px">+ ${l.length - 8} weitere</div>` : '') : '<div class="empty" style="padding:14px">Für heute ist nichts fällig.</div>') : ''}
+  return `<div class="card"><div class="card-head"><h3>☀ Mein <i>Tag</i></h3><button class="btn btn-ghost" onclick="tdTab='heute';showSection('aufgaben')">Alle Aufgaben</button></div>
+    ${tdStatusLine()}${td.loaded ? (l.length ? l.slice(0, 10).map(t => tdRow(t, true)).join('') + (l.length > 10 ? `<div class="dim" style="font-size:12px;margin-top:8px">+ ${l.length - 10} weitere</div>` : '') : `<div class="empty" style="padding:14px">Mein Tag ist leer. Hol dir Aufgaben aus „Nächste Handlungen“ mit ☀ +.</div><div style="margin-top:6px"><button class="btn btn-ghost" onclick="tdTab='${esc(tdNaId())}';showSection('aufgaben')">Nächste Handlungen öffnen →</button></div>`) : ''}
     ${td.loaded ? (() => { const n = tdInboxTasks().length; return `<div style="display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap"><span class="dim" style="font:11px var(--mono);letter-spacing:.06em">INBOX: ${n} · GESAMT OFFEN: ${td.tasks.length}</span>${n ? `<button class="btn btn-primary nextbtn" style="margin-left:auto" onclick="klaerenStart()">Inbox klären (${n}) →</button>` : '<span class="badge b-green" style="margin-left:auto">Inbox leer ✓</span>'}</div>`; })() : ''}</div>`;
 }
 function renderAufgaben(el) {
   const ps = td.projects.filter(p => !p.is_archived && !p.is_deleted).sort((a, b) => (b.inbox_project ? 1 : 0) - (a.inbox_project ? 1 : 0) || (a.child_order || 0) - (b.child_order || 0));
-  const tabs = [{ id: 'heute', name: 'Heute', n: tdHeute().length }, ...ps.map(p => ({ id: p.id, name: p.name, n: td.tasks.filter(t => t.project_id === p.id).length }))];
+  const tabs = [{ id: 'heute', name: '☀ Mein Tag', n: tdHeute().length }, ...ps.map(p => ({ id: p.id, name: p.name, n: td.tasks.filter(t => t.project_id === p.id).length }))];
   if (td.loaded && !tabs.some(t => t.id === tdTab)) tdTab = 'heute';
   const list = tdTab === 'heute' ? tdHeute() : td.tasks.filter(t => t.project_id === tdTab).sort(tdSort);
   const projSel = tdTab !== 'heute' ? tdTab : (tdInbox().id || '');
@@ -2967,7 +2987,9 @@ function renderAufgaben(el) {
     </form>
     ${tdStatusLine()}
     ${td.loaded && tdTab === tdInbox().id ? (list.length ? `<div class="klbanner"><div><b>${list.length} ${list.length === 1 ? 'Eintrag' : 'Einträge'} ungeklärt.</b> Nach GTD bleibt nichts in der Inbox – jede Aufgabe bekommt einen Platz.</div><button class="btn btn-primary" onclick="klaerenStart()">Inbox klären →</button></div>` : '<div class="klbanner ok"><b>Inbox leer ✓</b> Alles geklärt.</div>') : ''}
-    ${td.loaded ? (list.length ? list.map(t => tdRow(t, tdTab === 'heute')).join('') : (tdTab === tdInbox().id ? '' : `<div class="empty">${tdTab === 'heute' ? 'Für heute ist nichts fällig.' : 'Keine offenen Aufgaben.'}</div>`)) : ''}
+    ${td.loaded && tdTab === 'heute' && list.length ? `<div class="dim" style="font-size:12.5px;margin-bottom:8px">Heute Fälliges und Überfälliges steht automatisch hier. Dazu kommt, was du mit ☀ ausgewählt hast. Morgen startet Mein Tag wieder leer.</div>` : ''}
+    ${td.loaded && tdTab === tdNaId() ? `<div class="dim" style="font-size:12.5px;margin-bottom:8px">Mit <b>☀ +</b> legst du eine Handlung in Mein Tag.</div>` : ''}
+    ${td.loaded ? (list.length ? list.map(t => tdRow(t, tdTab === 'heute')).join('') : (tdTab === tdInbox().id ? '' : `<div class="empty">${tdTab === 'heute' ? 'Mein Tag ist leer. Füge in „Nächste Handlungen“ Aufgaben mit ☀ + hinzu – heute Fälliges erscheint automatisch.' : 'Keine offenen Aufgaben.'}</div>`)) : ''}
     ${td.at ? `<div class="dim" style="font:11px var(--mono);letter-spacing:.06em;margin-top:12px">STAND ${fmtTime(td.at)} · KLICK AUF EINE AUFGABE ÖFFNET SIE IN TODOIST</div>` : ''}
   </div>`;
 }
