@@ -3110,7 +3110,9 @@ async function saveKlaeren(ev) {
     setSync('ok');
     const zielName = { na: 'Nächste Handlungen', projekt: 'Nächste Handlungen (Projekt)', neu: 'neues Cockpit-Projekt', warten: 'Warten auf', termin: 'Nächste Handlungen mit Datum', vielleicht: 'Irgendwann', referenz: 'Referenz', erledigt: 'erledigt', loeschen: 'gelöscht' }[k];
     const msg = `„${content.length > 60 ? content.slice(0, 57) + '…' : content}“ → ${zielName}`;
-    if (naechsteId && td.tasks.some(x => x.id === naechsteId)) { gtdKl.ziel = 'na'; gtdKlLast = msg; openKlaeren(naechsteId); } else { closeModal(); gtdToast('✓ ' + msg + ' · Inbox leer'); }
+    closeModal(); gtdKl.id = null; gtdKlLast = '';
+    const rest = tdInboxTasks().length;
+    gtdToast('✓ ' + msg + (rest ? ` · noch ${rest} in der Inbox` : ' · Inbox leer'));
     if (['start', 'aufgaben'].includes(currentSection)) renderCurrent();
   } catch (e) { setSync('error'); alert('Todoist: ' + e.message); btn.disabled = false; }
 }
