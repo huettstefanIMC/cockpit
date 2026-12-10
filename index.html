@@ -2427,6 +2427,7 @@ function smPlan(n) {
   });
 }
 function smKanal(url, am) { return url ? `<a href="${esc(/^https:\/\//.test(url) ? url : '#')}" target="_blank" rel="noopener" class="badge b-green" onclick="event.stopPropagation()" title="${esc(fmtDT(am))}">Online ↗</a>` : '<span class="badge b-gray">offen</span>'; }
+function smCanva(b, cls = 'nextbtn') { return b.canva_url && /^https:\/\/(www\.)?canva\.(com|link)\//.test(b.canva_url) ? `<a href="${esc(b.canva_url)}" target="_blank" rel="noopener" class="${cls}" style="text-decoration:none" onclick="event.stopPropagation()">In Canva ansehen ↗</a>` : ''; }
 function smFreigabeText(b) { return `Freigabe: ${b.titel} – Instagram und LinkedIn`; }
 async function smCopy(id) {
   const b = data.smB.find(x => x.id === id); if (!b) return;
@@ -2473,7 +2474,7 @@ function renderSocial(el) {
     <div>
       ${warten.length ? `<div class="card"><div class="card-head"><h3>Wartet auf <i>Freigabe</i></h3><span class="num">${warten.length}</span></div>
         ${warten.map(b => `<div class="frow" onclick="openBeitragModal('${b.id}')"><div class="fmain"><div class="tt">${esc(b.titel)}</div><div class="ss">${fmtDate(b.datum)} · ${esc(b.format)}${b.pruefen ? ' · <span class="warnline">[prüfen] ' + esc(b.pruefen) + '</span>' : ''}</div></div>
-          <div class="fside"><button type="button" class="nextbtn" id="smcp-${esc(b.id)}" onclick="event.stopPropagation();smCopy('${b.id}')">Freigabe-Satz kopieren</button></div></div>`).join('')}
+          <div class="fside" style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${smCanva(b)}<button type="button" class="nextbtn" id="smcp-${esc(b.id)}" onclick="event.stopPropagation();smCopy('${b.id}')">Freigabe-Satz kopieren</button></div></div>`).join('')}
         <div class="dim" style="font-size:12px;margin-top:8px">Freigeben kannst du nur im Chat mit Claude. Kopiere den Satz und schick ihn dort ab, dann postet Claude auf Instagram und LinkedIn.</div></div>` : ''}
       <div class="card">
         <div class="card-head"><h3>Themen<i>pool</i></h3><button class="btn btn-ghost" onclick="openThemaModal()">${icon('plus').replace('<svg', '<svg width="14" height="14"')} Eigenes Thema</button></div>
@@ -2539,9 +2540,11 @@ function openBeitragModal(id) {
   const b = data.smB.find(x => x.id === id); if (!b) return;
   showModal(`<div class="eyebrow">Beitrag · ${fmtDate(b.datum)} · ${esc(b.format)}</div><h3>${esc(b.titel)}</h3>
   ${b.status === 'entwurf' ? `<div class="donebox" style="margin:-6px 0 14px;font-size:13px">Zum Posten im Chat mit Claude schreiben: <b>${esc(smFreigabeText(b))}</b></div>` : ''}
+  ${b.canva_url ? `<div style="margin:-4px 0 14px">${smCanva(b, 'btn btn-ghost')}</div>` : ''}
   <form class="form-grid" onsubmit="saveBeitrag(event,'${esc(b.id)}')">
     <div class="fg"><label>Status</label><select name="status">${['entwurf', 'freigegeben', 'gepostet', 'verworfen'].map(s => `<option value="${s}" ${s === b.status ? 'selected' : ''}>${SM_ST[s][0]}</option>`).join('')}</select></div>
     <div class="fg"><label>Kategorie</label><input name="kategorie" value="${esc(b.kategorie || '')}"></div>
+    <div class="fg full"><label>Canva-Entwurf</label><input name="canva_url" type="url" value="${esc(b.canva_url || '')}" placeholder="https://www.canva.com/d/…"></div>
     <div class="fg full"><label>Instagram-Link</label><input name="instagram_url" type="url" value="${esc(b.instagram_url || '')}" placeholder="https://www.instagram.com/p/…"></div>
     <div class="fg full"><label>LinkedIn-Link</label><input name="linkedin_url" type="url" value="${esc(b.linkedin_url || '')}" placeholder="https://www.linkedin.com/feed/update/…"></div>
     <div class="fg full"><label style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font:14px var(--sans);color:var(--text)"><input type="checkbox" name="story_gepostet" style="width:auto" ${b.story_gepostet ? 'checked' : ''}> Story mit Link-Sticker gepostet</label></div>
@@ -2553,7 +2556,7 @@ async function saveBeitrag(e, id) {
   e.preventDefault(); const f = new FormData(e.target), b = data.smB.find(x => x.id === id), now = new Date().toISOString();
   const url = k => { const v = String(f.get(k) || '').trim(); return /^https:\/\//.test(v) ? v : null; };
   const obj = { id, datum: b.datum, titel: b.titel, format: b.format, status: f.get('status'), kategorie: String(f.get('kategorie') || '').trim() || null,
-    instagram_url: url('instagram_url'), linkedin_url: url('linkedin_url'), story_gepostet: f.get('story_gepostet') === 'on', geaendert: now };
+    canva_url: url('canva_url'), instagram_url: url('instagram_url'), linkedin_url: url('linkedin_url'), story_gepostet: f.get('story_gepostet') === 'on', geaendert: now };
   if (obj.instagram_url && !b.instagram_url) obj.instagram_am = now;
   if (obj.linkedin_url && !b.linkedin_url) obj.linkedin_am = now;
   if (!(await upsertItem('social_beitraege', obj))) return;
