@@ -521,7 +521,6 @@ const SECTIONS = [
   { id: 'arbeiten', label: 'Abschlussarbeiten', icon: 'thesis', eyebrow: 'Betreuungen · Feedbacks', title: 'Abschluss<i>arbeiten</i>' },
   { id: 'kennzahlen', label: 'Kennzahlen', icon: 'target', eyebrow: 'Master ANP · IMC Krems', title: 'Kennzahlen & <i>Targets</i>' },
   { id: 'meetings', label: 'Meetingnotizen', icon: 'notes', eyebrow: 'Notizen · Abgleich mit Second Brain', title: 'Meeting<i>notizen</i>' },
-  { id: 'social', label: 'Social Media', icon: 'social', eyebrow: 'Instagram · LinkedIn · Master ANP', title: 'Social <i>Media</i>' },
   { id: 'dashboard', label: 'Dissertation', icon: 'home', eyebrow: 'Dashboard', title: 'Stand der <i>Dissertation</i>' },
   { id: 'meilensteine', sub: true, label: 'Meilensteine', icon: 'flag', eyebrow: 'Arbeitsplan', title: 'Meilen<i>steine</i>' },
   { id: 'gantt', sub: true, label: 'Zeitplan', icon: 'chart', eyebrow: 'Gantt', title: 'Zeit<i>plan</i>' },
@@ -1862,10 +1861,6 @@ function renderStart(el) {
         <div class="card-head"><h3>Nächste <i>30 Tage</i></h3><span class="num">${ev.length}</span></div>
         ${ev.length ? ev.slice(0, 10).map(x => `<div class="appt click" onclick="${x.go}"><div class="date"><div class="d">${x.d.getDate()}</div><div class="m">${x.d.toLocaleDateString('de-DE',{month:'short'})}</div></div><div style="flex:1;min-width:0"><div class="tt">${esc(x.t)}</div><div class="ss">${esc(x.s)}</div></div><span class="badge ${kCol[x.k]}">${x.k}</span></div>`).join('') : '<div class="empty">Keine Termine in den nächsten 30 Tagen.</div>'}
       </div>
-      ${(() => { const w = data.smB.filter(b => b.status === 'entwurf'), nx = smPlan(2);
-        return `<div class="card"><div class="card-head"><h3>Social <i>Media</i></h3><button class="btn btn-ghost" onclick="showSection('social')">Redaktionsplan</button></div>
-        ${w.map(b => `<div class="frow" onclick="showSection('social')"><div class="fmain"><div class="tt">${esc(b.titel)}</div><div class="ss">${fmtDate(b.datum)} · ${esc(b.format)}</div></div><div class="fside"><span class="badge b-orange">Freigabe offen</span></div></div>`).join('')}
-        ${nx.filter(p => !p.beitrag).map(p => `<div class="frow" onclick="showSection('social')"><div class="fmain"><div class="tt">${esc(p.thema ? p.thema.thema : 'Thema offen')}</div><div class="ss">${p.d.toLocaleDateString('de-AT', { weekday: 'long' })}, ${fmtDate(p.datum)} · ${esc(p.format)}</div></div><div class="fside"><span class="badge b-gray">Geplant</span></div></div>`).join('')}</div>`; })()}
       <div class="card">
         <div class="card-head"><h3>Unterricht <i>dokumentieren</i></h3><button class="btn btn-ghost" onclick="lehreTab='lv';lvOpen=null;showSection('lehre')">Lehre</button></div>
         ${lvOhneProt.length ? lvOhneProt.slice(0, 6).map(e => { const l = lvById(e.lv_id), g = data.lvG.find(x => x.id === e.gruppe_id); return `<div class="frow" onclick="openEinheitModal('${e.id}')"><div class="fmain"><div class="tt">${esc(l.titel || '')}${g ? ' <span class="dim" style="font-size:12px">' + esc(g.name) + '</span>' : ''}</div><div class="ss">${esc(fmtZeit(e))}</div></div><div class="fside"><span class="warnline">Protokoll fehlt</span></div></div>`; }).join('') + (lvOhneProt.length > 6 ? `<div class="dim" style="font-size:12px;margin-top:8px">+ ${lvOhneProt.length - 6} weitere</div>` : '') : '<div class="empty" style="padding:14px">Alle Einheiten der letzten 3 Wochen sind dokumentiert.</div>'}
