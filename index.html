@@ -161,6 +161,15 @@
   .appt .date .m { font: 10px var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
   .appt .tt { font-weight: 500; }
   .appt .ss { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .kt-row { display: flex; gap: 14px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+  .kt-row:first-of-type { border-top: none; }
+  .kt-zeit { width: 92px; flex-shrink: 0; font: 500 12px var(--mono); letter-spacing: .04em; color: var(--muted); }
+  .kt-row.jetzt .kt-zeit { color: var(--orange-t); }
+  .kt-row.jetzt { box-shadow: inset 3px 0 0 var(--orange); padding-left: 10px; }
+  .kt-row.vorbei { opacity: .5; }
+  .kt-row .tt { font-weight: 500; }
+  .kt-row .ss { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .kt-morgen { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line-2); }
   .pubs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
   .pub { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; background: var(--bg-2); }
   .pub .k { font: 500 10.5px var(--mono); color: var(--orange-t); letter-spacing: .1em; text-transform: uppercase; }
@@ -604,7 +613,7 @@ document.getElementById('nav').innerHTML = SECTIONS.filter(s => !s.sub).map(s =>
 function toggleDiss() { dissOpen = !document.getElementById('nsub').classList.contains('open'); updateNavSub(); }
 function updateNavSub() { const open = dissOpen === null ? DISS_IDS.includes(currentSection) : dissOpen; document.getElementById('nsub').classList.toggle('open', open); document.querySelector('nav button[data-s=dashboard]').classList.toggle('expanded', open); }
 
-let data = { lit: [], meilensteine: [], termine: [], kontakte: [], doku: [], journals: [], auswahl: [], pubs: [], settings: {}, iv: [], gtd: [], lehre: [], jpV: [], jpE: [], lv: [], lvG: [], lvP: [], lvE: [], mt: [], kz: [], tg: [], ka: [], af: [], ab: [], smT: [], smB: [], ftb: [] };
+let data = { lit: [], meilensteine: [], termine: [], kontakte: [], doku: [], journals: [], auswahl: [], pubs: [], settings: {}, iv: [], gtd: [], lehre: [], jpV: [], jpE: [], lv: [], lvG: [], lvP: [], lvE: [], mt: [], kz: [], tg: [], ka: [], af: [], ab: [], smT: [], smB: [], ftb: [], kal: [] };
 
 
 /* ---------- Darstellung: Hell/Dunkel, einklappbare Karten, aufklappbare Zeilen ---------- */
@@ -639,7 +648,7 @@ function setSync(s) {
 async function loadAll() {
   setSync('loading');
   try {
-    const [m, t, k, d, jn, ja, pb, st, iv, gp, le, jv, je, l1, l2, l3, l4, mt, kz, tg, ka, af, ab, smT, smB, lit, ftb] = await Promise.all([
+    const [m, t, k, d, jn, ja, pb, st, iv, gp, le, jv, je, l1, l2, l3, l4, mt, kz, tg, ka, af, ab, smT, smB, lit, ftb, kal] = await Promise.all([
       sb.from('meilensteine').select('*').order('created_at'),
       sb.from('termine').select('*').order('datum'),
       sb.from('kontakte').select('*').order('name'),
@@ -666,9 +675,10 @@ async function loadAll() {
       sb.from('social_themen').select('*').order('sort'),
       sb.from('social_beitraege').select('*').order('datum', { ascending: false }),
       sb.from('literatur').select('*').order('created_at'),
-      sb.from('forschungstagebuch').select('*').order('datum', { ascending: false })
+      sb.from('forschungstagebuch').select('*').order('datum', { ascending: false }),
+      sb.from('kalender_termine').select('*').gte('datum', new Date(Date.now() - 864e5).toISOString().slice(0, 10)).order('beginn', { nullsFirst: true })
     ]);
-    data.lit = lit.data || []; data.ftb = ftb.data || []; data.smT = smT.data || []; data.smB = smB.data || [];
+    data.lit = lit.data || []; data.kal = kal.data || []; data.ftb = ftb.data || []; data.smT = smT.data || []; data.smB = smB.data || [];
     data.meilensteine = m.data || []; data.termine = t.data || []; data.kontakte = k.data || []; data.doku = d.data || []; data.journals = jn.data || []; data.auswahl = ja.data || []; data.pubs = pb.data || []; data.iv = iv.data || []; data.gtd = gp.data || []; data.lehre = le.data || []; data.jpV = jv.data || []; data.jpE = je.data || []; data.lv = l1.data || []; data.lvG = l2.data || []; data.lvP = l3.data || []; data.lvE = l4.data || []; data.mt = mt.data || []; data.kz = kz.data || []; data.tg = tg.data || []; data.ka = ka.data || []; data.af = af.data || []; data.ab = ab.data || []; data.settings = Object.fromEntries((st.data || []).map(x => [x.key, x.value]));
     setSync(m.error || t.error || k.error || d.error || gp.error || le.error || jv.error || je.error || l1.error || l4.error ? 'error' : 'ok');
   } catch (e) { setSync('error'); console.error(e); }
@@ -1947,6 +1957,7 @@ function renderStart(el) {
       </div>
     </div>
     <div>
+      ${ktStartCard()}
       ${tdStartCard()}
       <div class="card" data-fold="start-30">
         <div class="card-head"><h3>Nächste <i>30 Tage</i></h3><span class="num">${ev.length}</span></div>
@@ -1959,6 +1970,31 @@ function renderStart(el) {
         ${lehreMon.length ? lehreMon.map(e => `<div class="frow" onclick="openLehreModal('${e.id}')"><div class="fmain"><div class="tt">${esc(e.titel)}</div><div class="ss">${esc(lehreDateLabel(e))}</div></div><div class="fside">${instBadge(e.institution)}${lehreBadge(e.status)}</div></div>`).join('') : ''}
       </div>
     </div>
+  </div>`;
+}
+
+/* ---------- Termine heute (aus Outlook/Google, per geplanter Aufgabe in kalender_termine) ---------- */
+function ktDatum(off) { const d = new Date(Date.now() + off * 864e5); return d.toLocaleDateString('sv-SE', { timeZone: 'Europe/Vienna' }); }
+function ktRows(list, live) {
+  const now = new Date();
+  return list.map(t => {
+    const b = t.beginn ? new Date(t.beginn) : null, e = t.ende ? new Date(t.ende) : null;
+    const cls = live && b && e ? (now >= b && now < e ? 'jetzt' : now >= e ? 'vorbei' : '') : '';
+    const zeit = t.ganztags || !b ? 'Ganztägig' : fmtTime(b) + (e ? '–' + fmtTime(e) : '');
+    const sub = [t.ort, t.teilnehmende].filter(Boolean).join(' · ');
+    return `<div class="kt-row ${cls}"><div class="kt-zeit">${zeit}</div><div style="flex:1;min-width:0"><div class="tt">${esc(t.titel)}${cls === 'jetzt' ? ' <span class="badge b-orange">Jetzt</span>' : ''}</div>${sub ? `<div class="ss">${esc(sub)}</div>` : ''}</div>${t.online_link && cls !== 'vorbei' ? `<a class="btn btn-ghost" href="${esc(t.online_link)}" target="_blank" rel="noopener">Teams ↗</a>` : ''}</div>`;
+  }).join('');
+}
+function ktStartCard() {
+  const heute = ktDatum(0), morgen = ktDatum(1);
+  const aktiv = data.kal.filter(t => !t.abgesagt);
+  const h = aktiv.filter(t => t.datum === heute), m = aktiv.filter(t => t.datum === morgen);
+  const stand = data.kal.reduce((a, t) => t.abgerufen && (!a || t.abgerufen > a) ? t.abgerufen : a, null);
+  const offen = h.filter(t => !t.ende || new Date(t.ende) > new Date()).length;
+  return `<div class="card" data-fold="start-termine"><div class="card-head"><h3>Termine <i>heute</i> <span class="num">${h.length || ''}</span></h3>${stand ? `<span class="num">STAND ${fmtTime(stand)}</span>` : ''}</div>
+    ${h.length ? ktRows(h, true) + (offen ? '' : '<div class="dim" style="font-size:12px;margin-top:8px">Alle Termine für heute sind vorbei.</div>') : '<div class="empty" style="padding:14px">Heute keine Termine im Kalender.</div>'}
+    <div class="kt-morgen"><div class="dim" style="font:11px var(--mono);letter-spacing:.06em;margin-bottom:4px">MORGEN · ${new Date(morgen + 'T12:00:00').toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long' }).toUpperCase()}</div>
+    ${m.length ? ktRows(m, false) : '<div class="dim" style="font-size:12px">Keine Termine.</div>'}</div>
   </div>`;
 }
 
@@ -3354,7 +3390,7 @@ async function login(e) {
   if (!ALLOWED.includes((d.user.email || '').toLowerCase())) { await sb.auth.signOut(); showLogin('Dieses Konto hat keinen Zugriff auf das Cockpit.'); return; }
   e.target.reset(); document.getElementById('login').style.display = 'none'; await start();
 }
-async function logout() { await sb.auth.signOut(); data = { lit: [], meilensteine: [], termine: [], kontakte: [], doku: [], journals: [], auswahl: [], pubs: [], settings: {}, iv: [], gtd: [], lehre: [], jpV: [], jpE: [], lv: [], lvG: [], lvP: [], lvE: [], mt: [], kz: [], tg: [], ka: [], af: [], ab: [], smT: [], smB: [], ftb: [] }; document.getElementById('content').innerHTML = ''; showLogin(); }
+async function logout() { await sb.auth.signOut(); data = { lit: [], meilensteine: [], termine: [], kontakte: [], doku: [], journals: [], auswahl: [], pubs: [], settings: {}, iv: [], gtd: [], lehre: [], jpV: [], jpE: [], lv: [], lvG: [], lvP: [], lvE: [], mt: [], kz: [], tg: [], ka: [], af: [], ab: [], smT: [], smB: [], ftb: [], kal: [] }; document.getElementById('content').innerHTML = ''; showLogin(); }
 async function start() { document.getElementById('content').innerHTML = '<div class="loading"><div class="spinner"></div> Lade Daten…</div>'; await loadAll(); renderCurrent(); tdLoad(); }
 (async () => {
   const { data: { session } } = await sb.auth.getSession();
