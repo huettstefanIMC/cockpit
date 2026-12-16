@@ -1920,11 +1920,11 @@ function renderStart(el) {
     </div>
   </div>
 
-  <div class="stats">
-    <span class="stat click" onclick="showSection('gtd')"><b>${aktiv.length}</b> Projekte aktiv · ${warten.length} warten</span>
-    <span class="stat click ${needs.length ? 'alert' : ''}" onclick="gtdReview=true;showSection('gtd')"><b>${needs.length}</b> ${needs.length ? 'zur Durchsicht' : 'Durchsicht – alles grün'}</span>
-    <span class="stat click" onclick="lehreTab='lv';lvOpen=null;showSection('lehre')"><b>${lvWoche.length}</b> Lehreinheiten in 7 Tagen${lvOhneProt.length ? ' · ' + lvOhneProt.length + ' ohne Protokoll' : ''}</span>
-    <span class="stat click" onclick="showSection('dashboard')"><b>${p}%</b> Dissertation${nextMs ? ' · ' + esc(msCode(nextMs.titel) || msTitle(nextMs.titel)) + ' ' + fmtDate(nextMs.faellig) : ''}</span>
+  <div class="kpis">
+    <div class="kpi click" onclick="showSection('gtd')"><div class="eyebrow">Projekte</div><div class="v">${aktiv.length}</div><div class="s">aktiv · ${warten.length} warten</div></div>
+    <div class="kpi click ${needs.length ? 'alert' : ''}" onclick="gtdReview=true;showSection('gtd')"><div class="eyebrow">Aufmerksamkeit</div><div class="v">${needs.length}</div><div class="s">${needs.length ? 'zur Durchsicht' : 'alles im grünen Bereich'}</div></div>
+    <div class="kpi click" onclick="lehreTab='lv';lvOpen=null;showSection('lehre')"><div class="eyebrow">Lehre</div><div class="v">${lvWoche.length}</div><div class="s">Einheiten in 7 Tagen${lvOhneProt.length ? ' · ' + lvOhneProt.length + ' ohne Protokoll' : ''}</div></div>
+    <div class="kpi click" onclick="showSection('dashboard')"><div class="eyebrow">Dissertation</div><div class="v">${p}<small>%</small></div><div class="s">${nextMs ? 'Nächster: ' + esc(msCode(nextMs.titel) || msTitle(nextMs.titel)) + ' · ' + fmtDate(nextMs.faellig) : ivDone + ' Interviews geführt'}</div></div>
   </div>
 
   <div class="grid-2">
@@ -1980,11 +1980,11 @@ function renderGtd(el) {
     <button class="btn btn-primary" type="submit">Erfassen</button>
   </form>
   <datalist id="gtd-bl">${GTD_BER.map(b => `<option value="${esc(b)}">`).join('')}</datalist>
-  <div class="stats">
-    <span class="stat"><b>${data.gtd.filter(p => p.status === 'aktiv').length}</b> aktiv</span>
-    <span class="stat"><b>${data.gtd.filter(p => p.status === 'warten').length}</b> warten auf</span>
-    <span class="stat"><b>${soon}</b> fällig in 7 Tagen</span>
-    <span class="stat click ${nn ? 'alert' : ''} ${gtdReview ? 'on' : ''}" onclick="gtdReview=!gtdReview;renderCurrent()" title="Nur Projekte zeigen, die Aufmerksamkeit brauchen"><b>${nn}</b> ${gtdReview ? 'Durchsicht aktiv – alle zeigen' : 'zur Durchsicht'}</span>
+  <div class="kpis">
+    <div class="kpi"><div class="eyebrow">Aktiv</div><div class="v">${data.gtd.filter(p => p.status === 'aktiv').length}</div><div class="s">Projekte</div></div>
+    <div class="kpi"><div class="eyebrow">Warten auf</div><div class="v">${data.gtd.filter(p => p.status === 'warten').length}</div><div class="s">delegiert / angefragt</div></div>
+    <div class="kpi"><div class="eyebrow">Fällig</div><div class="v">${soon}</div><div class="s">in 7 Tagen oder überfällig</div></div>
+    <div class="kpi click ${nn ? 'alert' : ''} ${gtdReview ? 'on' : ''}" onclick="gtdReview=!gtdReview;renderCurrent()"><div class="eyebrow">Durchsicht</div><div class="v">${nn}</div><div class="s">${gtdReview ? 'aktiv – klicken für alle' : 'brauchen Aufmerksamkeit'}</div></div>
   </div>
   <div class="filters">
     <input class="search" style="margin:0;flex:1 1 220px" placeholder="Projekte durchsuchen" value="${esc(gtdQuery)}" oninput="gtdQuery=this.value;renderGtdBody()">
@@ -2204,12 +2204,11 @@ function renderBetreuung(el) {
   const cnt = k => akt.filter(b => b.art === k).length;
   const ohneThema = akt.filter(b => !b.thema).length;
   const abg = akt.filter(b => b.abgabe && daysUntil(b.abgabe) >= 0 && daysUntil(b.abgabe) <= 60);
-  el.innerHTML = afTabs() + `<div class="stats">
-    <span class="stat"><b>${akt.length}</b> betreut · ${cnt('MA')} Master · ${cnt('BA')} Bachelor</span>
-    <span class="stat"><b>${akt.filter(b => abStandIdx(b.stand) <= 2).length}</b> Planungsphase${akt.filter(abNurP).length ? ' · ' + akt.filter(abNurP).length + ' nur Proposal' : ''}</span>
-    <span class="stat"><b>${akt.filter(b => abStandIdx(b.stand) >= 3).length}</b> in Durchführung</span>
-    <span class="stat ${abg.length ? 'alert' : ''}" title="${abg.map(b => esc(b.name || '')).join(', ')}"><b>${abg.length}</b> Abgabe ≤ 60 Tage${abg.length ? ': ' + abg.map(b => esc((b.name || '').split(' ').pop())).join(', ') : ''}</span>
-    ${ohneThema ? `<span class="stat"><b>${ohneThema}</b> ohne Thema</span>` : ''}
+  el.innerHTML = afTabs() + `<div class="kpis">
+    <div class="kpi"><div class="eyebrow">Betreut</div><div class="v">${akt.length}</div><div class="s">${cnt('MA')} Master · ${cnt('BA')} Bachelor</div></div>
+    <div class="kpi"><div class="eyebrow">Planungsphase</div><div class="v">${akt.filter(b => abStandIdx(b.stand) <= 2).length}</div><div class="s">davon ${akt.filter(abNurP).length} nur Proposal-Betreuung</div></div>
+    <div class="kpi"><div class="eyebrow">Durchführung</div><div class="v">${akt.filter(b => abStandIdx(b.stand) >= 3).length}</div><div class="s">Erhebung bis Abgabe</div></div>
+    <div class="kpi ${abg.length ? 'alert' : ''}"><div class="eyebrow">Abgabe ≤ 60 Tage</div><div class="v">${abg.length}</div><div class="s">${abg.length ? abg.map(b => esc((b.name || '').split(' ').pop())).join(', ') : (ohneThema ? ohneThema + ' ohne Thema erfasst' : 'Keine anstehend')}</div></div>
   </div>
   <div class="filters">
     <input class="search" style="margin:0;flex:1 1 220px" placeholder="Name, Thema oder Anmerkung suchen" value="${esc(abQuery)}" oninput="abQuery=this.value;renderAbBody()">
