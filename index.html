@@ -3171,9 +3171,10 @@ function tdStartCard() {
 }
 function renderAufgaben(el) {
   const ps = td.projects.filter(p => !p.is_archived && !p.is_deleted).sort((a, b) => (b.inbox_project ? 1 : 0) - (a.inbox_project ? 1 : 0) || (a.child_order || 0) - (b.child_order || 0));
-  const tabs = [{ id: 'heute', name: '☀ Mein Tag', n: tdHeute().length }, ...ps.map(p => ({ id: p.id, name: p.name, n: td.tasks.filter(t => t.project_id === p.id).length }))];
+  const tabs = [{ id: 'heute', name: '☀ Mein Tag', n: tdHeute().length }, ...ps.map(p => ({ id: p.id, name: p.name, n: td.tasks.filter(t => t.project_id === p.id && !(p.id === tdNaId() && tdDue(t) && daysUntil(tdDue(t)) > 14)).length }))];
   if (td.loaded && !tabs.some(t => t.id === tdTab)) tdTab = 'heute';
-  const list = tdTab === 'heute' ? tdHeute() : td.tasks.filter(t => t.project_id === tdTab).sort(tdSort);
+  let list = tdTab === 'heute' ? tdHeute() : td.tasks.filter(t => t.project_id === tdTab).sort(tdSort), spaeter = [];
+  if (tdTab && tdTab === tdNaId()) { const spaet = t => tdDue(t) && daysUntil(tdDue(t)) > 14; spaeter = list.filter(spaet); list = list.filter(t => !spaet(t)); }
   const projSel = tdTab !== 'heute' ? tdTab : (tdInbox().id || '');
   el.innerHTML = `
   <div class="filters" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px">
@@ -3191,6 +3192,7 @@ function renderAufgaben(el) {
     ${tdStatusLine()}
     ${td.loaded && tdTab === tdInbox().id ? (list.length ? `<div class="klbanner"><div><b>${list.length} ${list.length === 1 ? 'Eintrag' : 'Einträge'} ungeklärt.</b> Nach GTD bleibt nichts in der Inbox – jede Aufgabe bekommt einen Platz.</div><button class="btn btn-primary" onclick="klaerenStart()">Inbox klären →</button></div>` : '<div class="klbanner ok"><b>Inbox leer ✓</b> Alles geklärt.</div>') : ''}
         ${td.loaded ? (list.length ? list.map(t => tdRow(t, tdTab === 'heute')).join('') : (tdTab === tdInbox().id ? '' : `<div class="empty">${tdTab === 'heute' ? 'Mein Tag ist leer. Füge in „Nächste Handlungen“ Aufgaben mit ☀ + hinzu – heute Fälliges erscheint automatisch.' : 'Keine offenen Aufgaben.'}</div>`)) : ''}
+    ${td.loaded && spaeter.length ? `<details class="tdlater" style="margin-top:14px;border-top:1px solid var(--line);padding-top:10px"><summary class="muted" style="cursor:pointer;font-size:13px">Später fällig – mehr als 2 Wochen (${spaeter.length})</summary><div style="margin-top:6px">${spaeter.map(t => tdRow(t, false)).join('')}</div></details>` : ''}
     ${td.at ? `<div class="dim" style="font:11px var(--mono);letter-spacing:.06em;margin-top:12px">STAND ${fmtTime(td.at)} · KLICK AUF EINE AUFGABE ZEIGT DETAILS · ☀ + LEGT SIE IN MEIN TAG</div>` : ''}
   </div>`;
 }
