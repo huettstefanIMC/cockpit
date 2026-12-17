@@ -3140,21 +3140,29 @@ function lvAmpel(lv) {
   const knapp = n < m && tage !== null && tage >= 0 && tage <= 7;
   return { c: n === m ? 'gruen' : (n / m < 0.5 || knapp) ? 'rot' : 'gelb', n, m, tage, knapp };
 }
+function lvVbAus(lv) { return !!(lv.vorbereitung && lv.vorbereitung.aus); }
 function lvAmpelHtml(lv) {
+  if (lvVbAus(lv)) return '';
   const a = lvAmpel(lv);
   const tip = `${LV_AMPEL[a.c][1]}: ${a.n} von ${a.m} erledigt${a.knapp ? ' · erste Einheit ' + (a.tage ? 'in ' + a.tage + ' Tag' + (a.tage > 1 ? 'en' : '') : 'heute') : ''}`;
   return `<span class="lvampel" title="${esc(tip)}" aria-label="${esc(tip)}">${['rot', 'gelb', 'gruen'].map(k => `<i ${k === a.c ? `style="background:${LV_AMPEL[k][0]}"` : ''}></i>`).join('')}<b>${a.n}/${a.m}</b></span>`;
 }
 function renderLvVorb(lv) {
+  if (lvVbAus(lv)) return `<div class="card" style="padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap"><span class="dim" style="font-size:13px">Vorbereitungscheckliste ausgeblendet – für diese LV nicht relevant.</span><button class="btn btn-ghost" style="margin-left:auto" onclick="lvVbSetAus('${lv.id}', false)">Wieder einblenden</button></div>`;
   const it = lvVbItems(lv), a = lvAmpel(lv);
-  return `<div class="card"><div class="card-head"><h3>Vorbereitungs<i>checkliste</i></h3>${lvAmpelHtml(lv)}</div>
+  return `<div class="card"><div class="card-head"><h3>Vorbereitungs<i>checkliste</i></h3><span style="display:flex;gap:8px;align-items:center">${lvAmpelHtml(lv)}<button class="btn btn-ghost" title="Checkliste und Ampel für diese LV ausblenden" onclick="lvVbSetAus('${lv.id}', true)">Nicht relevant</button></span></div>
     <div class="bar" style="margin:0 0 6px"><div style="width:${a.m ? Math.round(a.n / a.m * 100) : 0}%;background:${LV_AMPEL[a.c][0]}"></div></div>
     <div class="dim" style="font-size:12px;margin-bottom:10px">${a.c === 'gruen' ? 'Alles erledigt – die Ampel in der Übersicht steht auf Grün.' : `${LV_AMPEL[a.c][1]}${a.knapp ? ' – die erste Einheit ist ' + (a.tage ? 'in ' + a.tage + ' Tag' + (a.tage > 1 ? 'en' : '') : 'heute') : ''}. Grün, sobald alle Punkte abgehakt sind.`}</div>
     <div class="lvvb">${it.map(x => `<label class="ka ${x.done ? 'done' : ''}"><input type="checkbox" ${x.done ? 'checked' : ''} onchange="lvVbToggle('${lv.id}', '${x.k}', this.checked)"><span>${esc(x.t)}</span>${x.eigen ? `<button type="button" class="lvvb-x" title="Punkt entfernen" aria-label="Punkt entfernen" onclick="event.preventDefault();lvVbDel('${lv.id}', '${x.id}')">×</button>` : ''}</label>`).join('')}</div>
     <form onsubmit="lvVbAdd(event, '${lv.id}')" style="display:flex;gap:8px;margin-top:12px"><input name="t" placeholder="Eigenen Punkt hinzufügen …" style="flex:1" maxlength="200"><button class="btn btn-ghost">${icon('plus').replace('<svg', '<svg width="14" height="14"')} Hinzufügen</button></form>
   </div>`;
 }
-function lvVbClone(l) { const v = l.vorbereitung || {}; return { done: { ...(v.done || {}) }, eigene: (v.eigene || []).map(e => ({ ...e })) }; }
+function lvVbClone(l) { const v = l.vorbereitung || {}; return { done: { ...(v.done || {}) }, eigene: (v.eigene || []).map(e => ({ ...e })), aus: !!v.aus }; }
+function lvVbSetAus(id, aus) {
+  const l = data.lv.find(x => x.id === id); if (!l) return;
+  const v = lvVbClone(l); v.aus = !!aus;
+  lvVbSave(l, v);
+}
 async function lvVbSave(l, v) {
   const now = new Date().toISOString();
   const obj = { id: l.id, titel: l.titel, semester: l.semester, bereich: l.bereich, institution: l.institution, status: l.status, vorbereitung: v, geaendert: now };
