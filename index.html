@@ -291,6 +291,13 @@
   .gcard { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 13px; cursor: pointer; }
   .gcard:hover { border-color: var(--slate); } .gcard.dragging { opacity: .4; }
   .gmeta { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 6px; }
+  .lvampel { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 99px; border: 1px solid var(--line-2); font: 600 11px var(--mono); color: var(--muted); white-space: nowrap; }
+  .lvampel i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; background: var(--line-2); }
+  .lvampel b { margin-left: 4px; font-weight: 600; }
+  .lvvb { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 2px 20px; }
+  .lvvb .ka { align-items: center; }
+  .lvvb-x { all: unset; cursor: pointer; color: var(--dim); margin-left: auto; padding: 0 6px; font-size: 16px; line-height: 1; }
+  .lvvb-x:hover { color: var(--red); }
 
   .kzgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
   .kzrow { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 92px; gap: 14px; align-items: center; padding: 11px 0; border-top: 1px solid var(--line); }
@@ -2991,7 +2998,7 @@ function renderLehre(el) {
   const list = data.lv.filter(l => l.semester === lvSem && !lvIsArchiv(l) && (lvBereich === 'alle' || l.bereich === lvBereich));
   const card = lv => { const s = lvStats(lv), inst = instOf(lv.institution), pn = s.nextP && s.nextP.faellig ? daysUntil(s.nextP.faellig) : null;
     return `<article class="lvcard" onclick="lvOpen='${lv.id}';lvGrpFilter='alle';renderCurrent()" style="--c:${inst.c}">
-      <div class="gmeta">${instBadge(lv.institution)}${lv.code ? `<span class="gtag">${esc(lv.code)}</span>` : ''}${lv.status === 'abgeschlossen' ? '<span class="badge b-green">Abgeschlossen</span>' : ''}${(() => { if (lv.bereich !== 'extern') return ''; const n = data.lvA.filter(a => a.lv_id === lv.id).length + (lv.moodle_url ? 1 : 0); return n ? `<span class="gtag" title="Dokumente &amp; Links">${icon('clip').replace('<svg', '<svg width="11" height="11" style="vertical-align:-1px"')} ${n}</span>` : ''; })()}</div>
+      <div class="gmeta">${lvAmpelHtml(lv)}${instBadge(lv.institution)}${lv.code ? `<span class="gtag">${esc(lv.code)}</span>` : ''}${lv.status === 'abgeschlossen' ? '<span class="badge b-green">Abgeschlossen</span>' : ''}${(() => { if (lv.bereich !== 'extern') return ''; const n = data.lvA.filter(a => a.lv_id === lv.id).length + (lv.moodle_url ? 1 : 0); return n ? `<span class="gtag" title="Dokumente &amp; Links">${icon('clip').replace('<svg', '<svg width="11" height="11" style="vertical-align:-1px"')} ${n}</span>` : ''; })()}</div>
       <h4>${esc(lv.titel)}</h4><div class="ss">${esc(lv.kohorte || '')}</div>
       <div class="lvrow"><span>Unterricht</span><b>${s.done.length}/${s.es.length}</b><span class="bar" style="flex:1"><div style="width:${s.es.length ? Math.round(s.done.length / s.es.length * 100) : 0}%"></div></span></div>
       ${s.gruppen.length ? `<div class="lvgr">${s.gruppen.map(g => { const ge = s.es.filter(e => e.gruppe_id === g.id); return `<span title="${esc(g.name)}">${esc(g.name.replace('Gruppe ', 'G'))} <b>${ge.filter(e => e.status === 'gehalten').length}/${ge.length}</b></span>`; }).join('')}</div>` : ''}
@@ -3026,6 +3033,7 @@ function renderLvDetail(el, lv) {
   <div class="kpi"><div class="eyebrow">Nächster Termin</div><div class="v" style="font-size:20px">${s.next ? fmtDate(s.next.beginn) : '—'}</div><div class="s">${s.next ? (s.next.gruppe_id ? esc((lvGrp(s.next.gruppe_id) || {}).name) : esc(s.next.ort || '')) : 'keine weiteren Termine'}</div></div>
   <div class="kpi"><div class="eyebrow">Prüfung</div><div class="v" style="font-size:20px">${s.nextP && s.nextP.faellig ? fmtDate(s.nextP.faellig) : '—'}</div><div class="s">${s.nextP ? esc(s.nextP.art) : 'keine offene Prüfung'}</div></div>
   <div class="kpi ${s.ohneProt.length ? 'alert' : ''}"><div class="eyebrow">Ohne Protokoll</div><div class="v">${s.ohneProt.length}</div><div class="s">gehaltene Einheiten (30 Tage)</div></div></div></div>
+  ${renderLvVorb(lv)}
   ${lv.bereich === 'extern' ? renderLvAnhaenge(lv) + renderLvEval(lv) : ''}
 
   <div class="grid-2" style="grid-template-columns:1fr 1fr">
@@ -3048,7 +3056,8 @@ function renderLvDetail(el, lv) {
       <td>${e.thema ? '<b>' + esc(e.thema) + '</b>' : ''}${e.protokoll ? `<div class="muted proto">${esc(e.protokoll)}</div>` : (e.status === 'gehalten' ? '<span class="warnline">Protokoll fehlt</span>' : '')}${e.naechstes_mal ? `<div class="dim" style="font-size:12px">Nächstes Mal: ${esc(e.naechstes_mal)}</div>` : ''}</td>
       <td>${badge(LV_EST, e.status)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">Keine Einheiten.</div>'}
   </div>`;
-  if (firstNext > 0) setTimeout(() => { const r = el.querySelector('.nextrow'); if (r && innerWidth >= 760) r.scrollIntoView({ block: 'center' }); }, 0);
+  const keep = lvKeepScroll; lvKeepScroll = false;
+  if (firstNext > 0 && !keep) setTimeout(() => { const r = el.querySelector('.nextrow'); if (r && innerWidth >= 760) r.scrollIntoView({ block: 'center' }); }, 0);
 }
 function openLvModal(id) {
   const l = id ? data.lv.find(x => x.id === id) : null, d = l || { semester: lvSem, bereich: lvBereich === 'extern' ? 'extern' : 'imc', institution: lvBereich === 'extern' ? 'umit' : 'imc', status: 'laufend' };
@@ -3102,6 +3111,75 @@ function renderLvArchiv(el, tabs, list) {
   el.innerHTML = tabs + `<div class="filters"><button class="btn btn-ghost" onclick="lvArchiv=false;renderCurrent()">‹ Alle Lehrveranstaltungen</button><span class="dim" style="font:11px var(--mono);letter-spacing:.06em">ARCHIV · ${list.length} ABGESCHLOSSENE LEHRAUFTRÄGE</span></div>
     ${sems.length ? sems.map(s => `<div class="card"><div class="card-head"><h3>${semLabel(s)}</h3><span class="num">${bySem[s].length}</span></div>${bySem[s].sort((a, b) => String(b.abgeschlossen_am || '').localeCompare(String(a.abgeschlossen_am || ''))).map(row).join('')}</div>`).join('')
       : '<div class="card empty">Noch keine abgeschlossenen Lehraufträge. Einen Lehrauftrag schließt du in seiner Detailansicht über „Lehrauftrag abschließen“ ab.</div>'}`;
+}
+
+/* ---------- LV: Vorbereitungs-Checkliste mit Ampel ---------- */
+var lvKeepScroll = false;
+const LV_VB = [
+  ['konzept', 'Unterrichtskonzept vorhanden'],
+  ['material', 'Unterrichtsmaterialien erstellt und geprüft'],
+  ['plattform', 'MS Teams / Moodle-Kurs angelegt'],
+  ['syllabus', 'Syllabus und Kursbeschreibung erstellt'],
+  ['literatur', 'Material und Literatur bereitgestellt'],
+  ['pruefung', 'Prüfungsleistung festgelegt und kommuniziert'],
+  ['termine', 'Termine, Räume und Technik geprüft'],
+  ['teilnehmer', 'Teilnehmerliste und Gruppen erhalten'],
+  ['vertrag', 'Lehrauftrag / Vertrag unterschrieben', 'extern'],
+  ['zugang', 'Ansprechperson und Zugänge (Login, WLAN) geklärt', 'extern'],
+  ['anreise', 'An- und Abreise (ggf. Unterkunft) geklärt', 'extern']
+];
+const LV_AMPEL = { rot: ['var(--red)', 'Vorbereitung offen'], gelb: ['#e0a21b', 'Vorbereitung läuft'], gruen: ['var(--green)', 'Vorbereitung erledigt'] };
+function lvVbItems(lv) {
+  const v = lv.vorbereitung || {}, d = v.done || {};
+  return [...LV_VB.filter(x => !x[2] || x[2] === lv.bereich).map(([k, t]) => ({ k, t, done: !!d[k] })),
+    ...(v.eigene || []).map(e => ({ k: 'e:' + e.id, id: e.id, t: e.text, done: !!e.done, eigen: true }))];
+}
+function lvAmpel(lv) {
+  const it = lvVbItems(lv), n = it.filter(x => x.done).length, m = it.length;
+  const first = lvStats(lv).es[0], tage = first ? daysUntil(first.beginn) : null;
+  const knapp = n < m && tage !== null && tage >= 0 && tage <= 7;
+  return { c: n === m ? 'gruen' : (n / m < 0.5 || knapp) ? 'rot' : 'gelb', n, m, tage, knapp };
+}
+function lvAmpelHtml(lv) {
+  const a = lvAmpel(lv);
+  const tip = `${LV_AMPEL[a.c][1]}: ${a.n} von ${a.m} erledigt${a.knapp ? ' · erste Einheit ' + (a.tage ? 'in ' + a.tage + ' Tag' + (a.tage > 1 ? 'en' : '') : 'heute') : ''}`;
+  return `<span class="lvampel" title="${esc(tip)}" aria-label="${esc(tip)}">${['rot', 'gelb', 'gruen'].map(k => `<i ${k === a.c ? `style="background:${LV_AMPEL[k][0]}"` : ''}></i>`).join('')}<b>${a.n}/${a.m}</b></span>`;
+}
+function renderLvVorb(lv) {
+  const it = lvVbItems(lv), a = lvAmpel(lv);
+  return `<div class="card"><div class="card-head"><h3>Vorbereitungs<i>checkliste</i></h3>${lvAmpelHtml(lv)}</div>
+    <div class="bar" style="margin:0 0 6px"><div style="width:${a.m ? Math.round(a.n / a.m * 100) : 0}%;background:${LV_AMPEL[a.c][0]}"></div></div>
+    <div class="dim" style="font-size:12px;margin-bottom:10px">${a.c === 'gruen' ? 'Alles erledigt – die Ampel in der Übersicht steht auf Grün.' : `${LV_AMPEL[a.c][1]}${a.knapp ? ' – die erste Einheit ist ' + (a.tage ? 'in ' + a.tage + ' Tag' + (a.tage > 1 ? 'en' : '') : 'heute') : ''}. Grün, sobald alle Punkte abgehakt sind.`}</div>
+    <div class="lvvb">${it.map(x => `<label class="ka ${x.done ? 'done' : ''}"><input type="checkbox" ${x.done ? 'checked' : ''} onchange="lvVbToggle('${lv.id}', '${x.k}', this.checked)"><span>${esc(x.t)}</span>${x.eigen ? `<button type="button" class="lvvb-x" title="Punkt entfernen" aria-label="Punkt entfernen" onclick="event.preventDefault();lvVbDel('${lv.id}', '${x.id}')">×</button>` : ''}</label>`).join('')}</div>
+    <form onsubmit="lvVbAdd(event, '${lv.id}')" style="display:flex;gap:8px;margin-top:12px"><input name="t" placeholder="Eigenen Punkt hinzufügen …" style="flex:1" maxlength="200"><button class="btn btn-ghost">${icon('plus').replace('<svg', '<svg width="14" height="14"')} Hinzufügen</button></form>
+  </div>`;
+}
+function lvVbClone(l) { const v = l.vorbereitung || {}; return { done: { ...(v.done || {}) }, eigene: (v.eigene || []).map(e => ({ ...e })) }; }
+async function lvVbSave(l, v) {
+  const now = new Date().toISOString();
+  const obj = { id: l.id, titel: l.titel, semester: l.semester, bereich: l.bereich, institution: l.institution, status: l.status, vorbereitung: v, geaendert: now };
+  const ok = await upsertItem('lv', obj);
+  if (ok) Object.assign(l, obj);
+  lvKeepScroll = true; renderCurrent();
+}
+function lvVbToggle(id, k, on) {
+  const l = data.lv.find(x => x.id === id); if (!l) return;
+  const v = lvVbClone(l);
+  if (k.startsWith('e:')) { const e = v.eigene.find(x => x.id === k.slice(2)); if (e) e.done = on; }
+  else if (on) v.done[k] = new Date().toISOString(); else delete v.done[k];
+  lvVbSave(l, v);
+}
+function lvVbAdd(ev, id) {
+  ev.preventDefault();
+  const t = String(new FormData(ev.target).get('t') || '').trim(); if (!t) return;
+  const l = data.lv.find(x => x.id === id); if (!l) return;
+  const v = lvVbClone(l); v.eigene.push({ id: uid(), text: t, done: false });
+  lvVbSave(l, v);
+}
+function lvVbDel(id, eid) {
+  const l = data.lv.find(x => x.id === id); if (!l) return;
+  const v = lvVbClone(l); v.eigene = v.eigene.filter(e => e.id !== eid);
+  lvVbSave(l, v);
 }
 
 /* ---------- LV: Evaluation vor dem Abschluss (Lehraufträge extern) ---------- */
