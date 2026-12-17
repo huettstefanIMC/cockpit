@@ -3015,7 +3015,7 @@ function renderLvDetail(el, lv) {
   const firstNext = es.findIndex(e => new Date(e.ende || e.beginn) >= now);
   const arch = lvIsArchiv(lv);
   el.innerHTML = `<div class="filters"><button class="btn btn-ghost" onclick="lvOpen=null;lvArchiv=${arch};renderCurrent()">‹ ${arch ? 'Zurück zum Archiv' : 'Alle Lehrveranstaltungen'}</button><span class="dim" style="font:11px var(--mono)">${semLabel(lv.semester)}</span>
-    ${lv.bereich === 'extern' ? (arch ? `<button class="btn btn-ghost" style="margin-left:auto" onclick="lvSetAbgeschlossen('${lv.id}', false)">Wieder aktivieren</button>` : `<button class="btn btn-primary" style="margin-left:auto" onclick="lvSetAbgeschlossen('${lv.id}', true)">✓ Lehrauftrag abschließen</button>`) : ''}</div>
+    ${lv.bereich === 'extern' ? (arch ? `<button class="btn btn-ghost" style="margin-left:auto" onclick="lvSetAbgeschlossen('${lv.id}', false)">Wieder aktivieren</button>` : `<button class="btn btn-primary" style="margin-left:auto" onclick="openLvEvalModal('${lv.id}', true)">✓ Lehrauftrag abschließen</button>`) : ''}</div>
   ${arch ? `<div class="card" style="padding:12px 16px;border-left:3px solid var(--green)"><b>Abgeschlossen${lv.abgeschlossen_am ? ' am ' + fmtDate(lv.abgeschlossen_am) : ''}</b> <span class="muted">· liegt im Archiv und erscheint nicht mehr in der Hauptansicht.</span></div>` : ''}
   <div class="card"><div class="card-head" style="align-items:flex-start"><div>
     <div class="gmeta">${instBadge(lv.institution)}${lv.code ? `<span class="gtag">${esc(lv.code)}</span>` : ''}${lv.bereich === 'extern' ? '<span class="badge b-blue">Lehrauftrag extern</span>' : ''}</div>
@@ -3026,7 +3026,7 @@ function renderLvDetail(el, lv) {
   <div class="kpi"><div class="eyebrow">Nächster Termin</div><div class="v" style="font-size:20px">${s.next ? fmtDate(s.next.beginn) : '—'}</div><div class="s">${s.next ? (s.next.gruppe_id ? esc((lvGrp(s.next.gruppe_id) || {}).name) : esc(s.next.ort || '')) : 'keine weiteren Termine'}</div></div>
   <div class="kpi"><div class="eyebrow">Prüfung</div><div class="v" style="font-size:20px">${s.nextP && s.nextP.faellig ? fmtDate(s.nextP.faellig) : '—'}</div><div class="s">${s.nextP ? esc(s.nextP.art) : 'keine offene Prüfung'}</div></div>
   <div class="kpi ${s.ohneProt.length ? 'alert' : ''}"><div class="eyebrow">Ohne Protokoll</div><div class="v">${s.ohneProt.length}</div><div class="s">gehaltene Einheiten (30 Tage)</div></div></div></div>
-  ${lv.bereich === 'extern' ? renderLvAnhaenge(lv) : ''}
+  ${lv.bereich === 'extern' ? renderLvAnhaenge(lv) + renderLvEval(lv) : ''}
 
   <div class="grid-2" style="grid-template-columns:1fr 1fr">
   <div class="card"><div class="card-head"><h3>Gruppen <i>& Stand</i></h3><button class="btn btn-ghost" onclick="openGruppeModal(null)">${icon('plus').replace('<svg', '<svg width="14" height="14"')} Gruppe</button></div>
@@ -3082,9 +3082,9 @@ async function saveLv(ev, id) {
   if (await upsertItem('lv', obj)) { storeLocal('lv', obj, id); lvSem = obj.semester; lvOpen = obj.id; closeModal(); renderCurrent(); }
 }
 /* ---------- LV: Lehraufträge abschließen & Archiv ---------- */
-async function lvSetAbgeschlossen(id, ja) {
+async function lvSetAbgeschlossen(id, ja, ohneFrage) {
   const l = data.lv.find(x => x.id === id); if (!l) return;
-  if (ja && !confirm(`„${l.titel}“ abschließen?\nDer Lehrauftrag wird ins Archiv verschoben und verschwindet aus der Hauptansicht. Du kannst ihn dort jederzeit wieder aktivieren.`)) return;
+  if (ja && !ohneFrage && !confirm(`„${l.titel}“ abschließen?\nDer Lehrauftrag wird ins Archiv verschoben und verschwindet aus der Hauptansicht. Du kannst ihn dort jederzeit wieder aktivieren.`)) return;
   const now = new Date().toISOString();
   const obj = { id: l.id, titel: l.titel, semester: l.semester, bereich: l.bereich, institution: l.institution, status: ja ? 'abgeschlossen' : 'laufend', abgeschlossen_am: ja ? now : null, geaendert: now };
   if (!(await upsertItem('lv', obj))) return;
@@ -3097,11 +3097,61 @@ function renderLvArchiv(el, tabs, list) {
   const sems = Object.keys(bySem).sort((a, b) => semKey(b) - semKey(a));
   const row = l => { const s = lvStats(l), inst = instOf(l.institution), n = data.lvA.filter(a => a.lv_id === l.id).length;
     return `<div class="frow" onclick="lvOpen='${l.id}';lvGrpFilter='alle';renderCurrent()" style="border-left:3px solid ${inst.c};padding-left:12px"><div class="fmain"><div class="tt">${esc(l.titel)} ${l.code ? `<span class="gtag">${esc(l.code)}</span>` : ''}</div>
-      <div class="ss">${esc([inst.t, l.kohorte, l.ue ? l.ue + ' UE' : '', s.es.length ? s.done.length + '/' + s.es.length + ' Einheiten gehalten' : '', n ? n + ' Dokumente/Links' : ''].filter(Boolean).join(' · '))}</div></div>
+      <div class="ss">${esc([inst.t, l.kohorte, l.ue ? l.ue + ' UE' : '', s.es.length ? s.done.length + '/' + s.es.length + ' Einheiten gehalten' : '', n ? n + ' Dokumente/Links' : '', lvEvalHat(l) ? 'Evaluation' + (l.evaluation.note ? ' ' + '★'.repeat(+l.evaluation.note) : ' ✓') : 'ohne Evaluation'].filter(Boolean).join(' · '))}</div></div>
       <div class="fside"><span class="badge b-green">Abgeschlossen</span><span class="dim">${l.abgeschlossen_am ? fmtDate(l.abgeschlossen_am) : ''}</span></div></div>`; };
   el.innerHTML = tabs + `<div class="filters"><button class="btn btn-ghost" onclick="lvArchiv=false;renderCurrent()">‹ Alle Lehrveranstaltungen</button><span class="dim" style="font:11px var(--mono);letter-spacing:.06em">ARCHIV · ${list.length} ABGESCHLOSSENE LEHRAUFTRÄGE</span></div>
     ${sems.length ? sems.map(s => `<div class="card"><div class="card-head"><h3>${semLabel(s)}</h3><span class="num">${bySem[s].length}</span></div>${bySem[s].sort((a, b) => String(b.abgeschlossen_am || '').localeCompare(String(a.abgeschlossen_am || ''))).map(row).join('')}</div>`).join('')
       : '<div class="card empty">Noch keine abgeschlossenen Lehraufträge. Einen Lehrauftrag schließt du in seiner Detailansicht über „Lehrauftrag abschließen“ ab.</div>'}`;
+}
+
+/* ---------- LV: Evaluation vor dem Abschluss (Lehraufträge extern) ---------- */
+const LV_EVAL_F = [
+  ['gut', 'Was lief gut?', 'Inhalte, Methoden, Momente, die funktioniert haben'],
+  ['aendern', 'Was würde ich ändern?', 'Ablauf, Umfang, Materialien, Prüfung'],
+  ['studierende', 'Rückmeldung der Studierenden', 'Offizielle LV-Evaluation, mündliches Feedback, Stimmung in der Gruppe'],
+  ['organisation', 'Organisation & Zusammenarbeit', 'Institution, Kommunikation, Räume, Technik, Abrechnung'],
+  ['naechstes_mal', 'Für das nächste Mal', 'Konkrete To-dos, falls der Lehrauftrag wieder kommt']
+];
+const LV_EVAL_WIEDER = ['ja', 'eher ja', 'eher nein', 'nein'];
+function lvEvalHat(lv) { const e = lv && lv.evaluation; return !!(e && (e.note || e.wieder || LV_EVAL_F.some(([k]) => e[k]))); }
+function renderLvEval(lv) {
+  const e = lv.evaluation || {}, has = lvEvalHat(lv);
+  const meta = [e.note ? '<span style="color:var(--orange-t);letter-spacing:.1em">' + '★'.repeat(+e.note) + '☆'.repeat(5 - +e.note) + '</span>' : '', e.wieder ? 'Wieder annehmen: <b>' + esc(e.wieder) + '</b>' : '', lv.evaluation_am ? '<span class="dim">Stand ' + fmtDate(lv.evaluation_am) + '</span>' : ''].filter(Boolean).join(' · ');
+  return `<div class="card"><div class="card-head"><h3>Evaluation <i>& Rückblick</i></h3><button class="btn btn-ghost" onclick="openLvEvalModal('${lv.id}', false)">${icon(has ? 'edit' : 'plus').replace('<svg', '<svg width="14" height="14"')} ${has ? 'Bearbeiten' : 'Evaluation schreiben'}</button></div>
+    ${has ? `${meta ? `<div style="font-size:13px">${meta}</div>` : ''}${LV_EVAL_F.filter(([k]) => e[k]).map(([k, t]) => `<div style="margin-top:12px"><div class="eyebrow">${esc(t)}</div><div class="muted" style="white-space:pre-wrap;margin-top:3px">${esc(e[k])}</div></div>`).join('')}`
+      : '<div class="empty" style="padding:16px">Noch keine Evaluation. Spätestens beim Abschließen des Lehrauftrags wirst du danach gefragt.</div>'}</div>`;
+}
+function openLvEvalModal(id, abschliessen) {
+  const l = data.lv.find(x => x.id === id); if (!l) return;
+  const e = l.evaluation || {};
+  showModal(`<div class="eyebrow">Lehre · ${abschliessen ? 'Lehrauftrag abschließen' : 'Evaluation'}</div><h3>Evaluation: ${esc(l.titel)}</h3>
+  ${abschliessen ? '<p class="muted" style="margin:4px 0 12px">Halte kurz fest, wie der Lehrauftrag gelaufen ist. Danach wird er abgeschlossen und ins Archiv verschoben; die Evaluation bleibt dort sichtbar und lässt sich jederzeit bearbeiten. Alle Felder sind freiwillig.</p>' : ''}
+  <form class="form-grid" onsubmit="saveLvEval(event, '${l.id}', ${abschliessen ? 'true' : 'false'})">
+    <div class="fg"><label>Gesamteindruck</label><select name="note"><option value="">–</option>${[5, 4, 3, 2, 1].map(n => `<option value="${n}" ${+e.note === n ? 'selected' : ''}>${'★'.repeat(n) + '☆'.repeat(5 - n)} (${n}/5)</option>`).join('')}</select></div>
+    <div class="fg"><label>Wieder annehmen?</label><select name="wieder"><option value="">–</option>${LV_EVAL_WIEDER.map(w => `<option value="${w}" ${e.wieder === w ? 'selected' : ''}>${w[0].toUpperCase() + w.slice(1)}</option>`).join('')}</select></div>
+    ${LV_EVAL_F.map(([k, t, ph]) => `<div class="fg full"><label>${esc(t)}</label><textarea name="${k}" placeholder="${esc(ph)}">${esc(e[k])}</textarea></div>`).join('')}
+    <div class="form-actions">${abschliessen ? `<button type="button" class="btn btn-ghost" style="margin-right:auto" onclick="lvAbschliessenOhneEval('${l.id}')">Ohne Evaluation abschließen</button>` : ''}<button type="button" class="btn btn-ghost" onclick="requestCloseModal()">Abbrechen</button><button class="btn btn-primary">${abschliessen ? '✓ Speichern & abschließen' : 'Evaluation speichern'}</button></div>
+  </form>`);
+}
+async function saveLvEval(ev, id, abschliessen) {
+  ev.preventDefault();
+  const l = data.lv.find(x => x.id === id); if (!l) return;
+  const f = new FormData(ev.target), now = new Date().toISOString(), e = {};
+  ['note', 'wieder', ...LV_EVAL_F.map(x => x[0])].forEach(k => { const v = fv(f, k); if (v) e[k] = k === 'note' ? +v : v; });
+  const has = Object.keys(e).length > 0;
+  const obj = { id: l.id, titel: l.titel, semester: l.semester, bereich: l.bereich, institution: l.institution, status: abschliessen ? 'abgeschlossen' : l.status,
+    evaluation: has ? e : null, evaluation_am: has ? now : null, geaendert: now };
+  if (abschliessen) obj.abgeschlossen_am = now;
+  if (!(await upsertItem('lv', obj))) return;
+  Object.assign(l, obj);
+  closeModal();
+  if (abschliessen) { lvOpen = null; lvArchiv = false; }
+  renderCurrent();
+}
+function lvAbschliessenOhneEval(id) {
+  const l = data.lv.find(x => x.id === id); if (!l) return;
+  if (!confirm(`„${l.titel}“ ohne Evaluation abschließen?\nDu kannst die Evaluation später im Archiv nachtragen.`)) return;
+  closeModal(); lvSetAbgeschlossen(id, true, true);
 }
 
 /* ---------- LV: Dokumente & Links (Lehraufträge extern) ---------- */
