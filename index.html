@@ -2964,7 +2964,8 @@ const semOf = d => { const x = new Date(d), m = x.getMonth() + 1, y = x.getFullY
 const semLabel = s => s.startsWith('WS') ? `WS ${s.slice(2)}/${String(+s.slice(2) + 1).slice(-2)}` : `SS ${s.slice(2)}`;
 const semShift = (s, n) => { let t = s.startsWith('WS') ? 2 * +s.slice(2) + 1 : 2 * +s.slice(2); t += n; return t % 2 ? 'WS' + ((t - 1) / 2) : 'SS' + (t / 2); };
 const LV_START = 'SS2027'; const semKey = x => x.startsWith('WS') ? 2 * +x.slice(2) + 1 : 2 * +x.slice(2); const semMin = x => semKey(x) < semKey(LV_START) ? LV_START : x;
-let lehreTab = 'lv', lvSem = semMin(semOf(new Date())), lvBereich = 'alle', lvOpen = null, lvGrpFilter = 'alle';
+let lehreTab = 'lv', lvSem = semMin(semOf(new Date())), lvBereich = 'alle', lvOpen = null, lvGrpFilter = 'alle', lvArchiv = false;
+const lvIsArchiv = l => l.bereich === 'extern' && l.status === 'abgeschlossen';
 const LV_EST = { geplant: ['Geplant', 'b-gray'], gehalten: ['Gehalten', 'b-green'], ausgefallen: ['Ausgefallen', 'b-red'] };
 const LV_PST = { offen: ['Offen', 'b-gray'], laeuft: ['Läuft', 'b-orange'], abgegeben: ['Abgegeben', 'b-blue'], bewertet: ['Bewertet', 'b-green'], abgeschlossen: ['Abgeschlossen', 'b-green'] };
 const badge = (m, k) => { const x = m[k] || Object.values(m)[0]; return `<span class="badge ${x[1]}">${x[0]}</span>`; };
@@ -2985,7 +2986,9 @@ function renderLehre(el) {
   if (lehreTab === 'monat') { el.innerHTML = tabs + '<div id="lm"></div>'; renderLehreMonat(el.querySelector('#lm')); return; }
   if (lvOpen && data.lv.some(l => l.id === lvOpen)) { renderLvDetail(el, data.lv.find(l => l.id === lvOpen)); return; }
   lvOpen = null;
-  const list = data.lv.filter(l => l.semester === lvSem && (lvBereich === 'alle' || l.bereich === lvBereich));
+  const archivAll = data.lv.filter(lvIsArchiv);
+  if (lvArchiv) { renderLvArchiv(el, tabs, archivAll); return; }
+  const list = data.lv.filter(l => l.semester === lvSem && !lvIsArchiv(l) && (lvBereich === 'alle' || l.bereich === lvBereich));
   const card = lv => { const s = lvStats(lv), inst = instOf(lv.institution), pn = s.nextP && s.nextP.faellig ? daysUntil(s.nextP.faellig) : null;
     return `<article class="lvcard" onclick="lvOpen='${lv.id}';lvGrpFilter='alle';renderCurrent()" style="--c:${inst.c}">
       <div class="gmeta">${instBadge(lv.institution)}${lv.code ? `<span class="gtag">${esc(lv.code)}</span>` : ''}${lv.status === 'abgeschlossen' ? '<span class="badge b-green">Abgeschlossen</span>' : ''}${(() => { if (lv.bereich !== 'extern') return ''; const n = data.lvA.filter(a => a.lv_id === lv.id).length + (lv.moodle_url ? 1 : 0); return n ? `<span class="gtag" title="Dokumente &amp; Links">${icon('clip').replace('<svg', '<svg width="11" height="11" style="vertical-align:-1px"')} ${n}</span>` : ''; })()}</div>
@@ -3000,6 +3003,7 @@ function renderLehre(el) {
   el.innerHTML = tabs + `<div class="filters">
     <span class="seg" style="margin-left:0"><button onclick="lvSem=semMin(semShift(lvSem,-1));renderCurrent()" aria-label="Voriges Semester" ${lvSem === LV_START ? 'disabled style="opacity:.35"' : ''}>‹</button><button class="on" style="min-width:100px">${semLabel(lvSem)}</button><button onclick="lvSem=semShift(lvSem,1);renderCurrent()" aria-label="Nächstes Semester">›</button></span>
     ${[['alle', 'Alle'], ['imc', 'IMC'], ['extern', 'Lehraufträge extern']].map(([k, t]) => `<button class="chip ${lvBereich === k ? 'on' : ''}" onclick="lvBereich='${k}';renderCurrent()">${t}</button>`).join('')}
+    <button class="chip" style="margin-left:auto" onclick="lvArchiv=true;renderCurrent()" title="Abgeschlossene Lehraufträge">Archiv${archivAll.length ? ` (${archivAll.length})` : ''}</button>
 </div>
     ${(lvBereich !== 'extern' ? sect('imc', 'IMC <i>Krems</i>') : '') + (lvBereich !== 'imc' ? sect('extern', 'Lehraufträge <i>extern</i>') : '') || `<div class="card empty">Für ${semLabel(lvSem)} sind noch keine Lehrveranstaltungen angelegt.<br><br><button class="btn btn-primary" onclick="openLvModal(null)">Lehrveranstaltung anlegen</button></div>`}
     <div class="dim" style="font:11px var(--mono);letter-spacing:.06em;margin-top:14px">Die LV-Planung beginnt mit dem Sommersemester 2027. Termine aus dem Outlook-Kalender werden jeden Morgen automatisch übernommen (IMC-Stundenplan und Termine mit dem Kalender-Stichwort der LV).</div>`;
@@ -3009,7 +3013,10 @@ function renderLvDetail(el, lv) {
   const gname = id => id ? esc((lvGrp(id) || {}).name || '') : '<span class="dim">Alle</span>';
   const es = s.es.filter(e => lvGrpFilter === 'alle' || (lvGrpFilter === 'ohne' ? !e.gruppe_id : e.gruppe_id === lvGrpFilter));
   const firstNext = es.findIndex(e => new Date(e.ende || e.beginn) >= now);
-  el.innerHTML = `<div class="filters"><button class="btn btn-ghost" onclick="lvOpen=null;renderCurrent()">‹ Alle Lehrveranstaltungen</button><span class="dim" style="font:11px var(--mono)">${semLabel(lv.semester)}</span></div>
+  const arch = lvIsArchiv(lv);
+  el.innerHTML = `<div class="filters"><button class="btn btn-ghost" onclick="lvOpen=null;lvArchiv=${arch};renderCurrent()">‹ ${arch ? 'Zurück zum Archiv' : 'Alle Lehrveranstaltungen'}</button><span class="dim" style="font:11px var(--mono)">${semLabel(lv.semester)}</span>
+    ${lv.bereich === 'extern' ? (arch ? `<button class="btn btn-ghost" style="margin-left:auto" onclick="lvSetAbgeschlossen('${lv.id}', false)">Wieder aktivieren</button>` : `<button class="btn btn-primary" style="margin-left:auto" onclick="lvSetAbgeschlossen('${lv.id}', true)">✓ Lehrauftrag abschließen</button>`) : ''}</div>
+  ${arch ? `<div class="card" style="padding:12px 16px;border-left:3px solid var(--green)"><b>Abgeschlossen${lv.abgeschlossen_am ? ' am ' + fmtDate(lv.abgeschlossen_am) : ''}</b> <span class="muted">· liegt im Archiv und erscheint nicht mehr in der Hauptansicht.</span></div>` : ''}
   <div class="card"><div class="card-head" style="align-items:flex-start"><div>
     <div class="gmeta">${instBadge(lv.institution)}${lv.code ? `<span class="gtag">${esc(lv.code)}</span>` : ''}${lv.bereich === 'extern' ? '<span class="badge b-blue">Lehrauftrag extern</span>' : ''}</div>
     <h3 style="font-size:26px;margin-top:6px">${esc(lv.titel)}</h3><div class="muted" style="margin-top:4px">${esc([lv.kohorte, lv.ects ? lv.ects + ' ECTS' : '', lv.ue ? lv.ue + ' UE' : '', lv.mitlehrende ? 'Mit: ' + lv.mitlehrende : ''].filter(Boolean).join(' · '))}</div>
@@ -3070,8 +3077,33 @@ async function saveLv(ev, id) {
   ev.preventDefault(); const f = new FormData(ev.target), now = new Date().toISOString();
   const obj = { id: id || uid(), titel: fv(f, 'titel'), semester: f.get('semester'), bereich: f.get('bereich'), institution: f.get('institution'), status: f.get('status'), code: fv(f, 'code'), kohorte: fv(f, 'kohorte'),
     ects: fv(f, 'ects') ? +f.get('ects') : null, ue: fv(f, 'ue') ? +f.get('ue') : null, kalender_stichwort: fv(f, 'kalender_stichwort'), mitlehrende: fv(f, 'mitlehrende'), moodle_url: fv(f, 'moodle_url'), notizen: fv(f, 'notizen'), geaendert: now };
+  const oldLv = id ? data.lv.find(x => x.id === id) : null;
+  obj.abgeschlossen_am = obj.status === 'abgeschlossen' ? ((oldLv && oldLv.abgeschlossen_am) || now) : null;
   if (await upsertItem('lv', obj)) { storeLocal('lv', obj, id); lvSem = obj.semester; lvOpen = obj.id; closeModal(); renderCurrent(); }
 }
+/* ---------- LV: Lehraufträge abschließen & Archiv ---------- */
+async function lvSetAbgeschlossen(id, ja) {
+  const l = data.lv.find(x => x.id === id); if (!l) return;
+  if (ja && !confirm(`„${l.titel}“ abschließen?\nDer Lehrauftrag wird ins Archiv verschoben und verschwindet aus der Hauptansicht. Du kannst ihn dort jederzeit wieder aktivieren.`)) return;
+  const now = new Date().toISOString();
+  const obj = { id: l.id, titel: l.titel, semester: l.semester, bereich: l.bereich, institution: l.institution, status: ja ? 'abgeschlossen' : 'laufend', abgeschlossen_am: ja ? now : null, geaendert: now };
+  if (!(await upsertItem('lv', obj))) return;
+  Object.assign(l, obj);
+  if (ja) { lvOpen = null; lvArchiv = false; }
+  renderCurrent();
+}
+function renderLvArchiv(el, tabs, list) {
+  const bySem = {}; list.forEach(l => (bySem[l.semester] = bySem[l.semester] || []).push(l));
+  const sems = Object.keys(bySem).sort((a, b) => semKey(b) - semKey(a));
+  const row = l => { const s = lvStats(l), inst = instOf(l.institution), n = data.lvA.filter(a => a.lv_id === l.id).length;
+    return `<div class="frow" onclick="lvOpen='${l.id}';lvGrpFilter='alle';renderCurrent()" style="border-left:3px solid ${inst.c};padding-left:12px"><div class="fmain"><div class="tt">${esc(l.titel)} ${l.code ? `<span class="gtag">${esc(l.code)}</span>` : ''}</div>
+      <div class="ss">${esc([inst.t, l.kohorte, l.ue ? l.ue + ' UE' : '', s.es.length ? s.done.length + '/' + s.es.length + ' Einheiten gehalten' : '', n ? n + ' Dokumente/Links' : ''].filter(Boolean).join(' · '))}</div></div>
+      <div class="fside"><span class="badge b-green">Abgeschlossen</span><span class="dim">${l.abgeschlossen_am ? fmtDate(l.abgeschlossen_am) : ''}</span></div></div>`; };
+  el.innerHTML = tabs + `<div class="filters"><button class="btn btn-ghost" onclick="lvArchiv=false;renderCurrent()">‹ Alle Lehrveranstaltungen</button><span class="dim" style="font:11px var(--mono);letter-spacing:.06em">ARCHIV · ${list.length} ABGESCHLOSSENE LEHRAUFTRÄGE</span></div>
+    ${sems.length ? sems.map(s => `<div class="card"><div class="card-head"><h3>${semLabel(s)}</h3><span class="num">${bySem[s].length}</span></div>${bySem[s].sort((a, b) => String(b.abgeschlossen_am || '').localeCompare(String(a.abgeschlossen_am || ''))).map(row).join('')}</div>`).join('')
+      : '<div class="card empty">Noch keine abgeschlossenen Lehraufträge. Einen Lehrauftrag schließt du in seiner Detailansicht über „Lehrauftrag abschließen“ ab.</div>'}`;
+}
+
 /* ---------- LV: Dokumente & Links (Lehraufträge extern) ---------- */
 const LVA_TYP = { pdf: { t: 'PDF', i: 'doc' }, mail: { t: 'Mail', i: 'mail' }, link: { t: 'Link', i: 'link' } };
 const fmtSize = b => b == null ? '' : b < 1048576 ? Math.max(1, Math.round(b / 1024)) + ' KB' : (b / 1048576).toFixed(1).replace('.', ',') + ' MB';
