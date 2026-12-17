@@ -581,7 +581,10 @@ const ICONS = {
   book: '<path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H19v15H5.5A1.5 1.5 0 0 0 4 19.5z"/><path d="M4 19.5A1.5 1.5 0 0 0 5.5 21H19v-3M8 7h7M8 10.5h5"/>',
   diary: '<path d="M6 3.5h11.5a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H6z"/><path d="M6 3.5v17M9.5 8h6M9.5 11.5h6M9.5 15h3.5"/><path d="m14.5 17.2 3-3"/>',
   todo: '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="m8 12.2 2.8 2.8L16.5 9"/>',
-  social: '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".9"/>'
+  social: '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".9"/>',
+  clip: '<path d="m20 11.5-8.2 8.2a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/>',
+  link: '<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L11.8 5.8"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.4-1.4"/>'
 };
 function icon(n){ return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]}</svg>`; }
 
@@ -613,7 +616,7 @@ document.getElementById('nav').innerHTML = SECTIONS.filter(s => !s.sub).map(s =>
 function toggleDiss() { dissOpen = !document.getElementById('nsub').classList.contains('open'); updateNavSub(); }
 function updateNavSub() { const open = dissOpen === null ? DISS_IDS.includes(currentSection) : dissOpen; document.getElementById('nsub').classList.toggle('open', open); document.querySelector('nav button[data-s=dashboard]').classList.toggle('expanded', open); }
 
-let data = { lit: [], meilensteine: [], termine: [], kontakte: [], doku: [], journals: [], auswahl: [], pubs: [], settings: {}, iv: [], gtd: [], lehre: [], jpV: [], jpE: [], lv: [], lvG: [], lvP: [], lvE: [], mt: [], kz: [], tg: [], ka: [], af: [], ab: [], smT: [], smB: [], ftb: [], kal: [] };
+let data = { lit: [], meilensteine: [], termine: [], kontakte: [], doku: [], journals: [], auswahl: [], pubs: [], settings: {}, iv: [], gtd: [], lehre: [], jpV: [], jpE: [], lv: [], lvG: [], lvP: [], lvE: [], lvA: [], mt: [], kz: [], tg: [], ka: [], af: [], ab: [], smT: [], smB: [], ftb: [], kal: [] };
 
 
 /* ---------- Darstellung: Hell/Dunkel, einklappbare Karten, aufklappbare Zeilen ---------- */
@@ -648,7 +651,7 @@ function setSync(s) {
 async function loadAll() {
   setSync('loading');
   try {
-    const [m, t, k, d, jn, ja, pb, st, iv, gp, le, jv, je, l1, l2, l3, l4, mt, kz, tg, ka, af, ab, smT, smB, lit, ftb, kal] = await Promise.all([
+    const [m, t, k, d, jn, ja, pb, st, iv, gp, le, jv, je, l1, l2, l3, l4, mt, kz, tg, ka, af, ab, smT, smB, lit, ftb, kal, lva] = await Promise.all([
       sb.from('meilensteine').select('*').order('created_at'),
       sb.from('termine').select('*').order('datum'),
       sb.from('kontakte').select('*').order('name'),
@@ -676,8 +679,10 @@ async function loadAll() {
       sb.from('social_beitraege').select('*').order('datum', { ascending: false }),
       sb.from('literatur').select('*').order('created_at'),
       sb.from('forschungstagebuch').select('*').order('datum', { ascending: false }),
-      sb.from('kalender_termine').select('*').gte('datum', new Date(Date.now() - 864e5).toISOString().slice(0, 10)).order('beginn', { nullsFirst: true })
+      sb.from('kalender_termine').select('*').gte('datum', new Date(Date.now() - 864e5).toISOString().slice(0, 10)).order('beginn', { nullsFirst: true }),
+      sb.from('lv_anhaenge').select('*').order('sort').order('erstellt')
     ]);
+    data.lvA = lva.data || [];
     data.lit = lit.data || []; data.kal = kal.data || []; data.ftb = ftb.data || []; data.smT = smT.data || []; data.smB = smB.data || [];
     data.meilensteine = m.data || []; data.termine = t.data || []; data.kontakte = k.data || []; data.doku = d.data || []; data.journals = jn.data || []; data.auswahl = ja.data || []; data.pubs = pb.data || []; data.iv = iv.data || []; data.gtd = gp.data || []; data.lehre = le.data || []; data.jpV = jv.data || []; data.jpE = je.data || []; data.lv = l1.data || []; data.lvG = l2.data || []; data.lvP = l3.data || []; data.lvE = l4.data || []; data.mt = mt.data || []; data.kz = kz.data || []; data.tg = tg.data || []; data.ka = ka.data || []; data.af = af.data || []; data.ab = ab.data || []; data.settings = Object.fromEntries((st.data || []).map(x => [x.key, x.value]));
     setSync(m.error || t.error || k.error || d.error || gp.error || le.error || jv.error || je.error || l1.error || l4.error ? 'error' : 'ok');
@@ -2983,7 +2988,7 @@ function renderLehre(el) {
   const list = data.lv.filter(l => l.semester === lvSem && (lvBereich === 'alle' || l.bereich === lvBereich));
   const card = lv => { const s = lvStats(lv), inst = instOf(lv.institution), pn = s.nextP && s.nextP.faellig ? daysUntil(s.nextP.faellig) : null;
     return `<article class="lvcard" onclick="lvOpen='${lv.id}';lvGrpFilter='alle';renderCurrent()" style="--c:${inst.c}">
-      <div class="gmeta">${instBadge(lv.institution)}${lv.code ? `<span class="gtag">${esc(lv.code)}</span>` : ''}${lv.status === 'abgeschlossen' ? '<span class="badge b-green">Abgeschlossen</span>' : ''}</div>
+      <div class="gmeta">${instBadge(lv.institution)}${lv.code ? `<span class="gtag">${esc(lv.code)}</span>` : ''}${lv.status === 'abgeschlossen' ? '<span class="badge b-green">Abgeschlossen</span>' : ''}${(() => { if (lv.bereich !== 'extern') return ''; const n = data.lvA.filter(a => a.lv_id === lv.id).length + (lv.moodle_url ? 1 : 0); return n ? `<span class="gtag" title="Dokumente &amp; Links">${icon('clip').replace('<svg', '<svg width="11" height="11" style="vertical-align:-1px"')} ${n}</span>` : ''; })()}</div>
       <h4>${esc(lv.titel)}</h4><div class="ss">${esc(lv.kohorte || '')}</div>
       <div class="lvrow"><span>Unterricht</span><b>${s.done.length}/${s.es.length}</b><span class="bar" style="flex:1"><div style="width:${s.es.length ? Math.round(s.done.length / s.es.length * 100) : 0}%"></div></span></div>
       ${s.gruppen.length ? `<div class="lvgr">${s.gruppen.map(g => { const ge = s.es.filter(e => e.gruppe_id === g.id); return `<span title="${esc(g.name)}">${esc(g.name.replace('Gruppe ', 'G'))} <b>${ge.filter(e => e.status === 'gehalten').length}/${ge.length}</b></span>`; }).join('')}</div>` : ''}
@@ -3008,12 +3013,13 @@ function renderLvDetail(el, lv) {
   <div class="card"><div class="card-head" style="align-items:flex-start"><div>
     <div class="gmeta">${instBadge(lv.institution)}${lv.code ? `<span class="gtag">${esc(lv.code)}</span>` : ''}${lv.bereich === 'extern' ? '<span class="badge b-blue">Lehrauftrag extern</span>' : ''}</div>
     <h3 style="font-size:26px;margin-top:6px">${esc(lv.titel)}</h3><div class="muted" style="margin-top:4px">${esc([lv.kohorte, lv.ects ? lv.ects + ' ECTS' : '', lv.ue ? lv.ue + ' UE' : '', lv.mitlehrende ? 'Mit: ' + lv.mitlehrende : ''].filter(Boolean).join(' · '))}</div>
-    ${lv.notizen ? `<p class="muted" style="margin-top:10px;white-space:pre-wrap">${esc(lv.notizen)}</p>` : ''}${lv.moodle_url ? `<a href="${esc(lv.moodle_url)}" target="_blank" rel="noopener" style="color: var(--orange-t);font-size:13px">Moodle-Kurs öffnen</a>` : ''}
+    ${lv.notizen ? `<p class="muted" style="margin-top:10px;white-space:pre-wrap">${esc(lv.notizen)}</p>` : ''}${lv.moodle_url && lv.bereich !== 'extern' ? `<a href="${esc(lv.moodle_url)}" target="_blank" rel="noopener" style="color: var(--orange-t);font-size:13px">Moodle-Kurs öffnen</a>` : ''}
   </div><button class="btn btn-ghost" onclick="openLvModal('${lv.id}')">${icon('edit').replace('<svg', '<svg width="14" height="14"')} Bearbeiten</button></div>
   <div class="kpis" style="margin:0"><div class="kpi"><div class="eyebrow">Unterricht</div><div class="v">${s.done.length}<small>/${s.es.length}</small></div><div class="s">Einheiten gehalten</div></div>
   <div class="kpi"><div class="eyebrow">Nächster Termin</div><div class="v" style="font-size:20px">${s.next ? fmtDate(s.next.beginn) : '—'}</div><div class="s">${s.next ? (s.next.gruppe_id ? esc((lvGrp(s.next.gruppe_id) || {}).name) : esc(s.next.ort || '')) : 'keine weiteren Termine'}</div></div>
   <div class="kpi"><div class="eyebrow">Prüfung</div><div class="v" style="font-size:20px">${s.nextP && s.nextP.faellig ? fmtDate(s.nextP.faellig) : '—'}</div><div class="s">${s.nextP ? esc(s.nextP.art) : 'keine offene Prüfung'}</div></div>
   <div class="kpi ${s.ohneProt.length ? 'alert' : ''}"><div class="eyebrow">Ohne Protokoll</div><div class="v">${s.ohneProt.length}</div><div class="s">gehaltene Einheiten (30 Tage)</div></div></div></div>
+  ${lv.bereich === 'extern' ? renderLvAnhaenge(lv) : ''}
 
   <div class="grid-2" style="grid-template-columns:1fr 1fr">
   <div class="card"><div class="card-head"><h3>Gruppen <i>& Stand</i></h3><button class="btn btn-ghost" onclick="openGruppeModal(null)">${icon('plus').replace('<svg', '<svg width="14" height="14"')} Gruppe</button></div>
@@ -3066,7 +3072,78 @@ async function saveLv(ev, id) {
     ects: fv(f, 'ects') ? +f.get('ects') : null, ue: fv(f, 'ue') ? +f.get('ue') : null, kalender_stichwort: fv(f, 'kalender_stichwort'), mitlehrende: fv(f, 'mitlehrende'), moodle_url: fv(f, 'moodle_url'), notizen: fv(f, 'notizen'), geaendert: now };
   if (await upsertItem('lv', obj)) { storeLocal('lv', obj, id); lvSem = obj.semester; lvOpen = obj.id; closeModal(); renderCurrent(); }
 }
-async function deleteLv(id) { closeModal(); await deleteItem('lv', id); data.lvG = data.lvG.filter(g => g.lv_id !== id); data.lvE = data.lvE.filter(e => e.lv_id !== id); data.lvP = data.lvP.filter(p => p.lv_id !== id); lvOpen = null; renderCurrent(); }
+/* ---------- LV: Dokumente & Links (Lehraufträge extern) ---------- */
+const LVA_TYP = { pdf: { t: 'PDF', i: 'doc' }, mail: { t: 'Mail', i: 'mail' }, link: { t: 'Link', i: 'link' } };
+const fmtSize = b => b == null ? '' : b < 1048576 ? Math.max(1, Math.round(b / 1024)) + ' KB' : (b / 1048576).toFixed(1).replace('.', ',') + ' MB';
+const safeUrl = u => /^https:\/\//i.test(u || '') ? u : '#';
+function renderLvAnhaenge(lv) {
+  const list = data.lvA.filter(a => a.lv_id === lv.id).sort((a, b) => (a.sort - b.sort) || String(a.erstellt).localeCompare(String(b.erstellt)));
+  const ico = n => icon(n).replace('<svg', '<svg width="16" height="16"');
+  const row = a => { const ty = LVA_TYP[a.typ] || LVA_TYP.link;
+    const open = a.typ === 'pdf' ? `href="#" onclick="event.preventDefault();openLvPdf('${a.id}')"` : `href="${esc(safeUrl(a.url))}" target="_blank" rel="noopener"`;
+    return `<div class="frow" style="cursor:default"><div class="fmain"><div class="tt"><a ${open} style="color:inherit;text-decoration:none;display:inline-flex;gap:8px;align-items:center">${ico(ty.i)} ${esc(a.titel)}</a></div>
+      <div class="ss">${esc([ty.t, a.dateiname, fmtSize(a.groesse), a.notiz].filter(Boolean).join(' · '))}</div></div>
+      <div class="fside" style="flex-direction:row;gap:6px;align-items:center"><a class="btn btn-ghost" ${open}>Öffnen</a><button class="btn btn-ghost" onclick="openAnhangModal('${a.id}')" aria-label="Bearbeiten">${icon('edit').replace('<svg', '<svg width="14" height="14"')}</button></div></div>`; };
+  const moodle = lv.moodle_url ? `<div class="frow" style="cursor:default"><div class="fmain"><div class="tt"><a href="${esc(safeUrl(lv.moodle_url))}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;display:inline-flex;gap:8px;align-items:center">${ico('teach')} Moodle-Kurs</a></div><div class="ss">Kurslink aus den LV-Daten · ändern über „Bearbeiten“</div></div>
+      <div class="fside"><a class="btn btn-ghost" href="${esc(safeUrl(lv.moodle_url))}" target="_blank" rel="noopener">Öffnen</a></div></div>` : '';
+  return `<div class="card"><div class="card-head"><h3>Dokumente <i>& Links</i></h3><span style="display:flex;gap:6px;flex-wrap:wrap">
+      <button class="btn btn-ghost" onclick="openAnhangModal(null,'pdf')">${icon('plus').replace('<svg', '<svg width="14" height="14"')} PDF</button>
+      <button class="btn btn-ghost" onclick="openAnhangModal(null,'mail')">${icon('plus').replace('<svg', '<svg width="14" height="14"')} Mail</button>
+      <button class="btn btn-ghost" onclick="openAnhangModal(null,'link')">${icon('plus').replace('<svg', '<svg width="14" height="14"')} Link</button></span></div>
+    ${moodle + list.map(row).join('') || '<div class="empty" style="padding:16px">Noch keine Dokumente oder Links. Hinterlege z. B. Vorlesungsblatt, Lehrauftrag-Mail oder Moodle-Kurs.</div>'}</div>`;
+}
+function openAnhangModal(id, typ) {
+  const a = id ? data.lvA.find(x => x.id === id) : null, t = a ? a.typ : (typ || 'link');
+  const hint = { pdf: '', mail: 'In Outlook im Web die Mail öffnen, über ⋯ „In neuem Fenster öffnen“ wählen und die Adresse aus der Adresszeile kopieren.', link: 'z. B. Moodle-Abschnitt, Stundenplan, Ordner in OneDrive/SharePoint' }[t];
+  showModal(`<div class="eyebrow">Lehrauftrag · ${LVA_TYP[t].t}</div><h3>${a ? 'Eintrag bearbeiten' : { pdf: 'PDF hochladen', mail: 'Link zu einer Mail', link: 'Link hinzufügen' }[t]}</h3>
+  <form class="form-grid" onsubmit="saveAnhang(event, ${a ? `'${a.id}'` : 'null'}, '${t}')">
+    ${t === 'pdf' ? `<div class="fg full"><label>${a ? 'PDF ersetzen (optional)' : 'PDF-Datei'}</label><input name="datei" type="file" accept="application/pdf,.pdf" ${a ? '' : 'required'} onchange="const f=this.files[0],ti=this.form.titel;if(f&&!ti.value)ti.value=f.name.replace(/\\.pdf$/i,'')">${a ? `<div class="dim" style="font-size:12px;margin-top:4px">Aktuell: ${esc(a.dateiname || '')} ${esc(fmtSize(a.groesse))}</div>` : ''}</div>`
+      : `<div class="fg full"><label>${t === 'mail' ? 'Link zur Mail' : 'URL'}</label><input name="url" type="url" required pattern="https://.*" value="${esc(a && a.url)}" placeholder="https://">${hint ? `<div class="dim" style="font-size:12px;margin-top:4px">${esc(hint)}</div>` : ''}</div>`}
+    <div class="fg full"><label>Titel</label><input name="titel" required value="${esc(a && a.titel)}" placeholder="${{ pdf: 'z. B. Vorlesungsblatt', mail: 'z. B. Lehrauftrag-Bestätigung', link: 'z. B. Stundenplan' }[t]}"></div>
+    <div class="fg full"><label>Notiz</label><input name="notiz" value="${esc(a && a.notiz)}" placeholder="optional, z. B. Absender, Datum"></div>
+    <div class="form-actions">${a ? `<button type="button" class="btn btn-ghost" style="margin-right:auto;color:var(--red)" onclick="deleteAnhang('${a.id}')">Löschen</button>` : ''}<button type="button" class="btn btn-ghost" onclick="requestCloseModal()">Abbrechen</button><button class="btn btn-primary" id="lva-save">Speichern</button></div>
+  </form>`);
+}
+async function saveAnhang(ev, id, typ) {
+  ev.preventDefault(); const f = new FormData(ev.target), old = id ? data.lvA.find(x => x.id === id) : null, btn = document.getElementById('lva-save');
+  const obj = { id: id || uid(), lv_id: old ? old.lv_id : lvOpen, typ, titel: fv(f, 'titel'), notiz: fv(f, 'notiz'), sort: old ? old.sort : data.lvA.filter(a => a.lv_id === lvOpen).length };
+  if (typ === 'pdf') {
+    const file = f.get('datei');
+    if (file && file.size) {
+      if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') { alert('Bitte eine PDF-Datei wählen.'); return; }
+      if (file.size > 25 * 1048576) { alert('Die Datei ist größer als 25 MB.'); return; }
+      if (btn) { btn.disabled = true; btn.textContent = 'Lädt hoch…'; }
+      setSync('loading');
+      const clean = file.name.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9._-]+/g, '_').slice(-80);
+      const path = `${obj.lv_id}/${uid()}-${clean}`;
+      const { error } = await sb.storage.from('lv-dokumente').upload(path, file, { contentType: 'application/pdf', upsert: false });
+      if (error) { setSync('error'); alert('Fehler beim Hochladen: ' + error.message); if (btn) { btn.disabled = false; btn.textContent = 'Speichern'; } return; }
+      if (old && old.storage_path) await sb.storage.from('lv-dokumente').remove([old.storage_path]);
+      Object.assign(obj, { storage_path: path, dateiname: file.name, groesse: file.size, url: null });
+    } else if (old) Object.assign(obj, { storage_path: old.storage_path, dateiname: old.dateiname, groesse: old.groesse });
+  } else {
+    const url = fv(f, 'url'); if (!/^https:\/\//i.test(url || '')) { alert('Bitte einen Link beginnend mit https:// eingeben.'); return; }
+    Object.assign(obj, { url, storage_path: null });
+  }
+  if (await upsertItem('lv_anhaenge', obj)) { storeLocal('lvA', obj, id); closeModal(); renderCurrent(); }
+  else if (btn) { btn.disabled = false; btn.textContent = 'Speichern'; }
+}
+async function deleteAnhang(id) {
+  const a = data.lvA.find(x => x.id === id); if (!a || !confirm('Wirklich löschen?' + (a.typ === 'pdf' ? ' Die PDF-Datei wird ebenfalls entfernt.' : ''))) return;
+  closeModal(); setSync('loading');
+  const { error } = await sb.from('lv_anhaenge').delete().eq('id', id);
+  if (!error && a.storage_path) await sb.storage.from('lv-dokumente').remove([a.storage_path]);
+  if (!error) data.lvA = data.lvA.filter(x => x.id !== id);
+  setSync(error ? 'error' : 'ok'); if (error) alert('Fehler beim Löschen: ' + error.message); renderCurrent();
+}
+async function openLvPdf(id) {
+  const a = data.lvA.find(x => x.id === id); if (!a || !a.storage_path) return;
+  const w = window.open('', '_blank');
+  const { data: d, error } = await sb.storage.from('lv-dokumente').createSignedUrl(a.storage_path, 600);
+  if (error || !d) { if (w) w.close(); alert('PDF konnte nicht geöffnet werden: ' + (error ? error.message : '')); return; }
+  if (w) w.location.href = d.signedUrl; else location.href = d.signedUrl;
+}
+async function deleteLv(id) { closeModal(); const files = data.lvA.filter(a => a.lv_id === id && a.storage_path).map(a => a.storage_path); await deleteItem('lv', id); if (!data.lv.some(x => x.id === id)) { if (files.length) await sb.storage.from('lv-dokumente').remove(files); data.lvA = data.lvA.filter(a => a.lv_id !== id); } data.lvG = data.lvG.filter(g => g.lv_id !== id); data.lvE = data.lvE.filter(e => e.lv_id !== id); data.lvP = data.lvP.filter(p => p.lv_id !== id); lvOpen = null; renderCurrent(); }
 const grpOptions = (sel, lvId) => `<option value="">Alle / ohne Gruppe</option>` + data.lvG.filter(g => g.lv_id === lvId).sort((a, b) => a.sort - b.sort).map(g => `<option value="${g.id}" ${g.id === sel ? 'selected' : ''}>${esc(g.name)}</option>`).join('');
 function openGruppeModal(id) {
   const g = id ? data.lvG.find(x => x.id === id) : null, d = g || {};
@@ -3390,7 +3467,7 @@ async function login(e) {
   if (!ALLOWED.includes((d.user.email || '').toLowerCase())) { await sb.auth.signOut(); showLogin('Dieses Konto hat keinen Zugriff auf das Cockpit.'); return; }
   e.target.reset(); document.getElementById('login').style.display = 'none'; await start();
 }
-async function logout() { await sb.auth.signOut(); data = { lit: [], meilensteine: [], termine: [], kontakte: [], doku: [], journals: [], auswahl: [], pubs: [], settings: {}, iv: [], gtd: [], lehre: [], jpV: [], jpE: [], lv: [], lvG: [], lvP: [], lvE: [], mt: [], kz: [], tg: [], ka: [], af: [], ab: [], smT: [], smB: [], ftb: [], kal: [] }; document.getElementById('content').innerHTML = ''; showLogin(); }
+async function logout() { await sb.auth.signOut(); data = { lit: [], meilensteine: [], termine: [], kontakte: [], doku: [], journals: [], auswahl: [], pubs: [], settings: {}, iv: [], gtd: [], lehre: [], jpV: [], jpE: [], lv: [], lvG: [], lvP: [], lvE: [], lvA: [], mt: [], kz: [], tg: [], ka: [], af: [], ab: [], smT: [], smB: [], ftb: [], kal: [] }; document.getElementById('content').innerHTML = ''; showLogin(); }
 async function start() { document.getElementById('content').innerHTML = '<div class="loading"><div class="spinner"></div> Lade Daten…</div>'; await loadAll(); renderCurrent(); tdLoad(); }
 (async () => {
   const { data: { session } } = await sb.auth.getSession();
