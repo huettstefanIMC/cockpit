@@ -3629,16 +3629,19 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 
 /* ================= ZIELE: beruflich · privat · finanziell ================= */
 const ZL_BER = [
-  { k: 'beruflich', t: 'Beruflich', c: '#FF9E1B', idee: ['Einen großen Meilenstein abschließen', 'Eine Publikation einreichen', 'Eine Weiterbildung absolvieren', 'Ein Projekt bewusst beenden oder abgeben'] },
-  { k: 'privat', t: 'Privat', c: '#7aa7d6', idee: ['Regelmäßig bewegen', 'Feste freie Abende pro Woche', 'Eine Reise planen und machen', 'Mehr Zeit mit Familie und Freunden'] },
-  { k: 'finanziell', t: 'Finanziell', c: '#5fc39a', idee: ['Notgroschen aufbauen', 'Fixe monatliche Sparrate', 'Fixkosten prüfen und senken', 'Rücklage für eine größere Anschaffung'] }
+  { k: 'beruflich', t: 'Beruflich', c: '#FF9E1B' },
+  { k: 'privat', t: 'Privat', c: '#7aa7d6' },
+  { k: 'finanziell', t: 'Finanziell', c: '#5fc39a' }
 ];
 const ZL_ST = { aktiv: ['Aktiv', 'b-orange'], pausiert: ['Pausiert', 'b-gray'], erreicht: ['Erreicht', 'b-green'], verworfen: ['Verworfen', 'b-gray'] };
 const ZL_ART = { schritte: 'Etappen zum Abhaken', wert: 'Zahl (z. B. €, km, Stück)', prozent: 'Prozent, selbst geschätzt' };
-const ZL_CHECK = 30; // Tage ohne Aktualisierung, danach ist ein Check-in fällig
-let zlJahr = 'Alle', zlMob = 'beruflich', zlOpen = new Set(), zlSteps = [], zlReview = false;
+const ZL_HOR = { jahr: ['Jahresziele', 30], '5jahre': ['5-Jahres-Ziele', 180] }; // Bezeichnung, Tage ohne Aktualisierung bis zum Check-in
+let zlHor = 'jahr', zlJahr = 'Alle', zlMob = 'beruflich', zlOpen = new Set(), zlSteps = [], zlReview = false;
 const zlBer = k => ZL_BER.find(b => b.k === k) || ZL_BER[0];
 const zlArr = v => Array.isArray(v) ? v : [];
+const zlH = z => z.horizont === '5jahre' ? '5jahre' : 'jahr';
+// Beispielziele liegen in diss_settings (Schlüssel ziele_ideen), nicht im öffentlichen Code
+function zlIdeen() { try { return zlArr(JSON.parse(data.settings.ziele_ideen || '[]')); } catch (e) { return []; } }
 function zlNum(s) {
   s = String(s == null ? '' : s).replace(/[\s€%]/g, ''); if (!s) return null;
   if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.'); else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
@@ -3655,45 +3658,51 @@ function zlPct(z) {
   return Math.max(0, Math.min(100, p >= 100 ? 100 : Math.floor(p)));
 }
 const zlLate = z => z.status === 'aktiv' && z.faellig && daysUntil(z.faellig) < 0;
-const zlCheck = z => z.status === 'aktiv' && Date.now() - Date.parse(z.geaendert || z.erstellt) > ZL_CHECK * 864e5;
+const zlCheck = z => z.status === 'aktiv' && Date.now() - Date.parse(z.geaendert || z.erstellt) > ZL_HOR[zlH(z)][1] * 864e5;
 const zlSort = (a, b) => (b.fokus ? 1 : 0) - (a.fokus ? 1 : 0) || String(a.faellig || '9999').localeCompare(String(b.faellig || '9999')) || String(a.titel).localeCompare(String(b.titel), 'de');
 const zlImJahr = z => zlJahr === 'Alle' || (zlJahr === 'ohne' ? !z.faellig : String(z.faellig || '').slice(0, 4) === zlJahr);
 
 function renderZiele(el) {
-  const offen = data.ziele.filter(z => z.status === 'aktiv'), need = offen.filter(z => zlLate(z) || zlCheck(z));
+  const alle = data.ziele.filter(z => zlH(z) === zlHor), ideen = zlIdeen();
+  const offen = alle.filter(z => z.status === 'aktiv'), need = offen.filter(z => zlLate(z) || zlCheck(z));
   if (!need.length) zlReview = false;
-  const jahre = [...new Set(data.ziele.map(z => String(z.faellig || '').slice(0, 4)).filter(Boolean))].sort();
+  const jahre = [...new Set(alle.map(z => String(z.faellig || '').slice(0, 4)).filter(Boolean))].sort();
   if (zlJahr !== 'Alle' && zlJahr !== 'ohne' && !jahre.includes(zlJahr)) zlJahr = 'Alle';
-  if (zlJahr === 'ohne' && !data.ziele.some(z => !z.faellig)) zlJahr = 'Alle';
-  const v = data.ziele.filter(z => zlImJahr(z) && (!zlReview || need.includes(z)));
+  if (zlJahr === 'ohne' && !alle.some(z => !z.faellig)) zlJahr = 'Alle';
+  const v = alle.filter(z => zlImJahr(z) && (!zlReview || need.includes(z)));
   const avg = k => { const l = offen.filter(z => z.bereich === k); return l.length ? Math.round(l.reduce((s, z) => s + zlPct(z), 0) / l.length) : null; };
   const chip = (k, t) => `<button class="chip ${zlJahr === k ? 'on' : ''}" onclick="zlJahr='${k}';renderCurrent()">${t}</button>`;
   el.innerHTML = `
+  <div class="filters"><span class="seg" style="margin-left:0">${Object.entries(ZL_HOR).map(([k, x]) => `<button type="button" class="${zlHor === k ? 'on' : ''}" onclick="zlHor='${k}';zlJahr='Alle';zlReview=false;renderCurrent()">${x[0]} · ${data.ziele.filter(z => zlH(z) === k && z.status === 'aktiv').length}</button>`).join('')}</span></div>
   <div class="kpis">
-    ${ZL_BER.map(b => { const a = avg(b.k), n = offen.filter(z => z.bereich === b.k).length, d = data.ziele.filter(z => z.bereich === b.k && z.status === 'erreicht').length;
+    ${ZL_BER.map(b => { const a = avg(b.k), n = offen.filter(z => z.bereich === b.k).length, d = alle.filter(z => z.bereich === b.k && z.status === 'erreicht').length;
       return `<div class="kpi"><div class="eyebrow">${b.t}</div><div class="v">${a === null ? '–' : a + '<small>%</small>'}</div><div class="s">${n} aktiv${d ? ' · ' + d + ' erreicht' : ''}</div></div>`; }).join('')}
-    <div class="kpi ${need.length ? 'click alert' : ''} ${zlReview ? 'on' : ''}" ${need.length ? 'onclick="zlReview=!zlReview;renderCurrent()"' : ''}><div class="eyebrow">Check-in</div><div class="v">${need.length}</div><div class="s">${zlReview ? 'aktiv – klicken für alle' : need.length ? 'überfällig oder über 30 Tage ohne Update' : 'alles aktuell'}</div></div>
+    <div class="kpi ${need.length ? 'click alert' : ''} ${zlReview ? 'on' : ''}" ${need.length ? 'onclick="zlReview=!zlReview;renderCurrent()"' : ''}><div class="eyebrow">Check-in</div><div class="v">${need.length}</div><div class="s">${zlReview ? 'aktiv – klicken für alle' : need.length ? 'überfällig oder über ' + ZL_HOR[zlHor][1] + ' Tage ohne Update' : 'alles aktuell'}</div></div>
   </div>
-  ${jahre.length ? `<div class="filters">${chip('Alle', 'Alle')}${jahre.map(j => chip(j, j)).join('')}${data.ziele.some(z => !z.faellig) ? chip('ohne', 'Ohne Termin') : ''}</div>` : ''}
+  ${jahre.length ? `<div class="filters">${chip('Alle', 'Alle')}${jahre.map(j => chip(j, j)).join('')}${alle.some(z => !z.faellig) ? chip('ohne', 'Ohne Termin') : ''}</div>` : ''}
   <div class="gtabs">${ZL_BER.map(b => `<button class="chip ${b.k === zlMob ? 'on' : ''}" onclick="zlMob='${b.k}';renderCurrent()">${b.t}</button>`).join('')}</div>
   <div class="gboard afboard">${ZL_BER.map(b => {
     const l = v.filter(z => z.bereich === b.k), akt = l.filter(z => z.status === 'aktiv').sort(zlSort), rest = l.filter(z => z.status !== 'aktiv').sort(zlSort);
-    const leer = !data.ziele.some(z => z.bereich === b.k);
+    const leer = !alle.some(z => z.bereich === b.k), idl = ideen.map((x, i) => ({ ...x, i })).filter(x => x.bereich === b.k && zlH(x) === zlHor && !data.ziele.some(z => z.titel === x.titel));
+    const idb = idl.map(x => `<button type="button" class="klziel" onclick="openZielModal(null,'${b.k}',${x.i})">${esc(x.titel)}<span>${esc(x.messung || '')}</span></button>`).join('');
     return `<section class="gcol ${b.k === zlMob ? 'show' : ''}" style="--c:${b.c}"><h3><span>${b.t}</span><i>${akt.length}</i><button type="button" class="btn-icon" title="Ziel in ${b.t} anlegen" aria-label="Ziel in ${b.t} anlegen" onclick="openZielModal(null,'${b.k}')">${icon('plus')}</button></h3>
       <div class="glist">${akt.map(zlCard).join('') || (leer ? '' : '<div class="empty" style="padding:18px 6px">Keine aktiven Ziele</div>')}
-      ${leer ? `<div class="muted" style="font-size:13px;padding:0 4px">Noch kein Ziel. Zum Starten eine Idee antippen und anpassen:</div>${b.idee.map((t, i) => `<button type="button" class="klziel" onclick="openZielModal(null,'${b.k}',${i})">${esc(t)}</button>`).join('')}` : ''}</div>
-      ${rest.length ? `<details style="margin-top:12px"${zlReview ? ' open' : ''}><summary class="muted" style="cursor:pointer;font-size:12.5px;padding:4px">Erreicht, pausiert, verworfen (${rest.length})</summary><div class="glist" style="margin-top:8px">${rest.map(zlCard).join('')}</div></details>` : ''}</section>`; }).join('')}</div>`;
+      ${leer ? `<div class="muted" style="font-size:13px;padding:0 4px">Noch kein Ziel.${idb ? ' Beispiel antippen, anpassen und speichern:' : ''}</div>${idb}` : ''}</div>
+      ${rest.length ? `<details style="margin-top:12px"${zlReview ? ' open' : ''}><summary class="muted" style="cursor:pointer;font-size:12.5px;padding:4px">Erreicht, pausiert, verworfen (${rest.length})</summary><div class="glist" style="margin-top:8px">${rest.map(zlCard).join('')}</div></details>` : ''}
+      ${!leer && idb && !zlReview ? `<details style="margin-top:12px"><summary class="muted" style="cursor:pointer;font-size:12.5px;padding:4px">Weitere Beispielziele (${idl.length})</summary><div class="glist" style="margin-top:8px">${idb}</div></details>` : ''}</section>`; }).join('')}</div>`;
 }
 function zlToggle(id) { zlOpen.has(id) ? zlOpen.delete(id) : zlOpen.add(id); renderCurrent(); }
+function zlZeig(id) { const z = data.ziele.find(x => x.id === id); if (!z) return; zlHor = zlH(z); zlJahr = 'Alle'; zlReview = false; zlMob = z.bereich; zlOpen.add(id); renderCurrent(); }
 function zlCard(z) {
   const p = zlPct(z), b = zlBer(z.bereich), st = zlArr(z.schritte), open = zlOpen.has(z.id), akt = z.status === 'aktiv', next = st.find(s => !s.d);
   const stand = z.art === 'wert' ? `${zlFmt(z.ist_wert == null ? z.start_wert || 0 : z.ist_wert, z.einheit)} von ${zlFmt(z.ziel_wert, z.einheit)}` : z.art === 'schritte' ? (st.length ? `${st.filter(s => s.d).length} von ${st.length} Etappen` : 'Noch keine Etappen') : 'Geschätzter Stand';
-  const pr = zlArr(z.projekte).map(i => data.gtd.find(g => g.id === i)).filter(Boolean), vl = zlArr(z.verlauf).slice(-5).reverse();
+  const uz = z.ueberziel && data.ziele.find(x => x.id === z.ueberziel), pr = zlArr(z.projekte).map(i => data.gtd.find(g => g.id === i)).filter(Boolean), vl = zlArr(z.verlauf).slice(-5).reverse();
   const lab = (t, x) => `<div style="margin-top:12px"><div class="gtag" style="margin-bottom:4px">${t}</div>${x}</div>`;
   const det = !open ? '' : `<div style="font-size:13px;color:var(--muted);line-height:1.5;border-top:1px solid var(--line);margin-top:12px;cursor:default" onclick="event.stopPropagation()">
     ${z.warum ? lab('Warum', `<div style="white-space:pre-wrap">${esc(z.warum)}</div>`) : ''}
     ${z.messung ? lab('Erreicht, wenn', `<div style="white-space:pre-wrap">${esc(z.messung)}</div>`) : ''}
     ${st.length ? lab('Etappen', st.map((s, i) => `<label class="ka ${s.d ? 'done' : ''}"><input type="checkbox" ${s.d ? 'checked' : ''} onchange="zlStep('${z.id}',${i},this.checked)"><span>${esc(s.t)}</span></label>`).join('')) : ''}
+    ${zlH(z) === '5jahre' ? lab('Jahresziele dazu', (data.ziele.filter(x => x.ueberziel === z.id).sort(zlSort).map(x => `<div class="click" style="padding:3px 0" onclick="zlZeig('${x.id}')"><b style="color:var(--text);font-weight:500">${esc(x.titel)}</b> · ${zlPct(x)} %</div>`).join('') || '<div class="dim">Noch kein Jahresziel zugeordnet.</div>') + (akt ? `<button type="button" class="more-btn" style="padding-top:4px" onclick="openZielModal(null,'${z.bereich}',null,'${z.id}')">+ Jahresziel dazu anlegen</button>` : '')) : uz ? lab('Zahlt ein auf', `<div class="click" onclick="zlZeig('${uz.id}')"><b style="color:var(--text);font-weight:500">${esc(uz.titel)}</b></div>`) : ''}
     ${lab('Projekte', (pr.map(g => `<div class="click" style="padding:3px 0" onclick="openGtdModal('${g.id}')"><b style="color:var(--text);font-weight:500">${esc(g.titel)}</b>${g.status === 'erledigt' ? ' · abgeschlossen' : g.naechste ? ' · ' + esc(g.naechste) : ''}</div>`).join('') || '<div class="dim">Kein Projekt verknüpft.</div>') + (akt ? `<button type="button" class="more-btn" style="padding-top:4px" onclick="zlProjekt('${z.id}')">+ Projekt aus diesem Ziel anlegen</button>` : ''))}
     ${vl.length ? lab('Verlauf', vl.map(x => `<div style="padding:2px 0"><span class="due">${fmtDate(x.am)}</span> ${x.wert != null ? '<b style="color:var(--text);font-weight:500">' + zlFmt(x.wert, z.art === 'prozent' ? '%' : z.einheit) + '</b> ' : ''}${esc(x.notiz || '')}</div>`).join('')) : ''}
     ${z.notizen ? lab('Notizen', `<div style="white-space:pre-wrap">${esc(z.notizen)}</div>`) : ''}
@@ -3748,31 +3757,35 @@ function renderZlSteps() {
   document.getElementById('zl-steps').innerHTML = zlSteps.map((s, i) => `<div class="gstep ${s.d ? 'done' : ''}"><input type="checkbox" aria-label="Etappe erledigt" ${s.d ? 'checked' : ''} onchange="zlSteps[${i}].d=this.checked;this.parentElement.classList.toggle('done',this.checked)"><input type="text" value="${esc(s.t)}" oninput="zlSteps[${i}].t=this.value" placeholder="Etappe"><button type="button" class="btn-icon danger" aria-label="Etappe entfernen" onclick="zlSteps.splice(${i},1);renderZlSteps()">${icon('trash')}</button></div>`).join('');
 }
 function zlArtUi(v) { document.querySelectorAll('#modal-content [data-zl]').forEach(x => { x.style.display = x.dataset.zl.split(' ').includes(v) ? '' : 'none'; }); }
-function openZielModal(id, ber, idee) {
+function zlHorUi(v) { document.getElementById('zl-ueber').style.display = v === 'jahr' && data.ziele.some(x => zlH(x) === '5jahre') ? '' : 'none'; }
+function openZielModal(id, ber, idee, ueber) {
   const z = id ? data.ziele.find(x => x.id === id) : null, bk = ber || (innerWidth < 760 ? zlMob : 'beruflich');
-  const d = z || { bereich: bk, status: 'aktiv', art: bk === 'finanziell' ? 'wert' : 'schritte', einheit: bk === 'finanziell' ? '€' : '', titel: idee != null ? zlBer(bk).idee[idee] : '' };
-  zlSteps = zlArr(d.schritte).map(s => ({ t: String(s.t || ''), d: !!s.d })); if (!z) zlSteps.push({ t: '', d: false });
+  const d = z || { bereich: bk, status: 'aktiv', art: bk === 'finanziell' ? 'wert' : 'schritte', einheit: bk === 'finanziell' ? '€' : '', titel: '', horizont: ueber ? 'jahr' : zlHor, ueberziel: ueber || null, ...(idee != null ? zlIdeen()[idee] : {}) };
+  zlSteps = zlArr(d.schritte).map(s => ({ t: String(s.t || ''), d: !!s.d })); if (!zlSteps.length && !z) zlSteps.push({ t: '', d: false });
   const prj = data.gtd.filter(g => g.status !== 'erledigt' || zlArr(d.projekte).includes(g.id)).sort((a, b) => String(a.titel).localeCompare(String(b.titel), 'de'));
   showModal(`<div class="eyebrow">Ziele</div><h3>${z ? 'Ziel bearbeiten' : 'Neues Ziel'}</h3>
   <form class="form-grid" onsubmit="saveZiel(event, ${z ? `'${z.id}'` : 'null'})">
-    <div class="fg full"><label>Ziel</label><input name="titel" required autofocus value="${esc(d.titel)}" placeholder="Was möchte ich erreichen?"></div>
+    <div class="fg full muted" style="display:block;font-size:12.5px;line-height:1.5">SMART: <b>S</b>pezifisch, <b>M</b>essbar, <b>A</b>usführbar, <b>R</b>elevant, <b>T</b>erminiert. Die Buchstaben zeigen, welches Feld wofür steht.</div>
+    <div class="fg full"><label>S · Ziel</label><input name="titel" required autofocus value="${esc(d.titel)}" placeholder="Was genau, wie viel, bis wann?"></div>
     <div class="fg"><label>Bereich</label><select name="bereich">${ZL_BER.map(b => `<option value="${b.k}" ${b.k === d.bereich ? 'selected' : ''}>${b.t}</option>`).join('')}</select></div>
-    <div class="fg"><label>Bis wann</label><input type="date" name="faellig" value="${esc(d.faellig || '')}"></div>
-    <div class="fg full"><label>Warum ist mir das wichtig?</label><textarea name="warum" style="min-height:60px">${esc(d.warum)}</textarea></div>
-    <div class="fg full"><label>Erreicht, wenn …</label><input name="messung" value="${esc(d.messung)}" placeholder="Woran erkenne ich, dass ich es geschafft habe?"></div>
-    <div class="fg full"><label>Fortschritt messen als</label><select name="art" onchange="zlArtUi(this.value)">${Object.entries(ZL_ART).map(([k, t]) => `<option value="${k}" ${k === d.art ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+    <div class="fg"><label>Zeitraum</label><select name="horizont" onchange="zlHorUi(this.value)">${Object.entries(ZL_HOR).map(([k, x]) => `<option value="${k}" ${k === zlH(d) ? 'selected' : ''}>${k === 'jahr' ? 'Jahresziel' : '5-Jahres-Ziel'}</option>`).join('')}</select></div>
+    <div class="fg full" id="zl-ueber"><label>Zahlt ein auf 5-Jahres-Ziel</label><select name="ueberziel"><option value="">Keines</option>${data.ziele.filter(x => zlH(x) === '5jahre' && x.id !== id && (x.status === 'aktiv' || x.id === d.ueberziel)).map(x => `<option value="${esc(x.id)}" ${x.id === d.ueberziel ? 'selected' : ''}>${esc(x.titel)}</option>`).join('')}</select></div>
+    <div class="fg full"><label>T · Bis wann</label><input type="date" name="faellig" value="${esc(d.faellig || '')}"></div>
+    <div class="fg full"><label>R · Warum ist mir das wichtig?</label><textarea name="warum" style="min-height:60px">${esc(d.warum)}</textarea></div>
+    <div class="fg full"><label>M · Erreicht, wenn …</label><textarea name="messung" style="min-height:60px" placeholder="Woran erkenne ich, dass ich es geschafft habe?">${esc(d.messung)}</textarea></div>
+    <div class="fg full"><label>M · Fortschritt messen als</label><select name="art" onchange="zlArtUi(this.value)">${Object.entries(ZL_ART).map(([k, t]) => `<option value="${k}" ${k === d.art ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
     <div class="fg" data-zl="wert"><label>Startwert</label><input name="start_wert" inputmode="decimal" value="${zlIn(d.start_wert)}" placeholder="0"></div>
     <div class="fg" data-zl="wert"><label>Zielwert</label><input name="ziel_wert" inputmode="decimal" value="${zlIn(d.ziel_wert)}"></div>
     <div class="fg" data-zl="wert prozent"><label>Aktueller Stand</label><input name="ist_wert" inputmode="decimal" value="${zlIn(d.ist_wert)}"></div>
     <div class="fg" data-zl="wert"><label>Einheit</label><input name="einheit" value="${esc(d.einheit)}" placeholder="€, km, Stück"></div>
-    <div class="fg full"><label>Etappen</label><div id="zl-steps"></div><button type="button" class="btn btn-ghost" style="align-self:flex-start;margin-top:4px" onclick="zlSteps.push({t:'',d:false});renderZlSteps();document.querySelector('#zl-steps .gstep:last-child input[type=text]').focus()">${icon('plus').replace('<svg', '<svg width="14" height="14"')} Etappe</button></div>
+    <div class="fg full"><label>A · Etappen</label><div id="zl-steps"></div><button type="button" class="btn btn-ghost" style="align-self:flex-start;margin-top:4px" onclick="zlSteps.push({t:'',d:false});renderZlSteps();document.querySelector('#zl-steps .gstep:last-child input[type=text]').focus()">${icon('plus').replace('<svg', '<svg width="14" height="14"')} Etappe</button></div>
     ${prj.length ? `<details class="fg full" ${zlArr(d.projekte).length ? 'open' : ''}><summary class="muted" style="cursor:pointer;font-size:13px">Projekte verknüpfen</summary><div style="margin-top:6px">${prj.map(g => `<label class="ka"><input type="checkbox" name="projekte" value="${esc(g.id)}" ${zlArr(d.projekte).includes(g.id) ? 'checked' : ''}><span>${esc(g.titel)}</span></label>`).join('')}</div></details>` : ''}
     <div class="fg"><label>Status</label><select name="status">${Object.entries(ZL_ST).map(([k, x]) => `<option value="${k}" ${k === d.status ? 'selected' : ''}>${x[0]}</option>`).join('')}</select></div>
     <div class="fg"><label>Fokus</label><label class="chkl"><input type="checkbox" name="fokus" ${d.fokus ? 'checked' : ''}> Steht derzeit im Fokus</label></div>
     <div class="fg full"><label>Notizen</label><textarea name="notizen" style="min-height:60px">${esc(d.notizen)}</textarea></div>
     <div class="form-actions">${z ? `<button type="button" class="btn btn-ghost" style="margin-right:auto;color:var(--red)" onclick="deleteZiel('${z.id}')">Löschen</button>` : ''}<button type="button" class="btn btn-ghost" onclick="requestCloseModal()">Abbrechen</button><button class="btn btn-primary">Speichern</button></div>
   </form>`);
-  renderZlSteps(); zlArtUi(d.art); markModalClean();
+  renderZlSteps(); zlArtUi(d.art); zlHorUi(zlH(d)); markModalClean();
 }
 async function saveZiel(e, id) {
   e.preventDefault(); const f = new FormData(e.target), old = id ? data.ziele.find(x => x.id === id) : null, now = new Date().toISOString();
@@ -3784,11 +3797,11 @@ async function saveZiel(e, id) {
   let verlauf = zlArr(old && old.verlauf);
   if (art !== 'schritte' && n.ist_wert !== null && (!old || Number(old.ist_wert) !== n.ist_wert || old.ist_wert == null)) verlauf = [...verlauf, { am: isoDay(new Date()), wert: n.ist_wert, notiz: null }];
   const status = f.get('status');
-  const obj = { id: id || uid(), titel: tx('titel'), bereich: f.get('bereich'), warum: tx('warum'), messung: tx('messung'), status, fokus: !!f.get('fokus'), art, ...n, einheit: tx('einheit'),
+  const obj = { id: id || uid(), titel: tx('titel'), bereich: f.get('bereich'), horizont: f.get('horizont'), ueberziel: f.get('horizont') === 'jahr' ? f.get('ueberziel') || null : null, warum: tx('warum'), messung: tx('messung'), status, fokus: !!f.get('fokus'), art, ...n, einheit: tx('einheit'),
     schritte: zlSteps.filter(s => s.t.trim()).map(s => ({ t: s.t.trim(), d: s.d })), projekte: f.getAll('projekte'), verlauf, faellig: f.get('faellig') || null, notizen: tx('notizen'),
     erreicht_am: status === 'erreicht' ? (old && old.erreicht_am) || isoDay(new Date()) : null, erstellt: old ? old.erstellt : now, geaendert: now };
   if (!obj.titel) return;
-  if (await upsertItem('ziele', obj)) { storeLocal('ziele', obj, id); zlMob = obj.bereich; closeModal(); renderCurrent(); }
+  if (await upsertItem('ziele', obj)) { storeLocal('ziele', obj, id); zlMob = obj.bereich; zlHor = obj.horizont; closeModal(); renderCurrent(); }
 }
 async function deleteZiel(id) { closeModal(); await deleteItem('ziele', id); }
 
