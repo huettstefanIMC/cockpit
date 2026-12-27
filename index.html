@@ -509,6 +509,14 @@
   .fline { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 13px; } .fline b { font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; } .fline:first-of-type { border-top: none; }
   .fline small { display: block; color: var(--dim); font-size: 12px; margin-top: 2px; }
   #ftip { position: fixed; z-index: 60; pointer-events: none; background: var(--text); color: var(--bg); font-size: 12px; padding: 6px 9px; border-radius: 7px; display: none; white-space: pre-line; max-width: 220px; }
+  .zp { display: grid; grid-template-columns: 74px 22px minmax(0, 1fr) auto 96px; gap: 12px; align-items: start; padding: 9px 0; border-top: 1px solid var(--line); font-size: 13.5px; }
+  .zp .dt { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; } .zp input { width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--orange); cursor: pointer; }
+  .zp small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; line-height: 1.45; } .zp .b { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .zp .art { font-size: 12px; color: var(--muted); white-space: nowrap; padding-top: 1px; } .zp .art.selbst { color: var(--text); font-weight: 600; } .zp.auto .b { font-weight: 400; }
+  .zp.done .ti, .zp.done .b { text-decoration: line-through; opacity: .5; } .zp.late .dt { color: var(--red); font-weight: 600; }
+  .zpm { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; margin-top: 20px; padding-bottom: 7px; font-size: 13px; color: var(--muted); } .zpm b { font-size: 15px; color: var(--text); } .zpm:first-of-type { margin-top: 0; }
+  .zpa { border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); } .zpa summary { cursor: pointer; padding: 9px 0; } .zpa .fline { padding: 6px 0; }
+  @media (max-width: 760px) { .zp { grid-template-columns: 66px 18px minmax(0, 1fr) auto; gap: 8px; } .zp .art { grid-column: 3; grid-row: 2; padding: 0; } .zpm { flex-wrap: wrap; } }
   @media (max-width: 1100px) { .fgrid { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 760px) { .fz { grid-template-columns: minmax(0, 1fr) auto 62px; } .fz .fb { grid-column: 1 / -1; order: 4; } }
 </style>
@@ -681,7 +689,7 @@ function setSync(s) {
 async function loadAll() {
   setSync('loading');
   try {
-    const [m, t, k, d, jn, ja, pb, st, iv, gp, le, jv, je, l1, l2, l3, l4, mt, kz, tg, ka, af, ab, smT, smB, lit, ftb, kal, lva, zl, fb, fi, fm, fk] = await Promise.all([
+    const [m, t, k, d, jn, ja, pb, st, iv, gp, le, jv, je, l1, l2, l3, l4, mt, kz, tg, ka, af, ab, smT, smB, lit, ftb, kal, lva, zl, fb, fi, fm, fk, fz] = await Promise.all([
       sb.from('meilensteine').select('*').order('created_at'),
       sb.from('termine').select('*').order('datum'),
       sb.from('kontakte').select('*').order('name'),
@@ -715,12 +723,13 @@ async function loadAll() {
       sb.from('finanzen_budget').select('*').order('sort'),
       sb.from('finanzen_ist').select('*').order('monat').limit(5000),
       sb.from('finanzen_monat').select('*').order('monat'),
-      sb.from('finanzen_kredite').select('*').order('sort')
+      sb.from('finanzen_kredite').select('*').order('sort'),
+      sb.from('finanzen_zahlungsplan').select('*').order('termin')
     ]);
-    data.lvA = lva.data || []; data.ziele = zl.data || []; data.fB = fb.data || []; data.fI = fi.data || []; data.fM = fm.data || []; data.fK = fk.data || [];
+    data.lvA = lva.data || []; data.ziele = zl.data || []; data.fB = fb.data || []; data.fI = fi.data || []; data.fM = fm.data || []; data.fK = fk.data || []; data.fZ = fz.data || [];
     data.lit = lit.data || []; data.kal = kal.data || []; data.ftb = ftb.data || []; data.smT = smT.data || []; data.smB = smB.data || [];
     data.meilensteine = m.data || []; data.termine = t.data || []; data.kontakte = k.data || []; data.doku = d.data || []; data.journals = jn.data || []; data.auswahl = ja.data || []; data.pubs = pb.data || []; data.iv = iv.data || []; data.gtd = gp.data || []; data.lehre = le.data || []; data.jpV = jv.data || []; data.jpE = je.data || []; data.lv = l1.data || []; data.lvG = l2.data || []; data.lvP = l3.data || []; data.lvE = l4.data || []; data.mt = mt.data || []; data.kz = kz.data || []; data.tg = tg.data || []; data.ka = ka.data || []; data.af = af.data || []; data.ab = ab.data || []; data.settings = Object.fromEntries((st.data || []).map(x => [x.key, x.value]));
-    setSync(fb.error || fi.error || fm.error || fk.error || zl.error || m.error || t.error || k.error || d.error || gp.error || le.error || jv.error || je.error || l1.error || l4.error ? 'error' : 'ok');
+    setSync(fb.error || fi.error || fm.error || fk.error || fz.error || zl.error || m.error || t.error || k.error || d.error || gp.error || le.error || jv.error || je.error || l1.error || l4.error ? 'error' : 'ok');
   } catch (e) { setSync('error'); console.error(e); }
 }
 async function upsertItem(table, obj) {
@@ -3653,7 +3662,7 @@ function klaerenStart() { const l = tdInboxTasks(); if (l.length) { gtdKl = { id
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && td.loaded && (!td.at || Date.now() - td.at > 120000)) tdLoad(true); });
 
 /* ================= FINANZEN: Budget, Monatsstand, Tilgung =================
-   Beträge liegen nur in Supabase (finanzen_*), nie im öffentlichen Code. Keine Einzelbuchungen, nur Monatssummen. */
+   Beträge liegen nur in Supabase (finanzen_*), nie im öffentlichen Code. Ist-Werte nur als Monatssummen, geplante Zahlungen in finanzen_zahlungsplan. */
 const FI_M = ['Jän', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
 const FI_ML = ['Jänner', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 const FI_AUS = ['Fixkosten', 'Kredite', 'Variabel', 'Steuer'];
@@ -3705,6 +3714,27 @@ function fiKredit() {
     ${p.map((m, i) => { const tip = fiName(m.monat) + (m.kredit_stand != null ? '\nRestschuld ' + fiE(m.kredit_stand) : '') + (m.kredit_plan != null ? '\nPlan ' + fiE(m.kredit_plan) : ''); return `<rect x="${x(i) - bw / 2}" y="${T}" width="${bw}" height="${H - T - B}" fill="transparent" data-tip="${esc(tip)}" aria-label="${esc(tip)}" ${FI_EV}/>`; }).join('')}</svg>
     <div class="fleg"><span><i style="border-color:var(--orange)"></i>Restschuld</span><span><i style="border-color:var(--slate);border-top-style:dashed"></i>Tilgungsplan</span></div>`;
 }
+/* Zahlungsplan: wann welcher Betrag von wo wohin geht */
+let fiZpAlle = false;
+const fiE2 = z => z.betrag == null ? '' : (z.ungefaehr ? 'ca. ' : '') + Number(z.betrag).toLocaleString('de-DE', { minimumFractionDigits: Number(z.betrag) % 1 ? 2 : 0, maximumFractionDigits: 2 }) + ' €';
+async function fiZpDone(id, an) {
+  const z = data.fZ.find(x => x.id === id), wert = an ? fiHeute() : null; setSync('loading');
+  const { data: r, error } = await sb.from('finanzen_zahlungsplan').update({ erledigt_am: wert }).eq('id', id).select('id');
+  const ok = !error && r && r.length; if (ok) z.erledigt_am = wert; setSync(ok ? 'ok' : 'error');
+  if (!ok) alert('Fehler beim Speichern' + (error ? ': ' + error.message : '')); renderCurrent();
+}
+const fiHeute = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+function fiZahlungsplan() {
+  const h = fiHeute(), hm = h.slice(0, 7), alle = data.fZ || []; if (!alle.length) return '';
+  const hand = z => z.art === 'ueberweisung' || z.art === 'aufgabe', offenAlt = z => hand(z) && !z.erledigt_am && z.termin < h;
+  const monate = [...new Set(alle.map(z => z.termin.slice(0, 7)))].sort(), kommend = monate.filter(m => m >= hm), zeig = fiZpAlle ? monate : [...new Set([...alle.filter(offenAlt).map(z => z.termin.slice(0, 7)), ...kommend.slice(0, 3)])].sort();
+  const zeile = z => { const t = z.termin, w = new Date(+t.slice(0, 4), +t.slice(5, 7) - 1, +t.slice(8)).toLocaleDateString('de-AT', { weekday: 'short' }).replace('.', '');
+    return `<div class="zp ${hand(z) ? '' : 'auto'} ${z.erledigt_am ? 'done' : ''} ${offenAlt(z) ? 'late' : ''}"><span class="dt">${w} ${t.slice(8)}.${t.slice(5, 7)}.</span><span>${hand(z) ? `<input type="checkbox" ${z.erledigt_am ? 'checked' : ''} aria-label="${esc(z.titel)} erledigt" onchange="fiZpDone('${z.id}',this.checked)">` : ''}</span><span><span class="ti">${esc(z.titel)}</span>${z.nach ? `<small>${esc(z.von)} → ${esc(z.nach)}</small>` : ''}${z.hinweis ? `<small>${esc(z.hinweis)}</small>` : ''}</span><span class="art ${hand(z) ? 'selbst' : ''}">${{ ueberweisung: 'Selbst überweisen', aufgabe: 'Zu erledigen', dauerauftrag: 'Dauerauftrag' }[z.art]}</span><span class="b">${fiE2(z)}</span></div>`; };
+  const rang = { aufgabe: 0, ueberweisung: 1, dauerauftrag: 2 }, sum = l => l.reduce((s, z) => s + Number(z.betrag || 0), 0);
+  return `<div class="card"><div class="card-head"><h3>Wann <i>wohin</i> überweisen</h3><span class="seg"><button type="button" class="${fiZpAlle ? '' : 'on'}" onclick="fiZpAlle=false;renderCurrent()">Nächste 3 Monate</button><button type="button" class="${fiZpAlle ? 'on' : ''}" onclick="fiZpAlle=true;renderCurrent()">Alle</button></span></div>
+    ${zeig.map(m => { const l = alle.filter(z => z.termin.startsWith(m)), p = l.filter(z => z.art !== 'abbuchung').sort((a, b) => a.termin.localeCompare(b.termin) || rang[a.art] - rang[b.art]), ab = l.filter(z => z.art === 'abbuchung'), u = sum(l.filter(z => z.art === 'ueberweisung')), d = sum(l.filter(z => z.art === 'dauerauftrag'));
+      return `<div class="zpm"><b>${fiName(m)}</b><span>${[u ? 'Selbst ' + fiE(u) : '', d ? 'Daueraufträge ' + fiE(d) : ''].filter(Boolean).join(' · ')}</span></div>${p.map(zeile).join('')}${ab.length ? `<details class="zpa"><summary>Wird automatisch abgebucht: rund ${fiE(sum(ab))}</summary>${ab.map(z => `<div class="fline"><span>${z.termin.slice(8)}.${z.termin.slice(5, 7)}. ${esc(z.titel)}${z.hinweis ? `<small>${esc(z.hinweis)}</small>` : ''}</span><b>${fiE2(z)}</b></div>`).join('')}</details>` : ''}`; }).join('') || '<div class="empty">Keine weiteren Zahlungen geplant.</div>'}</div>`;
+}
 function renderFinanzen(el) {
   fiTip(); const ms = fiMonate();
   if (!ms.length) { el.innerHTML = '<div class="card"><div class="empty">Noch keine Monatsdaten vorhanden.</div></div>'; return; }
@@ -3732,6 +3762,7 @@ function renderFinanzen(el) {
     <div class="kpi"><div class="eyebrow">Restschuld</div><div class="v">${kr ? fiE(kr.kredit_stand) : '–'}</div><div class="s">${kr ? (krV ? fiE(kr.kredit_stand - krV.kredit_stand) + (fiKum ? ' seit Jahresbeginn' : ' zum Vormonat') : 'Stand ' + fiName(kr.monat)) + (kr.kredit_plan != null ? ' · Plan ' + fiE(kr.kredit_plan) : '') : 'Noch kein Stand'}</div></div>
   </div>
   <div class="muted" style="font-size:12.5px;margin:-4px 0 14px">${zr}${teil ? ` · Buchungen bis ${fmtDate(info.stand_bis)}` : ''}${vergleich ? ` · Für ${jahr} gab es kein Budget, zum Vergleich dient das Budget ${bj}.` : ''}</div>
+  ${fiZahlungsplan()}
   <div class="fgrid">
     <div class="card" style="margin:0"><div class="card-head"><h3>Budget je <i>Kategorie</i></h3><span class="dim" style="font-size:12px">Ist / Budget</span></div>
       ${['Variabel', 'Fixkosten', 'Kredite', 'Steuer'].map(gruppe).join('')}</div>
@@ -3742,7 +3773,7 @@ function renderFinanzen(el) {
         <div class="fline"><span>Sondertilgung<small>Plan ${fiE(tilgS)}</small></span><b>${fiE(tilg)}</b></div>
         <div class="fline"><span>${eigen < 0 ? 'Von eigenen Konten geholt' : 'Auf eigene Konten überwiesen'}<small>Zählt nicht als Ausgabe</small></span><b>${fiE(Math.abs(eigen))}</b></div>
         <div class="fline"><span>Girokonto<small>${teil ? 'Stand ' + fmtDate(info.stand_bis) : 'Ende ' + fiName(fiMonat)}</small></span><b>${fiE(info.giro_ende)}</b></div></div>
-      <div class="card" data-fold="fi-kredite"><div class="card-head"><h3>Alle <i>Kredite</i></h3></div>${data.fK.map(k => `<div class="fline"><span>${esc(k.name)}<small>${[k.zinssatz != null ? Number(k.zinssatz).toLocaleString('de-DE') + ' %' : 'Zinssatz fehlt', 'Rate ' + Number(k.rate).toLocaleString('de-DE', { minimumFractionDigits: 2 }) + ' €', k.stand_am ? 'Stand ' + fmtDate(k.stand_am) : ''].filter(Boolean).join(' · ')}</small></span><b>${k.restschuld != null ? fiE(k.restschuld) : '<span class="dim">Restschuld fehlt</span>'}</b></div>`).join('')}</div>
+      <div class="card" data-fold="fi-kredite"><div class="card-head"><h3>Alle <i>Kredite</i></h3></div>${data.fK.map(k => `<div class="fline"><span>${esc(k.name)}<small>${[k.zinssatz != null ? Number(k.zinssatz).toLocaleString('de-DE') + ' %' : 'Zinssatz fehlt', 'Rate ' + Number(k.rate).toLocaleString('de-DE', { minimumFractionDigits: 2 }) + ' €', k.stand_am ? 'Stand ' + fmtDate(k.stand_am) : ''].filter(Boolean).join(' · ')}</small>${k.notiz ? `<small>${esc(k.notiz)}</small>` : ''}</span><b>${k.restschuld != null ? fiE(k.restschuld) : `<span class="dim">${/leasing/i.test(k.name) ? 'Leasing' : 'Restschuld fehlt'}</span>`}</b></div>`).join('')}</div>
     </div>
   </div>`;
 }
