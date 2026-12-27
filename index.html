@@ -492,6 +492,25 @@
   .stream .desc, .stream .dots { display: none; } .stream.open .desc, .stream.open .dots { display: flex; } .stream.open .desc { display: block; }
   .phase-list.compact .phase-item:nth-child(n+5) { display: none; }
   @media (max-width: 760px) { .stats { gap: 6px; } .stat { padding: 6px 10px; } .abdet .grid { grid-template-columns: 1fr; } .kzrow.open { grid-template-columns: 1fr 88px; } }
+
+  /* Finanzen */
+  .fgrid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .fgrp { font: 500 10.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); display: flex; justify-content: space-between; gap: 10px; padding: 16px 0 4px; }
+  .fgrp:first-of-type { padding-top: 0; }
+  .fz { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(70px, 1fr) 128px 74px; gap: 12px; align-items: center; padding: 7px 0; border-top: 1px solid var(--line); font-size: 13px; }
+  .fz .n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; } .fz .n small { color: var(--dim); font-size: 12px; }
+  .fz .d { text-align: right; font-variant-numeric: tabular-nums; font-size: 12px; color: var(--muted); white-space: nowrap; } .fz .d.over { color: var(--red); font-weight: 600; }
+  .fb { position: relative; height: 8px; background: var(--track); border-radius: 4px; }
+  .fb > i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--orange); border-radius: 4px; } .fb.over > i { background: var(--red); }
+  .fb > b { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--text); opacity: .55; }
+  .fsvg { width: 100%; height: auto; display: block; overflow: visible; } .fsvg text { font: 10.5px var(--sans); fill: var(--muted); }
+  .fsvg [data-tip] { cursor: pointer; } .fsvg .hit:hover + .mk, .fsvg .hit:focus + .mk { opacity: .75; }
+  .fleg { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 8px; } .fleg i { display: inline-block; width: 16px; margin-right: 6px; vertical-align: 3px; border-top: 2px solid; }
+  .fline { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 13px; } .fline b { font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; } .fline:first-of-type { border-top: none; }
+  .fline small { display: block; color: var(--dim); font-size: 12px; margin-top: 2px; }
+  #ftip { position: fixed; z-index: 60; pointer-events: none; background: var(--text); color: var(--bg); font-size: 12px; padding: 6px 9px; border-radius: 7px; display: none; white-space: pre-line; max-width: 220px; }
+  @media (max-width: 1100px) { .fgrid { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 760px) { .fz { grid-template-columns: minmax(0, 1fr) auto 62px; } .fz .fb { grid-column: 1 / -1; order: 4; } }
 </style>
 <script>
 try{if(localStorage.getItem('cockpit-theme')==='dark')document.documentElement.dataset.theme='dark';}catch(e){}
@@ -584,6 +603,7 @@ const ICONS = {
   thesis: '<path d="M6 3.5h9l4 4V20.5H6z"/><path d="M15 3.5v4h4"/><path d="m9 14 2 2 4-4"/>',
   target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/>',
   goal: '<path d="m2.5 19.5 6.8-11 4.2 6.6 2.3-3.4 5.7 7.8z"/><path d="M9.3 8.5V3.5l4.2 1.7-4.2 1.6"/>',
+  euro: '<circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.7a4.3 4.3 0 1 0 0 6.6M7 10.8h6M7 13.2h6"/>',
   notes: '<path d="M5 3.5h14v17H5z"/><path d="M8.5 8h7M8.5 11.5h7M8.5 15h4"/>',
   read: '<path d="M12 6.5C10 5 7 4.5 3.5 5v13.5c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5V20"/>',
   book: '<path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H19v15H5.5A1.5 1.5 0 0 0 4 19.5z"/><path d="M4 19.5A1.5 1.5 0 0 0 5.5 21H19v-3M8 7h7M8 10.5h5"/>',
@@ -601,6 +621,7 @@ const SECTIONS = [
   { id: 'aufgaben', label: 'Aufgaben', icon: 'todo', eyebrow: 'Todoist · live', title: 'Auf<i>gaben</i>' },
   { id: 'gtd', label: 'Projekte', icon: 'kanban', eyebrow: 'GTD · Projektübersicht', title: 'Pro<i>jekte</i>' },
   { id: 'ziele', label: 'Ziele', icon: 'goal', eyebrow: 'Beruflich · Privat · Finanziell', title: 'Meine <i>Ziele</i>' },
+  { id: 'finanzen', label: 'Finanzen', icon: 'euro', eyebrow: 'Budget · Monatsstand · Tilgung', title: 'Meine <i>Finanzen</i>' },
   { id: 'lehre', label: 'Lehre', icon: 'teach', eyebrow: 'Lehrveranstaltungen & Lehraufträge', title: 'Leh<i>re</i>' },
   { id: 'jahresplan', label: 'Jahresplan', icon: 'year', eyebrow: 'Studiengangsleitung ANP', title: 'Jahres<i>plan</i>' },
   { id: 'arbeiten', label: 'Abschlussarbeiten', icon: 'thesis', eyebrow: 'Betreuungen · Feedbacks', title: 'Abschluss<i>arbeiten</i>' },
@@ -625,7 +646,7 @@ document.getElementById('nav').innerHTML = SECTIONS.filter(s => !s.sub).map(s =>
 function toggleDiss() { dissOpen = !document.getElementById('nsub').classList.contains('open'); updateNavSub(); }
 function updateNavSub() { const open = dissOpen === null ? DISS_IDS.includes(currentSection) : dissOpen; document.getElementById('nsub').classList.toggle('open', open); document.querySelector('nav button[data-s=dashboard]').classList.toggle('expanded', open); }
 
-let data = { lit: [], meilensteine: [], termine: [], kontakte: [], doku: [], journals: [], auswahl: [], pubs: [], settings: {}, iv: [], gtd: [], lehre: [], jpV: [], jpE: [], lv: [], lvG: [], lvP: [], lvE: [], lvA: [], mt: [], kz: [], tg: [], ka: [], af: [], ab: [], smT: [], smB: [], ftb: [], kal: [], ziele: [] };
+let data = { lit: [], meilensteine: [], termine: [], kontakte: [], doku: [], journals: [], auswahl: [], pubs: [], settings: {}, iv: [], gtd: [], lehre: [], jpV: [], jpE: [], lv: [], lvG: [], lvP: [], lvE: [], lvA: [], mt: [], kz: [], tg: [], ka: [], af: [], ab: [], smT: [], smB: [], ftb: [], kal: [], ziele: [], fB: [], fI: [], fM: [], fK: [] };
 
 
 /* ---------- Darstellung: Hell/Dunkel, einklappbare Karten, aufklappbare Zeilen ---------- */
@@ -660,7 +681,7 @@ function setSync(s) {
 async function loadAll() {
   setSync('loading');
   try {
-    const [m, t, k, d, jn, ja, pb, st, iv, gp, le, jv, je, l1, l2, l3, l4, mt, kz, tg, ka, af, ab, smT, smB, lit, ftb, kal, lva, zl] = await Promise.all([
+    const [m, t, k, d, jn, ja, pb, st, iv, gp, le, jv, je, l1, l2, l3, l4, mt, kz, tg, ka, af, ab, smT, smB, lit, ftb, kal, lva, zl, fb, fi, fm, fk] = await Promise.all([
       sb.from('meilensteine').select('*').order('created_at'),
       sb.from('termine').select('*').order('datum'),
       sb.from('kontakte').select('*').order('name'),
@@ -690,12 +711,16 @@ async function loadAll() {
       sb.from('forschungstagebuch').select('*').order('datum', { ascending: false }),
       sb.from('kalender_termine').select('*').gte('datum', new Date(Date.now() - 864e5).toISOString().slice(0, 10)).order('beginn', { nullsFirst: true }),
       sb.from('lv_anhaenge').select('*').order('sort').order('erstellt'),
-      sb.from('ziele').select('*').order('erstellt')
+      sb.from('ziele').select('*').order('erstellt'),
+      sb.from('finanzen_budget').select('*').order('sort'),
+      sb.from('finanzen_ist').select('*').order('monat').limit(5000),
+      sb.from('finanzen_monat').select('*').order('monat'),
+      sb.from('finanzen_kredite').select('*').order('sort')
     ]);
-    data.lvA = lva.data || []; data.ziele = zl.data || [];
+    data.lvA = lva.data || []; data.ziele = zl.data || []; data.fB = fb.data || []; data.fI = fi.data || []; data.fM = fm.data || []; data.fK = fk.data || [];
     data.lit = lit.data || []; data.kal = kal.data || []; data.ftb = ftb.data || []; data.smT = smT.data || []; data.smB = smB.data || [];
     data.meilensteine = m.data || []; data.termine = t.data || []; data.kontakte = k.data || []; data.doku = d.data || []; data.journals = jn.data || []; data.auswahl = ja.data || []; data.pubs = pb.data || []; data.iv = iv.data || []; data.gtd = gp.data || []; data.lehre = le.data || []; data.jpV = jv.data || []; data.jpE = je.data || []; data.lv = l1.data || []; data.lvG = l2.data || []; data.lvP = l3.data || []; data.lvE = l4.data || []; data.mt = mt.data || []; data.kz = kz.data || []; data.tg = tg.data || []; data.ka = ka.data || []; data.af = af.data || []; data.ab = ab.data || []; data.settings = Object.fromEntries((st.data || []).map(x => [x.key, x.value]));
-    setSync(zl.error || m.error || t.error || k.error || d.error || gp.error || le.error || jv.error || je.error || l1.error || l4.error ? 'error' : 'ok');
+    setSync(fb.error || fi.error || fm.error || fk.error || zl.error || m.error || t.error || k.error || d.error || gp.error || le.error || jv.error || je.error || l1.error || l4.error ? 'error' : 'ok');
   } catch (e) { setSync('error'); console.error(e); }
 }
 async function upsertItem(table, obj) {
@@ -757,7 +782,7 @@ function renderCurrent() {
   const act = document.getElementById('topbar-actions'), el = document.getElementById('content');
   const add = { meilensteine: ['openMeilensteinModal()','Meilenstein'], termine: ['openTerminModal()','Termin'], kontakte: ['openKontaktModal()','Kontakt'], doku: ['openDokuModal()','Einheit'], pub: ['openPubModal()','Publikation'], lesen: ['openLitModal()','Literatur'], iv: ['openIvModal()','Interview'], gtd: ['openGtdModal()','Projekt'], ziele: ['openZielModal()','Ziel'], aufgaben: ['openTdAdd()','Aufgabe'], lehre: ['lehreAdd()', lehreTab === 'monat' ? 'Einsatz' : lvOpen ? 'Einheit' : 'Lehrveranstaltung'], jahresplan: ['openJpModal()','Aufgabe'], meetings: ['openMeetingModal()','Meetingnotiz'], tagebuch: ['openFtbModal()','Eintrag'], social: ['openThemaModal()','Eigenes Thema'], arbeiten: afTab === 'betreuung' ? ['openAbModal()','Person'] : ['openAfModal()','Feedback'] }[currentSection];
   act.innerHTML = (add ? `<button class="btn btn-primary" onclick="${add[0]}">${icon('plus').replace('<svg','<svg width="16" height="16"')} ${add[1]}</button>` : '') + (currentSection === 'start' ? '<button class="btn btn-ghost mobile-logout" onclick="logout()">Abmelden</button>' : '');
-  ({ start: renderStart, aufgaben: renderAufgaben, gtd: renderGtd, ziele: renderZiele, lehre: renderLehre, jahresplan: renderJahresplan, meetings: renderMeetings, tagebuch: renderTagebuch, social: renderSocial, kennzahlen: renderKennzahlen, arbeiten: renderArbeiten, dashboard: renderDashboard, meilensteine: renderMeilensteine, gantt: renderGantt, termine: renderTermine, kontakte: renderKontakte, doku: renderDoku, pub: renderPub, lesen: renderLesen, berichte: renderBerichte, iv: renderIv })[currentSection](el);
+  ({ start: renderStart, aufgaben: renderAufgaben, gtd: renderGtd, ziele: renderZiele, finanzen: renderFinanzen, lehre: renderLehre, jahresplan: renderJahresplan, meetings: renderMeetings, tagebuch: renderTagebuch, social: renderSocial, kennzahlen: renderKennzahlen, arbeiten: renderArbeiten, dashboard: renderDashboard, meilensteine: renderMeilensteine, gantt: renderGantt, termine: renderTermine, kontakte: renderKontakte, doku: renderDoku, pub: renderPub, lesen: renderLesen, berichte: renderBerichte, iv: renderIv })[currentSection](el);
 }
 
 /* ---------- Dashboard ---------- */
@@ -3627,6 +3652,101 @@ async function saveKlaeren(ev) {
 function klaerenStart() { const l = tdInboxTasks(); if (l.length) { gtdKl = { id: null, ziel: 'na', kontexte: [] }; openKlaeren(l[0].id); } }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && td.loaded && (!td.at || Date.now() - td.at > 120000)) tdLoad(true); });
 
+/* ================= FINANZEN: Budget, Monatsstand, Tilgung =================
+   Beträge liegen nur in Supabase (finanzen_*), nie im öffentlichen Code. Keine Einzelbuchungen, nur Monatssummen. */
+const FI_M = ['Jän', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+const FI_ML = ['Jänner', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+const FI_AUS = ['Fixkosten', 'Kredite', 'Variabel', 'Steuer'];
+let fiMonat = null, fiKum = false;
+const fiE = v => v == null ? '–' : Math.round(Number(v)).toLocaleString('de-DE').replace('-', '−') + ' €';
+const fiName = m => FI_ML[+m.slice(5) - 1] + ' ' + m.slice(0, 4);
+const fiMonate = () => [...new Set(data.fI.map(x => x.monat))].sort();
+function fiBudgetJahr(j) { const js = [...new Set(data.fB.map(b => +b.jahr))].sort((a, b) => a - b); return js.includes(j) ? j : js.filter(x => x > j)[0] || js[js.length - 1]; }
+function fiSoll(b, m) { const x = (b.sonder || {})[String(m)]; return Number(x == null ? b.soll : x); }
+const fiSum = (ms, test) => data.fI.filter(x => ms.includes(x.monat) && test(x)).reduce((s, x) => s + Number(x.betrag), 0);
+const fiAus = ms => fiSum(ms, x => FI_AUS.includes(x.bereich));
+function fiSollSum(jahr, ms, test) { return data.fB.filter(b => +b.jahr === jahr && test(b)).reduce((s, b) => s + ms.reduce((t, m) => t + fiSoll(b, +m.slice(5)), 0), 0); }
+function fiSetMonat(m) { fiMonat = m; renderCurrent(); }
+function fiSetJahr(j) { const l = fiMonate().filter(m => m.startsWith(j)); fiMonat = l[l.length - 1]; renderCurrent(); }
+function fiZeile(k, ist, soll) {
+  const max = Math.max(ist, soll, 1) * 1.02, d = ist - soll, over = d >= 5;
+  return `<div class="fz"><span>${esc(k)}</span><span class="fb ${over ? 'over' : ''}" aria-hidden="true"><i style="width:${Math.max(0, ist) / max * 100}%"></i>${soll > 0 ? `<b style="left:calc(${soll / max * 100}% - 1px)"></b>` : ''}</span><span class="n">${fiE(ist)} <small>/ ${fiE(soll)}</small></span><span class="d ${over ? 'over' : ''}">${Math.abs(d) < 1 ? 'genau' : (over ? '+' : '−') + fiE(Math.abs(d))}</span></div>`;
+}
+function fiTip(ev, el) { let t = document.getElementById('ftip'); if (!t) { t = document.createElement('div'); t.id = 'ftip'; document.body.appendChild(t); }
+  if (!el) { t.style.display = 'none'; return; }
+  t.textContent = el.dataset.tip; t.style.display = 'block'; const r = el.getBoundingClientRect(), w = t.offsetWidth;
+  t.style.left = Math.min(innerWidth - w - 8, Math.max(8, r.left + r.width / 2 - w / 2)) + 'px'; t.style.top = Math.max(8, r.top - t.offsetHeight - 6) + 'px'; }
+const FI_EV = 'onmouseenter="fiTip(event,this)" onmouseleave="fiTip()" onfocus="fiTip(event,this)" onblur="fiTip()" tabindex="0" role="img"';
+function fiBalken(jahr, bj) {
+  const W = 460, H = 190, L = 44, B = 22, T = 12, bw = (W - L) / 12;
+  const v = FI_M.map((_, i) => { const m = jahr + '-' + String(i + 1).padStart(2, '0'); return { m, ist: data.fI.some(x => x.monat === m) ? fiAus([m]) : null, soll: fiSollSum(bj, [m], b => FI_AUS.includes(b.bereich)) }; });
+  const step = 2000, max = Math.ceil(Math.max(...v.map(x => Math.max(x.ist || 0, x.soll))) / step) * step || step, y = n => T + (H - T - B) * (1 - n / max);
+  let g = ''; for (let n = 0; n <= max; n += step) g += `<line x1="${L}" x2="${W}" y1="${y(n)}" y2="${y(n)}" stroke="var(--line)"/><text x="${L - 8}" y="${y(n) + 4}" text-anchor="end">${n.toLocaleString('de-DE')}</text>`;
+  const bars = v.map((x, i) => { const cx = L + i * bw, w = Math.min(22, bw - 8), x0 = cx + (bw - w) / 2, over = x.ist > x.soll, tip = x.ist == null ? `${fiName(x.m)}\nNoch keine Daten` : `${fiName(x.m)}\nAusgaben ${fiE(x.ist)}\nBudget ${fiE(x.soll)}`;
+    const yy = x.ist == null ? 0 : y(x.ist), h = x.ist == null ? 0 : y(0) - yy, r = Math.min(4, h);
+    return `<rect class="hit" x="${cx}" y="${T}" width="${bw}" height="${H - T}" fill="transparent" data-tip="${esc(tip)}" aria-label="${esc(tip)}" ${FI_EV} ${x.ist == null ? '' : `onclick="fiSetMonat('${x.m}')"`}/>` +
+      (x.ist == null ? '' : `<path class="mk" pointer-events="none" d="M${x0},${y(0)}V${yy + r}q0,${-r} ${r},${-r}h${w - 2 * r}q${r},0 ${r},${r}V${y(0)}z" fill="var(--orange)" opacity="${x.m === fiMonat ? 1 : .45}"/>`) +
+      `<line pointer-events="none" x1="${cx + 2}" x2="${cx + bw - 2}" y1="${y(x.soll)}" y2="${y(x.soll)}" stroke="var(--text)" stroke-width="2" opacity=".6"/><text x="${cx + bw / 2}" y="${H - 6}" text-anchor="middle"${x.m === fiMonat ? ' style="fill:var(--text);font-weight:600"' : ''}>${FI_M[i]}</text>`; }).join('');
+  return `<svg class="fsvg" viewBox="0 0 ${W} ${H}">${g}${bars}</svg>`;
+}
+function fiKredit() {
+  const p = data.fM.filter(m => m.kredit_stand != null || m.kredit_plan != null); if (p.length < 2) return '<div class="empty">Noch kein Verlauf.</div>';
+  const W = 460, H = 200, L = 44, R = 10, B = 22, T = 12, all = p.flatMap(x => [x.kredit_stand, x.kredit_plan]).filter(x => x != null).map(Number);
+  const lo = Math.floor(Math.min(...all) / 5000) * 5000, hi = Math.ceil(Math.max(...all) / 5000) * 5000, st = (hi - lo) > 25000 ? 10000 : 5000;
+  const x = i => L + i * (W - L - R) / (p.length - 1), y = n => T + (H - T - B) * (1 - (n - lo) / (hi - lo));
+  let g = ''; for (let n = lo; n <= hi; n += st) g += `<line x1="${L}" x2="${W}" y1="${y(n)}" y2="${y(n)}" stroke="var(--line)"/><text x="${L - 8}" y="${y(n) + 4}" text-anchor="end">${n.toLocaleString('de-DE')}</text>`;
+  const ist = p.map((m, i) => ({ m, i, v: m.kredit_stand })).filter(o => o.v != null), li = ist[ist.length - 1];
+  const plan = p.map((m, i) => ({ m, i, v: m.kredit_plan })).filter(o => o.v != null), ersterPlan = plan[0];
+  const vor = ersterPlan ? ist.filter(o => o.i < ersterPlan.i).pop() : null, pl = vor ? [vor, ...plan] : plan;
+  const path = l => l.map((o, k) => (k ? 'L' : 'M') + x(o.i).toFixed(1) + ',' + y(o.v).toFixed(1)).join('');
+  const bw = (W - L - R) / (p.length - 1), every = Math.ceil(p.length / 8);
+  return `<svg class="fsvg" viewBox="0 0 ${W} ${H}">${g}<path d="${path(pl)}" fill="none" stroke="var(--slate)" stroke-width="2" stroke-dasharray="5 4"/><path d="${path(ist)}" fill="none" stroke="var(--orange)" stroke-width="2"/>${li ? `<circle cx="${x(li.i)}" cy="${y(li.v)}" r="4.5" fill="var(--orange)" stroke="var(--card)" stroke-width="2"/>` : ''}
+    ${p.map((m, i) => i % every === 0 ? `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${FI_M[+m.monat.slice(5) - 1]} ${m.monat.slice(2, 4)}</text>` : '').join('')}
+    ${p.map((m, i) => { const tip = fiName(m.monat) + (m.kredit_stand != null ? '\nRestschuld ' + fiE(m.kredit_stand) : '') + (m.kredit_plan != null ? '\nPlan ' + fiE(m.kredit_plan) : ''); return `<rect x="${x(i) - bw / 2}" y="${T}" width="${bw}" height="${H - T - B}" fill="transparent" data-tip="${esc(tip)}" aria-label="${esc(tip)}" ${FI_EV}/>`; }).join('')}</svg>
+    <div class="fleg"><span><i style="border-color:var(--orange)"></i>Restschuld</span><span><i style="border-color:var(--slate);border-top-style:dashed"></i>Tilgungsplan</span></div>`;
+}
+function renderFinanzen(el) {
+  fiTip(); const ms = fiMonate();
+  if (!ms.length) { el.innerHTML = '<div class="card"><div class="empty">Noch keine Monatsdaten vorhanden.</div></div>'; return; }
+  if (!ms.includes(fiMonat)) fiMonat = ms[ms.length - 1];
+  const jahr = fiMonat.slice(0, 4), jm = ms.filter(m => m.startsWith(jahr)), jahre = [...new Set(ms.map(m => m.slice(0, 4)))], sel = fiKum ? jm.filter(m => m <= fiMonat) : [fiMonat];
+  const bj = fiBudgetJahr(+jahr), vergleich = bj !== +jahr, info = data.fM.find(m => m.monat === fiMonat) || {};
+  const ein = fiSum(sel, x => x.bereich === 'Einnahmen'), einS = fiSollSum(bj, sel, b => b.bereich === 'Einnahmen'), aus = fiAus(sel), ausS = fiSollSum(bj, sel, b => FI_AUS.includes(b.bereich)), rest = ein - aus;
+  const tilg = fiSum(sel, x => x.bereich === 'Tilgung'), tilgS = fiSollSum(bj, sel, b => b.bereich === 'Tilgung'), eigen = fiSum(sel, x => x.bereich === 'Eigene Konten');
+  const kr = data.fM.filter(m => m.kredit_stand != null && m.monat <= fiMonat).pop(), krV = kr && data.fM.filter(m => m.kredit_stand != null && m.monat < (fiKum ? jahr + '-01' : kr.monat)).pop();
+  const letzter = new Date(+jahr, +fiMonat.slice(5), 0).getDate(), teil = info.stand_bis && +info.stand_bis.slice(8) < letzter;
+  const gruppe = ber => {
+    const bs = data.fB.filter(b => +b.jahr === bj && b.bereich === ber), ks = [...new Set([...bs.map(b => b.kategorie), ...data.fI.filter(x => sel.includes(x.monat) && x.bereich === ber).map(x => x.kategorie)])];
+    const z = ks.map(k => ({ k, ist: fiSum(sel, x => x.kategorie === k), soll: fiSollSum(bj, sel, b => b.kategorie === k) })).filter(o => Math.abs(o.ist) >= .5 || o.soll > 0);
+    if (ber === 'Variabel') z.sort((a, b) => (b.ist - b.soll) - (a.ist - a.soll));
+    return z.length ? `<div class="fgrp"><span>${ber === 'Variabel' ? 'Variable Ausgaben' : ber}</span><span>${fiE(z.reduce((s, o) => s + o.ist, 0))} / ${fiE(z.reduce((s, o) => s + o.soll, 0))}</span></div>${z.map(o => fiZeile(o.k, o.ist, o.soll)).join('')}` : '';
+  };
+  const zr = fiKum ? 'Jahr bis ' + FI_ML[+fiMonat.slice(5) - 1] : fiName(fiMonat);
+  el.innerHTML = `
+  <div class="filters">${jahre.length > 1 ? `<span class="seg" style="margin-left:0">${jahre.map(j => `<button type="button" class="${j === jahr ? 'on' : ''}" onclick="fiSetJahr('${j}')">${j}</button>`).join('')}</span>` : ''}${jm.map(m => `<button type="button" class="chip ${m === fiMonat ? 'on' : ''}" onclick="fiSetMonat('${m}')">${FI_M[+m.slice(5) - 1]}</button>`).join('')}
+    <span class="seg"><button type="button" class="${fiKum ? '' : 'on'}" onclick="fiKum=false;renderCurrent()">Monat</button><button type="button" class="${fiKum ? 'on' : ''}" onclick="fiKum=true;renderCurrent()">Jahr bisher</button></span></div>
+  <div class="kpis">
+    <div class="kpi"><div class="eyebrow">Einnahmen</div><div class="v">${fiE(ein)}</div><div class="s">Plan ${fiE(einS)}</div></div>
+    <div class="kpi ${aus > ausS ? 'alert' : ''}"><div class="eyebrow">Ausgaben</div><div class="v">${fiE(aus)}</div><div class="s">${fiE(Math.abs(aus - ausS))} ${aus > ausS ? 'über' : 'unter'} Budget (${fiE(ausS)})</div></div>
+    <div class="kpi ${rest < 0 ? 'alert' : ''}"><div class="eyebrow">Übrig</div><div class="v">${fiE(rest)}</div><div class="s">Einnahmen minus Ausgaben</div></div>
+    <div class="kpi"><div class="eyebrow">Restschuld</div><div class="v">${kr ? fiE(kr.kredit_stand) : '–'}</div><div class="s">${kr ? (krV ? fiE(kr.kredit_stand - krV.kredit_stand) + (fiKum ? ' seit Jahresbeginn' : ' zum Vormonat') : 'Stand ' + fiName(kr.monat)) + (kr.kredit_plan != null ? ' · Plan ' + fiE(kr.kredit_plan) : '') : 'Noch kein Stand'}</div></div>
+  </div>
+  <div class="muted" style="font-size:12.5px;margin:-4px 0 14px">${zr}${teil ? ` · Buchungen bis ${fmtDate(info.stand_bis)}` : ''}${vergleich ? ` · Für ${jahr} gab es kein Budget, zum Vergleich dient das Budget ${bj}.` : ''}</div>
+  <div class="fgrid">
+    <div class="card" style="margin:0"><div class="card-head"><h3>Budget je <i>Kategorie</i></h3><span class="dim" style="font-size:12px">Ist / Budget</span></div>
+      ${['Variabel', 'Fixkosten', 'Kredite', 'Steuer'].map(gruppe).join('')}</div>
+    <div>
+      <div class="card"><div class="card-head"><h3>Ausgaben <i>${jahr}</i></h3><span class="dim" style="font-size:12px">€ pro Monat</span></div>${fiBalken(jahr, bj)}<div class="fleg"><span><i style="border-top:8px solid var(--orange);border-radius:2px;vertical-align:-1px"></i>Ausgaben</span><span><i style="border-color:var(--text);opacity:.6"></i>Budget${vergleich ? ' ' + bj : ''}</span></div></div>
+      <div class="card"><div class="card-head"><h3>Restschuld und <i>Plan</i></h3><span class="dim" style="font-size:12px">${esc((data.fK[0] || {}).name || 'Kredit')} · €</span></div>${fiKredit()}</div>
+      <div class="card"><div class="card-head"><h3>Weitere <i>Bewegungen</i></h3></div>
+        <div class="fline"><span>Sondertilgung<small>Plan ${fiE(tilgS)}</small></span><b>${fiE(tilg)}</b></div>
+        <div class="fline"><span>${eigen < 0 ? 'Von eigenen Konten geholt' : 'Auf eigene Konten überwiesen'}<small>Zählt nicht als Ausgabe</small></span><b>${fiE(Math.abs(eigen))}</b></div>
+        <div class="fline"><span>Girokonto<small>${teil ? 'Stand ' + fmtDate(info.stand_bis) : 'Ende ' + fiName(fiMonat)}</small></span><b>${fiE(info.giro_ende)}</b></div></div>
+      <div class="card" data-fold="fi-kredite"><div class="card-head"><h3>Alle <i>Kredite</i></h3></div>${data.fK.map(k => `<div class="fline"><span>${esc(k.name)}<small>${[k.zinssatz != null ? Number(k.zinssatz).toLocaleString('de-DE') + ' %' : 'Zinssatz fehlt', 'Rate ' + Number(k.rate).toLocaleString('de-DE', { minimumFractionDigits: 2 }) + ' €', k.stand_am ? 'Stand ' + fmtDate(k.stand_am) : ''].filter(Boolean).join(' · ')}</small></span><b>${k.restschuld != null ? fiE(k.restschuld) : '<span class="dim">Restschuld fehlt</span>'}</b></div>`).join('')}</div>
+    </div>
+  </div>`;
+}
+
 /* ================= ZIELE: beruflich · privat · finanziell ================= */
 const ZL_BER = [
   { k: 'beruflich', t: 'Beruflich', c: '#FF9E1B' },
@@ -3816,7 +3936,7 @@ async function login(e) {
   if (!ALLOWED.includes((d.user.email || '').toLowerCase())) { await sb.auth.signOut(); showLogin('Dieses Konto hat keinen Zugriff auf das Cockpit.'); return; }
   e.target.reset(); document.getElementById('login').style.display = 'none'; await start();
 }
-async function logout() { await sb.auth.signOut(); data = { lit: [], meilensteine: [], termine: [], kontakte: [], doku: [], journals: [], auswahl: [], pubs: [], settings: {}, iv: [], gtd: [], lehre: [], jpV: [], jpE: [], lv: [], lvG: [], lvP: [], lvE: [], lvA: [], mt: [], kz: [], tg: [], ka: [], af: [], ab: [], smT: [], smB: [], ftb: [], kal: [], ziele: [] }; document.getElementById('content').innerHTML = ''; showLogin(); }
+async function logout() { await sb.auth.signOut(); data = { lit: [], meilensteine: [], termine: [], kontakte: [], doku: [], journals: [], auswahl: [], pubs: [], settings: {}, iv: [], gtd: [], lehre: [], jpV: [], jpE: [], lv: [], lvG: [], lvP: [], lvE: [], lvA: [], mt: [], kz: [], tg: [], ka: [], af: [], ab: [], smT: [], smB: [], ftb: [], kal: [], ziele: [], fB: [], fI: [], fM: [], fK: [] }; document.getElementById('content').innerHTML = ''; showLogin(); }
 async function start() { document.getElementById('content').innerHTML = '<div class="loading"><div class="spinner"></div> Lade Daten…</div>'; await loadAll(); renderCurrent(); tdLoad(); }
 (async () => {
   const { data: { session } } = await sb.auth.getSession();
