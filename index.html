@@ -583,6 +583,7 @@ const ICONS = {
   teach: '<path d="M2.5 9 12 4.5 21.5 9 12 13.5z"/><path d="M6.5 11v4.5c1.5 1.5 3.4 2.2 5.5 2.2s4-.7 5.5-2.2V11M21.5 9v5"/>',
   thesis: '<path d="M6 3.5h9l4 4V20.5H6z"/><path d="M15 3.5v4h4"/><path d="m9 14 2 2 4-4"/>',
   target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/>',
+  goal: '<path d="m2.5 19.5 6.8-11 4.2 6.6 2.3-3.4 5.7 7.8z"/><path d="M9.3 8.5V3.5l4.2 1.7-4.2 1.6"/>',
   notes: '<path d="M5 3.5h14v17H5z"/><path d="M8.5 8h7M8.5 11.5h7M8.5 15h4"/>',
   read: '<path d="M12 6.5C10 5 7 4.5 3.5 5v13.5c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5V20"/>',
   book: '<path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H19v15H5.5A1.5 1.5 0 0 0 4 19.5z"/><path d="M4 19.5A1.5 1.5 0 0 0 5.5 21H19v-3M8 7h7M8 10.5h5"/>',
@@ -599,6 +600,7 @@ const SECTIONS = [
   { id: 'start', label: 'Start', icon: 'start', eyebrow: 'Cockpit', title: 'Mein <i>Cockpit</i>', group: 'Cockpit' },
   { id: 'aufgaben', label: 'Aufgaben', icon: 'todo', eyebrow: 'Todoist · live', title: 'Auf<i>gaben</i>' },
   { id: 'gtd', label: 'Projekte', icon: 'kanban', eyebrow: 'GTD · Projektübersicht', title: 'Pro<i>jekte</i>' },
+  { id: 'ziele', label: 'Ziele', icon: 'goal', eyebrow: 'Beruflich · Privat · Finanziell', title: 'Meine <i>Ziele</i>' },
   { id: 'lehre', label: 'Lehre', icon: 'teach', eyebrow: 'Lehrveranstaltungen & Lehraufträge', title: 'Leh<i>re</i>' },
   { id: 'jahresplan', label: 'Jahresplan', icon: 'year', eyebrow: 'Studiengangsleitung ANP', title: 'Jahres<i>plan</i>' },
   { id: 'arbeiten', label: 'Abschlussarbeiten', icon: 'thesis', eyebrow: 'Betreuungen · Feedbacks', title: 'Abschluss<i>arbeiten</i>' },
@@ -623,7 +625,7 @@ document.getElementById('nav').innerHTML = SECTIONS.filter(s => !s.sub).map(s =>
 function toggleDiss() { dissOpen = !document.getElementById('nsub').classList.contains('open'); updateNavSub(); }
 function updateNavSub() { const open = dissOpen === null ? DISS_IDS.includes(currentSection) : dissOpen; document.getElementById('nsub').classList.toggle('open', open); document.querySelector('nav button[data-s=dashboard]').classList.toggle('expanded', open); }
 
-let data = { lit: [], meilensteine: [], termine: [], kontakte: [], doku: [], journals: [], auswahl: [], pubs: [], settings: {}, iv: [], gtd: [], lehre: [], jpV: [], jpE: [], lv: [], lvG: [], lvP: [], lvE: [], lvA: [], mt: [], kz: [], tg: [], ka: [], af: [], ab: [], smT: [], smB: [], ftb: [], kal: [] };
+let data = { lit: [], meilensteine: [], termine: [], kontakte: [], doku: [], journals: [], auswahl: [], pubs: [], settings: {}, iv: [], gtd: [], lehre: [], jpV: [], jpE: [], lv: [], lvG: [], lvP: [], lvE: [], lvA: [], mt: [], kz: [], tg: [], ka: [], af: [], ab: [], smT: [], smB: [], ftb: [], kal: [], ziele: [] };
 
 
 /* ---------- Darstellung: Hell/Dunkel, einklappbare Karten, aufklappbare Zeilen ---------- */
@@ -658,7 +660,7 @@ function setSync(s) {
 async function loadAll() {
   setSync('loading');
   try {
-    const [m, t, k, d, jn, ja, pb, st, iv, gp, le, jv, je, l1, l2, l3, l4, mt, kz, tg, ka, af, ab, smT, smB, lit, ftb, kal, lva] = await Promise.all([
+    const [m, t, k, d, jn, ja, pb, st, iv, gp, le, jv, je, l1, l2, l3, l4, mt, kz, tg, ka, af, ab, smT, smB, lit, ftb, kal, lva, zl] = await Promise.all([
       sb.from('meilensteine').select('*').order('created_at'),
       sb.from('termine').select('*').order('datum'),
       sb.from('kontakte').select('*').order('name'),
@@ -687,12 +689,13 @@ async function loadAll() {
       sb.from('literatur').select('*').order('created_at'),
       sb.from('forschungstagebuch').select('*').order('datum', { ascending: false }),
       sb.from('kalender_termine').select('*').gte('datum', new Date(Date.now() - 864e5).toISOString().slice(0, 10)).order('beginn', { nullsFirst: true }),
-      sb.from('lv_anhaenge').select('*').order('sort').order('erstellt')
+      sb.from('lv_anhaenge').select('*').order('sort').order('erstellt'),
+      sb.from('ziele').select('*').order('erstellt')
     ]);
-    data.lvA = lva.data || [];
+    data.lvA = lva.data || []; data.ziele = zl.data || [];
     data.lit = lit.data || []; data.kal = kal.data || []; data.ftb = ftb.data || []; data.smT = smT.data || []; data.smB = smB.data || [];
     data.meilensteine = m.data || []; data.termine = t.data || []; data.kontakte = k.data || []; data.doku = d.data || []; data.journals = jn.data || []; data.auswahl = ja.data || []; data.pubs = pb.data || []; data.iv = iv.data || []; data.gtd = gp.data || []; data.lehre = le.data || []; data.jpV = jv.data || []; data.jpE = je.data || []; data.lv = l1.data || []; data.lvG = l2.data || []; data.lvP = l3.data || []; data.lvE = l4.data || []; data.mt = mt.data || []; data.kz = kz.data || []; data.tg = tg.data || []; data.ka = ka.data || []; data.af = af.data || []; data.ab = ab.data || []; data.settings = Object.fromEntries((st.data || []).map(x => [x.key, x.value]));
-    setSync(m.error || t.error || k.error || d.error || gp.error || le.error || jv.error || je.error || l1.error || l4.error ? 'error' : 'ok');
+    setSync(zl.error || m.error || t.error || k.error || d.error || gp.error || le.error || jv.error || je.error || l1.error || l4.error ? 'error' : 'ok');
   } catch (e) { setSync('error'); console.error(e); }
 }
 async function upsertItem(table, obj) {
@@ -752,9 +755,9 @@ function renderCurrent() {
   document.getElementById('page-eyebrow').textContent = s.eyebrow;
   document.getElementById('page-title').innerHTML = s.title;
   const act = document.getElementById('topbar-actions'), el = document.getElementById('content');
-  const add = { meilensteine: ['openMeilensteinModal()','Meilenstein'], termine: ['openTerminModal()','Termin'], kontakte: ['openKontaktModal()','Kontakt'], doku: ['openDokuModal()','Einheit'], pub: ['openPubModal()','Publikation'], lesen: ['openLitModal()','Literatur'], iv: ['openIvModal()','Interview'], gtd: ['openGtdModal()','Projekt'], aufgaben: ['openTdAdd()','Aufgabe'], lehre: ['lehreAdd()', lehreTab === 'monat' ? 'Einsatz' : lvOpen ? 'Einheit' : 'Lehrveranstaltung'], jahresplan: ['openJpModal()','Aufgabe'], meetings: ['openMeetingModal()','Meetingnotiz'], tagebuch: ['openFtbModal()','Eintrag'], social: ['openThemaModal()','Eigenes Thema'], arbeiten: afTab === 'betreuung' ? ['openAbModal()','Person'] : ['openAfModal()','Feedback'] }[currentSection];
+  const add = { meilensteine: ['openMeilensteinModal()','Meilenstein'], termine: ['openTerminModal()','Termin'], kontakte: ['openKontaktModal()','Kontakt'], doku: ['openDokuModal()','Einheit'], pub: ['openPubModal()','Publikation'], lesen: ['openLitModal()','Literatur'], iv: ['openIvModal()','Interview'], gtd: ['openGtdModal()','Projekt'], ziele: ['openZielModal()','Ziel'], aufgaben: ['openTdAdd()','Aufgabe'], lehre: ['lehreAdd()', lehreTab === 'monat' ? 'Einsatz' : lvOpen ? 'Einheit' : 'Lehrveranstaltung'], jahresplan: ['openJpModal()','Aufgabe'], meetings: ['openMeetingModal()','Meetingnotiz'], tagebuch: ['openFtbModal()','Eintrag'], social: ['openThemaModal()','Eigenes Thema'], arbeiten: afTab === 'betreuung' ? ['openAbModal()','Person'] : ['openAfModal()','Feedback'] }[currentSection];
   act.innerHTML = (add ? `<button class="btn btn-primary" onclick="${add[0]}">${icon('plus').replace('<svg','<svg width="16" height="16"')} ${add[1]}</button>` : '') + (currentSection === 'start' ? '<button class="btn btn-ghost mobile-logout" onclick="logout()">Abmelden</button>' : '');
-  ({ start: renderStart, aufgaben: renderAufgaben, gtd: renderGtd, lehre: renderLehre, jahresplan: renderJahresplan, meetings: renderMeetings, tagebuch: renderTagebuch, social: renderSocial, kennzahlen: renderKennzahlen, arbeiten: renderArbeiten, dashboard: renderDashboard, meilensteine: renderMeilensteine, gantt: renderGantt, termine: renderTermine, kontakte: renderKontakte, doku: renderDoku, pub: renderPub, lesen: renderLesen, berichte: renderBerichte, iv: renderIv })[currentSection](el);
+  ({ start: renderStart, aufgaben: renderAufgaben, gtd: renderGtd, ziele: renderZiele, lehre: renderLehre, jahresplan: renderJahresplan, meetings: renderMeetings, tagebuch: renderTagebuch, social: renderSocial, kennzahlen: renderKennzahlen, arbeiten: renderArbeiten, dashboard: renderDashboard, meilensteine: renderMeilensteine, gantt: renderGantt, termine: renderTermine, kontakte: renderKontakte, doku: renderDoku, pub: renderPub, lesen: renderLesen, berichte: renderBerichte, iv: renderIv })[currentSection](el);
 }
 
 /* ---------- Dashboard ---------- */
@@ -3624,6 +3627,171 @@ async function saveKlaeren(ev) {
 function klaerenStart() { const l = tdInboxTasks(); if (l.length) { gtdKl = { id: null, ziel: 'na', kontexte: [] }; openKlaeren(l[0].id); } }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && td.loaded && (!td.at || Date.now() - td.at > 120000)) tdLoad(true); });
 
+/* ================= ZIELE: beruflich · privat · finanziell ================= */
+const ZL_BER = [
+  { k: 'beruflich', t: 'Beruflich', c: '#FF9E1B', idee: ['Einen großen Meilenstein abschließen', 'Eine Publikation einreichen', 'Eine Weiterbildung absolvieren', 'Ein Projekt bewusst beenden oder abgeben'] },
+  { k: 'privat', t: 'Privat', c: '#7aa7d6', idee: ['Regelmäßig bewegen', 'Feste freie Abende pro Woche', 'Eine Reise planen und machen', 'Mehr Zeit mit Familie und Freunden'] },
+  { k: 'finanziell', t: 'Finanziell', c: '#5fc39a', idee: ['Notgroschen aufbauen', 'Fixe monatliche Sparrate', 'Fixkosten prüfen und senken', 'Rücklage für eine größere Anschaffung'] }
+];
+const ZL_ST = { aktiv: ['Aktiv', 'b-orange'], pausiert: ['Pausiert', 'b-gray'], erreicht: ['Erreicht', 'b-green'], verworfen: ['Verworfen', 'b-gray'] };
+const ZL_ART = { schritte: 'Etappen zum Abhaken', wert: 'Zahl (z. B. €, km, Stück)', prozent: 'Prozent, selbst geschätzt' };
+const ZL_CHECK = 30; // Tage ohne Aktualisierung, danach ist ein Check-in fällig
+let zlJahr = 'Alle', zlMob = 'beruflich', zlOpen = new Set(), zlSteps = [], zlReview = false;
+const zlBer = k => ZL_BER.find(b => b.k === k) || ZL_BER[0];
+const zlArr = v => Array.isArray(v) ? v : [];
+function zlNum(s) {
+  s = String(s == null ? '' : s).replace(/[\s€%]/g, ''); if (!s) return null;
+  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.'); else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+  const n = Number(s); return Number.isFinite(n) ? n : NaN;
+}
+const zlFmt = (v, e) => v == null ? '–' : Number(v).toLocaleString('de-DE', { maximumFractionDigits: 2 }) + (e ? ' ' + e : '');
+const zlIn = v => v == null ? '' : Number(v).toLocaleString('de-DE', { maximumFractionDigits: 2, useGrouping: false });
+function zlPct(z) {
+  if (z.status === 'erreicht') return 100;
+  let p = 0;
+  if (z.art === 'wert') { const a = Number(z.start_wert || 0), b = Number(z.ziel_wert), i = z.ist_wert == null ? a : Number(z.ist_wert); p = z.ziel_wert == null ? 0 : b === a ? (i >= b ? 100 : 0) : (i - a) / (b - a) * 100; }
+  else if (z.art === 'prozent') p = Number(z.ist_wert || 0);
+  else { const s = zlArr(z.schritte); p = s.length ? s.filter(x => x.d).length / s.length * 100 : 0; }
+  return Math.max(0, Math.min(100, p >= 100 ? 100 : Math.floor(p)));
+}
+const zlLate = z => z.status === 'aktiv' && z.faellig && daysUntil(z.faellig) < 0;
+const zlCheck = z => z.status === 'aktiv' && Date.now() - Date.parse(z.geaendert || z.erstellt) > ZL_CHECK * 864e5;
+const zlSort = (a, b) => (b.fokus ? 1 : 0) - (a.fokus ? 1 : 0) || String(a.faellig || '9999').localeCompare(String(b.faellig || '9999')) || String(a.titel).localeCompare(String(b.titel), 'de');
+const zlImJahr = z => zlJahr === 'Alle' || (zlJahr === 'ohne' ? !z.faellig : String(z.faellig || '').slice(0, 4) === zlJahr);
+
+function renderZiele(el) {
+  const offen = data.ziele.filter(z => z.status === 'aktiv'), need = offen.filter(z => zlLate(z) || zlCheck(z));
+  if (!need.length) zlReview = false;
+  const jahre = [...new Set(data.ziele.map(z => String(z.faellig || '').slice(0, 4)).filter(Boolean))].sort();
+  if (zlJahr !== 'Alle' && zlJahr !== 'ohne' && !jahre.includes(zlJahr)) zlJahr = 'Alle';
+  if (zlJahr === 'ohne' && !data.ziele.some(z => !z.faellig)) zlJahr = 'Alle';
+  const v = data.ziele.filter(z => zlImJahr(z) && (!zlReview || need.includes(z)));
+  const avg = k => { const l = offen.filter(z => z.bereich === k); return l.length ? Math.round(l.reduce((s, z) => s + zlPct(z), 0) / l.length) : null; };
+  const chip = (k, t) => `<button class="chip ${zlJahr === k ? 'on' : ''}" onclick="zlJahr='${k}';renderCurrent()">${t}</button>`;
+  el.innerHTML = `
+  <div class="kpis">
+    ${ZL_BER.map(b => { const a = avg(b.k), n = offen.filter(z => z.bereich === b.k).length, d = data.ziele.filter(z => z.bereich === b.k && z.status === 'erreicht').length;
+      return `<div class="kpi"><div class="eyebrow">${b.t}</div><div class="v">${a === null ? '–' : a + '<small>%</small>'}</div><div class="s">${n} aktiv${d ? ' · ' + d + ' erreicht' : ''}</div></div>`; }).join('')}
+    <div class="kpi ${need.length ? 'click alert' : ''} ${zlReview ? 'on' : ''}" ${need.length ? 'onclick="zlReview=!zlReview;renderCurrent()"' : ''}><div class="eyebrow">Check-in</div><div class="v">${need.length}</div><div class="s">${zlReview ? 'aktiv – klicken für alle' : need.length ? 'überfällig oder über 30 Tage ohne Update' : 'alles aktuell'}</div></div>
+  </div>
+  ${jahre.length ? `<div class="filters">${chip('Alle', 'Alle')}${jahre.map(j => chip(j, j)).join('')}${data.ziele.some(z => !z.faellig) ? chip('ohne', 'Ohne Termin') : ''}</div>` : ''}
+  <div class="gtabs">${ZL_BER.map(b => `<button class="chip ${b.k === zlMob ? 'on' : ''}" onclick="zlMob='${b.k}';renderCurrent()">${b.t}</button>`).join('')}</div>
+  <div class="gboard afboard">${ZL_BER.map(b => {
+    const l = v.filter(z => z.bereich === b.k), akt = l.filter(z => z.status === 'aktiv').sort(zlSort), rest = l.filter(z => z.status !== 'aktiv').sort(zlSort);
+    const leer = !data.ziele.some(z => z.bereich === b.k);
+    return `<section class="gcol ${b.k === zlMob ? 'show' : ''}" style="--c:${b.c}"><h3><span>${b.t}</span><i>${akt.length}</i><button type="button" class="btn-icon" title="Ziel in ${b.t} anlegen" aria-label="Ziel in ${b.t} anlegen" onclick="openZielModal(null,'${b.k}')">${icon('plus')}</button></h3>
+      <div class="glist">${akt.map(zlCard).join('') || (leer ? '' : '<div class="empty" style="padding:18px 6px">Keine aktiven Ziele</div>')}
+      ${leer ? `<div class="muted" style="font-size:13px;padding:0 4px">Noch kein Ziel. Zum Starten eine Idee antippen und anpassen:</div>${b.idee.map((t, i) => `<button type="button" class="klziel" onclick="openZielModal(null,'${b.k}',${i})">${esc(t)}</button>`).join('')}` : ''}</div>
+      ${rest.length ? `<details style="margin-top:12px"${zlReview ? ' open' : ''}><summary class="muted" style="cursor:pointer;font-size:12.5px;padding:4px">Erreicht, pausiert, verworfen (${rest.length})</summary><div class="glist" style="margin-top:8px">${rest.map(zlCard).join('')}</div></details>` : ''}</section>`; }).join('')}</div>`;
+}
+function zlToggle(id) { zlOpen.has(id) ? zlOpen.delete(id) : zlOpen.add(id); renderCurrent(); }
+function zlCard(z) {
+  const p = zlPct(z), b = zlBer(z.bereich), st = zlArr(z.schritte), open = zlOpen.has(z.id), akt = z.status === 'aktiv', next = st.find(s => !s.d);
+  const stand = z.art === 'wert' ? `${zlFmt(z.ist_wert == null ? z.start_wert || 0 : z.ist_wert, z.einheit)} von ${zlFmt(z.ziel_wert, z.einheit)}` : z.art === 'schritte' ? (st.length ? `${st.filter(s => s.d).length} von ${st.length} Etappen` : 'Noch keine Etappen') : 'Geschätzter Stand';
+  const pr = zlArr(z.projekte).map(i => data.gtd.find(g => g.id === i)).filter(Boolean), vl = zlArr(z.verlauf).slice(-5).reverse();
+  const lab = (t, x) => `<div style="margin-top:12px"><div class="gtag" style="margin-bottom:4px">${t}</div>${x}</div>`;
+  const det = !open ? '' : `<div style="font-size:13px;color:var(--muted);line-height:1.5;border-top:1px solid var(--line);margin-top:12px;cursor:default" onclick="event.stopPropagation()">
+    ${z.warum ? lab('Warum', `<div style="white-space:pre-wrap">${esc(z.warum)}</div>`) : ''}
+    ${z.messung ? lab('Erreicht, wenn', `<div style="white-space:pre-wrap">${esc(z.messung)}</div>`) : ''}
+    ${st.length ? lab('Etappen', st.map((s, i) => `<label class="ka ${s.d ? 'done' : ''}"><input type="checkbox" ${s.d ? 'checked' : ''} onchange="zlStep('${z.id}',${i},this.checked)"><span>${esc(s.t)}</span></label>`).join('')) : ''}
+    ${lab('Projekte', (pr.map(g => `<div class="click" style="padding:3px 0" onclick="openGtdModal('${g.id}')"><b style="color:var(--text);font-weight:500">${esc(g.titel)}</b>${g.status === 'erledigt' ? ' · abgeschlossen' : g.naechste ? ' · ' + esc(g.naechste) : ''}</div>`).join('') || '<div class="dim">Kein Projekt verknüpft.</div>') + (akt ? `<button type="button" class="more-btn" style="padding-top:4px" onclick="zlProjekt('${z.id}')">+ Projekt aus diesem Ziel anlegen</button>` : ''))}
+    ${vl.length ? lab('Verlauf', vl.map(x => `<div style="padding:2px 0"><span class="due">${fmtDate(x.am)}</span> ${x.wert != null ? '<b style="color:var(--text);font-weight:500">' + zlFmt(x.wert, z.art === 'prozent' ? '%' : z.einheit) + '</b> ' : ''}${esc(x.notiz || '')}</div>`).join('')) : ''}
+    ${z.notizen ? lab('Notizen', `<div style="white-space:pre-wrap">${esc(z.notizen)}</div>`) : ''}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">${akt ? `<button type="button" class="btn btn-primary" onclick="openZlStand('${z.id}')">Stand eintragen</button>` : `<button type="button" class="btn btn-ghost" onclick="zlStatus('${z.id}','aktiv')">Wieder aktivieren</button>`}<button type="button" class="btn btn-ghost" onclick="openZielModal('${z.id}')">Bearbeiten</button></div></div>`;
+  return `<article class="gcard" onclick="zlToggle('${z.id}')">
+    ${z.fokus || !akt ? `<div class="gmeta">${z.fokus ? '<span class="badge b-orange">Fokus</span>' : ''}${akt ? '' : `<span class="badge ${ZL_ST[z.status][1]}">${ZL_ST[z.status][0]}${z.status === 'erreicht' && z.erreicht_am ? ' ' + fmtDate(z.erreicht_am) : ''}</span>`}</div>` : ''}
+    <h4><button type="button" aria-expanded="${open}" style="all:unset;cursor:pointer" onclick="event.stopPropagation();zlToggle('${z.id}')">${esc(z.titel)}</button></h4>
+    <div class="gfoot" style="margin-top:8px"><span class="muted" style="font-size:12.5px">${esc(stand)}</span><b style="font:400 20px var(--serif)">${p}<small class="dim" style="font-size:13px"> %</small></b></div>
+    <div class="bar" style="margin-top:6px"><div style="width:${p}%;background:${b.c}"></div></div>
+    ${akt && next && !open ? `<div class="muted" style="font-size:12.5px;margin-top:8px">Als Nächstes: <b style="color:var(--text);font-weight:500">${esc(next.t)}</b></div>` : ''}
+    ${akt && (z.faellig || zlCheck(z)) ? `<div class="gfoot">${z.faellig ? `<span class="due ${zlLate(z) ? 'late' : daysUntil(z.faellig) <= 30 ? 'soon' : ''}">bis ${fmtDate(z.faellig)}</span>` : '<span></span>'}${zlLate(z) ? '<span class="warnline">Überfällig</span>' : zlCheck(z) ? '<span class="warnline">Check-in fällig</span>' : ''}</div>` : ''}
+    ${akt && p >= 100 ? `<button type="button" class="nextbtn" style="display:inline-block" onclick="event.stopPropagation();zlStatus('${z.id}','erreicht')">✓ Als erreicht markieren</button>` : ''}${det}</article>`;
+}
+async function zlPatch(id, patch) {
+  const z = data.ziele.find(x => x.id === id); if (!z) return false;
+  const obj = { ...z, ...patch, geaendert: new Date().toISOString() };
+  if (!await upsertItem('ziele', obj)) { renderCurrent(); return false; }
+  storeLocal('ziele', obj, id); renderCurrent(); return true;
+}
+const zlStatus = (id, s) => zlPatch(id, { status: s, erreicht_am: s === 'erreicht' ? isoDay(new Date()) : null });
+function zlStep(id, i, on) {
+  const z = data.ziele.find(x => x.id === id); if (!z) return;
+  const st = zlArr(z.schritte).map((s, n) => n === i ? { ...s, d: on } : s);
+  return zlPatch(id, { schritte: st, ...(on ? { verlauf: [...zlArr(z.verlauf), { am: isoDay(new Date()), wert: null, notiz: '✓ ' + st[i].t }] } : {}) });
+}
+async function zlProjekt(id) {
+  const z = data.ziele.find(x => x.id === id); if (!z) return;
+  const now = new Date().toISOString(), g = { id: uid(), titel: z.titel, bereich: z.bereich === 'beruflich' ? null : 'Privat', status: 'aktiv', prio: false, ergebnis: z.messung || null, faellig: z.faellig || null, schritte: [], erstellt: now, geaendert: now };
+  if (!await upsertItem('gtd_projekte', g)) return;
+  data.gtd.push(g);
+  if (await zlPatch(id, { projekte: [...zlArr(z.projekte), g.id] })) openGtdModal(g.id);
+}
+function openZlStand(id) {
+  const z = data.ziele.find(x => x.id === id); if (!z) return;
+  const num = z.art !== 'schritte', cur = z.ist_wert == null ? (z.art === 'wert' ? z.start_wert || 0 : 0) : z.ist_wert;
+  showModal(`<div class="eyebrow">${esc(z.titel)}</div><h3>Stand eintragen</h3>
+  <form class="form-grid" onsubmit="saveZlStand(event,'${z.id}')">
+    ${num ? `<div class="fg"><label>Aktueller Stand${z.art === 'prozent' ? ' (%)' : z.einheit ? ' (' + esc(z.einheit) + ')' : ''}</label><input name="wert" inputmode="decimal" required autofocus value="${zlIn(cur)}"></div>` : ''}
+    <div class="fg ${num ? '' : 'full'}"><label>Datum</label><input type="date" name="am" required value="${isoDay(new Date())}"></div>
+    <div class="fg full"><label>Notiz</label><textarea name="notiz" placeholder="Was ist gelungen? Was bremst? Was kommt als Nächstes?" ${num ? '' : 'required'}></textarea></div>
+    <div class="form-actions"><button type="button" class="btn btn-ghost" onclick="requestCloseModal()">Abbrechen</button><button class="btn btn-primary">Speichern</button></div>
+  </form>`);
+}
+async function saveZlStand(e, id) {
+  e.preventDefault(); const f = new FormData(e.target), z = data.ziele.find(x => x.id === id), w = z.art === 'schritte' ? null : zlNum(f.get('wert'));
+  if (z.art !== 'schritte' && (w === null || Number.isNaN(w))) { alert('Bitte beim Stand eine Zahl eingeben.'); return; }
+  const verlauf = [...zlArr(z.verlauf), { am: f.get('am'), wert: w, notiz: String(f.get('notiz') || '').trim() || null }].sort((a, b) => String(a.am).localeCompare(String(b.am)));
+  const last = verlauf.filter(x => x.wert != null).pop();
+  if (await zlPatch(id, { verlauf, ...(last && z.art !== 'schritte' ? { ist_wert: last.wert } : {}) })) closeModal();
+}
+function renderZlSteps() {
+  document.getElementById('zl-steps').innerHTML = zlSteps.map((s, i) => `<div class="gstep ${s.d ? 'done' : ''}"><input type="checkbox" aria-label="Etappe erledigt" ${s.d ? 'checked' : ''} onchange="zlSteps[${i}].d=this.checked;this.parentElement.classList.toggle('done',this.checked)"><input type="text" value="${esc(s.t)}" oninput="zlSteps[${i}].t=this.value" placeholder="Etappe"><button type="button" class="btn-icon danger" aria-label="Etappe entfernen" onclick="zlSteps.splice(${i},1);renderZlSteps()">${icon('trash')}</button></div>`).join('');
+}
+function zlArtUi(v) { document.querySelectorAll('#modal-content [data-zl]').forEach(x => { x.style.display = x.dataset.zl.split(' ').includes(v) ? '' : 'none'; }); }
+function openZielModal(id, ber, idee) {
+  const z = id ? data.ziele.find(x => x.id === id) : null, bk = ber || (innerWidth < 760 ? zlMob : 'beruflich');
+  const d = z || { bereich: bk, status: 'aktiv', art: bk === 'finanziell' ? 'wert' : 'schritte', einheit: bk === 'finanziell' ? '€' : '', titel: idee != null ? zlBer(bk).idee[idee] : '' };
+  zlSteps = zlArr(d.schritte).map(s => ({ t: String(s.t || ''), d: !!s.d })); if (!z) zlSteps.push({ t: '', d: false });
+  const prj = data.gtd.filter(g => g.status !== 'erledigt' || zlArr(d.projekte).includes(g.id)).sort((a, b) => String(a.titel).localeCompare(String(b.titel), 'de'));
+  showModal(`<div class="eyebrow">Ziele</div><h3>${z ? 'Ziel bearbeiten' : 'Neues Ziel'}</h3>
+  <form class="form-grid" onsubmit="saveZiel(event, ${z ? `'${z.id}'` : 'null'})">
+    <div class="fg full"><label>Ziel</label><input name="titel" required autofocus value="${esc(d.titel)}" placeholder="Was möchte ich erreichen?"></div>
+    <div class="fg"><label>Bereich</label><select name="bereich">${ZL_BER.map(b => `<option value="${b.k}" ${b.k === d.bereich ? 'selected' : ''}>${b.t}</option>`).join('')}</select></div>
+    <div class="fg"><label>Bis wann</label><input type="date" name="faellig" value="${esc(d.faellig || '')}"></div>
+    <div class="fg full"><label>Warum ist mir das wichtig?</label><textarea name="warum" style="min-height:60px">${esc(d.warum)}</textarea></div>
+    <div class="fg full"><label>Erreicht, wenn …</label><input name="messung" value="${esc(d.messung)}" placeholder="Woran erkenne ich, dass ich es geschafft habe?"></div>
+    <div class="fg full"><label>Fortschritt messen als</label><select name="art" onchange="zlArtUi(this.value)">${Object.entries(ZL_ART).map(([k, t]) => `<option value="${k}" ${k === d.art ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+    <div class="fg" data-zl="wert"><label>Startwert</label><input name="start_wert" inputmode="decimal" value="${zlIn(d.start_wert)}" placeholder="0"></div>
+    <div class="fg" data-zl="wert"><label>Zielwert</label><input name="ziel_wert" inputmode="decimal" value="${zlIn(d.ziel_wert)}"></div>
+    <div class="fg" data-zl="wert prozent"><label>Aktueller Stand</label><input name="ist_wert" inputmode="decimal" value="${zlIn(d.ist_wert)}"></div>
+    <div class="fg" data-zl="wert"><label>Einheit</label><input name="einheit" value="${esc(d.einheit)}" placeholder="€, km, Stück"></div>
+    <div class="fg full"><label>Etappen</label><div id="zl-steps"></div><button type="button" class="btn btn-ghost" style="align-self:flex-start;margin-top:4px" onclick="zlSteps.push({t:'',d:false});renderZlSteps();document.querySelector('#zl-steps .gstep:last-child input[type=text]').focus()">${icon('plus').replace('<svg', '<svg width="14" height="14"')} Etappe</button></div>
+    ${prj.length ? `<details class="fg full" ${zlArr(d.projekte).length ? 'open' : ''}><summary class="muted" style="cursor:pointer;font-size:13px">Projekte verknüpfen</summary><div style="margin-top:6px">${prj.map(g => `<label class="ka"><input type="checkbox" name="projekte" value="${esc(g.id)}" ${zlArr(d.projekte).includes(g.id) ? 'checked' : ''}><span>${esc(g.titel)}</span></label>`).join('')}</div></details>` : ''}
+    <div class="fg"><label>Status</label><select name="status">${Object.entries(ZL_ST).map(([k, x]) => `<option value="${k}" ${k === d.status ? 'selected' : ''}>${x[0]}</option>`).join('')}</select></div>
+    <div class="fg"><label>Fokus</label><label class="chkl"><input type="checkbox" name="fokus" ${d.fokus ? 'checked' : ''}> Steht derzeit im Fokus</label></div>
+    <div class="fg full"><label>Notizen</label><textarea name="notizen" style="min-height:60px">${esc(d.notizen)}</textarea></div>
+    <div class="form-actions">${z ? `<button type="button" class="btn btn-ghost" style="margin-right:auto;color:var(--red)" onclick="deleteZiel('${z.id}')">Löschen</button>` : ''}<button type="button" class="btn btn-ghost" onclick="requestCloseModal()">Abbrechen</button><button class="btn btn-primary">Speichern</button></div>
+  </form>`);
+  renderZlSteps(); zlArtUi(d.art); markModalClean();
+}
+async function saveZiel(e, id) {
+  e.preventDefault(); const f = new FormData(e.target), old = id ? data.ziele.find(x => x.id === id) : null, now = new Date().toISOString();
+  const tx = k => String(f.get(k) || '').trim() || null, art = f.get('art');
+  const n = Object.fromEntries(['start_wert', 'ist_wert', 'ziel_wert'].map(k => [k, zlNum(f.get(k))]));
+  if (art !== 'schritte' && Object.values(n).some(Number.isNaN)) { alert('Bitte bei Start, Stand und Ziel nur Zahlen eingeben.'); return; }
+  if (art === 'wert' && n.ziel_wert === null) { alert('Bitte einen Zielwert eingeben.'); return; }
+  Object.keys(n).forEach(k => { if (Number.isNaN(n[k])) n[k] = null; });
+  let verlauf = zlArr(old && old.verlauf);
+  if (art !== 'schritte' && n.ist_wert !== null && (!old || Number(old.ist_wert) !== n.ist_wert || old.ist_wert == null)) verlauf = [...verlauf, { am: isoDay(new Date()), wert: n.ist_wert, notiz: null }];
+  const status = f.get('status');
+  const obj = { id: id || uid(), titel: tx('titel'), bereich: f.get('bereich'), warum: tx('warum'), messung: tx('messung'), status, fokus: !!f.get('fokus'), art, ...n, einheit: tx('einheit'),
+    schritte: zlSteps.filter(s => s.t.trim()).map(s => ({ t: s.t.trim(), d: s.d })), projekte: f.getAll('projekte'), verlauf, faellig: f.get('faellig') || null, notizen: tx('notizen'),
+    erreicht_am: status === 'erreicht' ? (old && old.erreicht_am) || isoDay(new Date()) : null, erstellt: old ? old.erstellt : now, geaendert: now };
+  if (!obj.titel) return;
+  if (await upsertItem('ziele', obj)) { storeLocal('ziele', obj, id); zlMob = obj.bereich; closeModal(); renderCurrent(); }
+}
+async function deleteZiel(id) { closeModal(); await deleteItem('ziele', id); }
+
 /* ---------- Anmeldung ---------- */
 const ALLOWED = ['stefan.huett@imc.ac.at', 'huett.stefan@gmail.com'];
 function showLogin(msg) { document.getElementById('login').style.display = 'flex'; document.getElementById('login-err').textContent = msg || ''; }
@@ -3635,7 +3803,7 @@ async function login(e) {
   if (!ALLOWED.includes((d.user.email || '').toLowerCase())) { await sb.auth.signOut(); showLogin('Dieses Konto hat keinen Zugriff auf das Cockpit.'); return; }
   e.target.reset(); document.getElementById('login').style.display = 'none'; await start();
 }
-async function logout() { await sb.auth.signOut(); data = { lit: [], meilensteine: [], termine: [], kontakte: [], doku: [], journals: [], auswahl: [], pubs: [], settings: {}, iv: [], gtd: [], lehre: [], jpV: [], jpE: [], lv: [], lvG: [], lvP: [], lvE: [], lvA: [], mt: [], kz: [], tg: [], ka: [], af: [], ab: [], smT: [], smB: [], ftb: [], kal: [] }; document.getElementById('content').innerHTML = ''; showLogin(); }
+async function logout() { await sb.auth.signOut(); data = { lit: [], meilensteine: [], termine: [], kontakte: [], doku: [], journals: [], auswahl: [], pubs: [], settings: {}, iv: [], gtd: [], lehre: [], jpV: [], jpE: [], lv: [], lvG: [], lvP: [], lvE: [], lvA: [], mt: [], kz: [], tg: [], ka: [], af: [], ab: [], smT: [], smB: [], ftb: [], kal: [], ziele: [] }; document.getElementById('content').innerHTML = ''; showLogin(); }
 async function start() { document.getElementById('content').innerHTML = '<div class="loading"><div class="spinner"></div> Lade Daten…</div>'; await loadAll(); renderCurrent(); tdLoad(); }
 (async () => {
   const { data: { session } } = await sb.auth.getSession();
