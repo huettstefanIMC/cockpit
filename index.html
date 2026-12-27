@@ -3666,20 +3666,28 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 const FI_M = ['Jän', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
 const FI_ML = ['Jänner', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 const FI_AUS = ['Fixkosten', 'Kredite', 'Variabel', 'Steuer'];
-let fiMonat = null, fiKum = false;
+let fiMonat = null, fiModus = 'monat'; // Modus: monat, bisher (Jahr bis zum Monat), jahr (ganzes Budgetjahr)
 const fiE = v => v == null ? '–' : Math.round(Number(v)).toLocaleString('de-DE').replace('-', '−') + ' €';
 const fiName = m => FI_ML[+m.slice(5) - 1] + ' ' + m.slice(0, 4);
-const fiMonate = () => [...new Set(data.fI.map(x => x.monat))].sort();
+const fiIstMonate = () => [...new Set(data.fI.map(x => x.monat))].sort();
+const fiMonate = () => [...new Set([...fiIstMonate(), ...[...new Set(data.fB.map(b => +b.jahr))].flatMap(j => FI_M.map((_, i) => j + '-' + String(i + 1).padStart(2, '0')))])].sort();
+/* Start: laufender Monat, wenn es dafür ein Budget gibt. Vor Beginn des Budgetjahres das ganze Jahr. */
+function fiStart() { const hm = fiHeute().slice(0, 7), js = [...new Set(data.fB.map(b => +b.jahr))].sort((a, b) => a - b);
+  if (js.includes(+hm.slice(0, 4))) { fiMonat = hm; fiModus = 'monat'; } else { const n = js.find(j => j > +hm.slice(0, 4)); if (n) { fiMonat = n + '-01'; fiModus = 'jahr'; } else { fiMonat = fiMonate().pop(); fiModus = 'monat'; } } }
 function fiBudgetJahr(j) { const js = [...new Set(data.fB.map(b => +b.jahr))].sort((a, b) => a - b); return js.includes(j) ? j : js.filter(x => x > j)[0] || js[js.length - 1]; }
 function fiSoll(b, m) { const x = (b.sonder || {})[String(m)]; return Number(x == null ? b.soll : x); }
 const fiSum = (ms, test) => data.fI.filter(x => ms.includes(x.monat) && test(x)).reduce((s, x) => s + Number(x.betrag), 0);
 const fiAus = ms => fiSum(ms, x => FI_AUS.includes(x.bereich));
 function fiSollSum(jahr, ms, test) { return data.fB.filter(b => +b.jahr === jahr && test(b)).reduce((s, b) => s + ms.reduce((t, m) => t + fiSoll(b, +m.slice(5)), 0), 0); }
-function fiSetMonat(m) { fiMonat = m; renderCurrent(); }
-function fiSetJahr(j) { const l = fiMonate().filter(m => m.startsWith(j)); fiMonat = l[l.length - 1]; renderCurrent(); }
+function fiSetMonat(m) { fiMonat = m; if (fiModus === 'jahr') fiModus = 'monat'; renderCurrent(); }
+function fiSetModus(m) { fiModus = m; renderCurrent(); }
+function fiSetJahr(j) { const l = fiIstMonate().filter(m => m.startsWith(j)); if (l.length) { fiMonat = l[l.length - 1]; if (fiModus === 'jahr') fiModus = 'monat'; } else { fiMonat = j + '-01'; fiModus = 'jahr'; } renderCurrent(); }
 function fiZeile(k, ist, soll) {
   const max = Math.max(ist, soll, 1) * 1.02, d = ist - soll, over = d >= 5;
   return `<div class="fz"><span>${esc(k)}</span><span class="fb ${over ? 'over' : ''}" aria-hidden="true"><i style="width:${Math.max(0, ist) / max * 100}%"></i>${soll > 0 ? `<b style="left:calc(${soll / max * 100}% - 1px)"></b>` : ''}</span><span class="n">${fiE(ist)} <small>/ ${fiE(soll)}</small></span><span class="d ${over ? 'over' : ''}">${Math.abs(d) < 1 ? 'genau' : (over ? '+' : '−') + fiE(Math.abs(d))}</span></div>`;
+}
+function fiPlanZeile(k, soll, max, n) {
+  return `<div class="fz"><span>${esc(k)}</span><span class="fb" aria-hidden="true"><i style="width:${soll / max * 100}%"></i></span><span class="n">${fiE(soll)}</span><span class="d">${n > 1 ? 'Ø ' + fiE(soll / n) : ''}</span></div>`;
 }
 function fiTip(ev, el) { let t = document.getElementById('ftip'); if (!t) { t = document.createElement('div'); t.id = 'ftip'; document.body.appendChild(t); }
   if (!el) { t.style.display = 'none'; return; }
@@ -3693,9 +3701,9 @@ function fiBalken(jahr, bj) {
   let g = ''; for (let n = 0; n <= max; n += step) g += `<line x1="${L}" x2="${W}" y1="${y(n)}" y2="${y(n)}" stroke="var(--line)"/><text x="${L - 8}" y="${y(n) + 4}" text-anchor="end">${n.toLocaleString('de-DE')}</text>`;
   const bars = v.map((x, i) => { const cx = L + i * bw, w = Math.min(22, bw - 8), x0 = cx + (bw - w) / 2, over = x.ist > x.soll, tip = x.ist == null ? `${fiName(x.m)}\nNoch keine Daten` : `${fiName(x.m)}\nAusgaben ${fiE(x.ist)}\nBudget ${fiE(x.soll)}`;
     const yy = x.ist == null ? 0 : y(x.ist), h = x.ist == null ? 0 : y(0) - yy, r = Math.min(4, h);
-    return `<rect class="hit" x="${cx}" y="${T}" width="${bw}" height="${H - T}" fill="transparent" data-tip="${esc(tip)}" aria-label="${esc(tip)}" ${FI_EV} ${x.ist == null ? '' : `onclick="fiSetMonat('${x.m}')"`}/>` +
-      (x.ist == null ? '' : `<path class="mk" pointer-events="none" d="M${x0},${y(0)}V${yy + r}q0,${-r} ${r},${-r}h${w - 2 * r}q${r},0 ${r},${r}V${y(0)}z" fill="var(--orange)" opacity="${x.m === fiMonat ? 1 : .45}"/>`) +
-      `<line pointer-events="none" x1="${cx + 2}" x2="${cx + bw - 2}" y1="${y(x.soll)}" y2="${y(x.soll)}" stroke="var(--text)" stroke-width="2" opacity=".6"/><text x="${cx + bw / 2}" y="${H - 6}" text-anchor="middle"${x.m === fiMonat ? ' style="fill:var(--text);font-weight:600"' : ''}>${FI_M[i]}</text>`; }).join('');
+    return `<rect class="hit" x="${cx}" y="${T}" width="${bw}" height="${H - T}" fill="transparent" data-tip="${esc(tip)}" aria-label="${esc(tip)}" ${FI_EV} ${fiMonate().includes(x.m) ? `onclick="fiSetMonat('${x.m}')"` : ''}/>` +
+      (x.ist == null ? '' : `<path class="mk" pointer-events="none" d="M${x0},${y(0)}V${yy + r}q0,${-r} ${r},${-r}h${w - 2 * r}q${r},0 ${r},${r}V${y(0)}z" fill="var(--orange)" opacity="${x.m === fiMonat || fiModus === 'jahr' ? 1 : .45}"/>`) +
+      `<line pointer-events="none" x1="${cx + 2}" x2="${cx + bw - 2}" y1="${y(x.soll)}" y2="${y(x.soll)}" stroke="var(--text)" stroke-width="2" opacity=".6"/><text x="${cx + bw / 2}" y="${H - 6}" text-anchor="middle"${x.m === fiMonat && fiModus !== 'jahr' ? ' style="fill:var(--text);font-weight:600"' : ''}>${FI_M[i]}</text>`; }).join('');
   return `<svg class="fsvg" viewBox="0 0 ${W} ${H}">${g}${bars}</svg>`;
 }
 function fiKredit() {
@@ -3735,47 +3743,62 @@ function fiZahlungsplan() {
     ${zeig.map(m => { const l = alle.filter(z => z.termin.startsWith(m)), p = l.filter(z => z.art !== 'abbuchung').sort((a, b) => a.termin.localeCompare(b.termin) || rang[a.art] - rang[b.art]), ab = l.filter(z => z.art === 'abbuchung'), u = sum(l.filter(z => z.art === 'ueberweisung')), d = sum(l.filter(z => z.art === 'dauerauftrag'));
       return `<div class="zpm"><b>${fiName(m)}</b><span>${[u ? 'Selbst ' + fiE(u) : '', d ? 'Daueraufträge ' + fiE(d) : ''].filter(Boolean).join(' · ')}</span></div>${p.map(zeile).join('')}${ab.length ? `<details class="zpa"><summary>Wird automatisch abgebucht: rund ${fiE(sum(ab))}</summary>${ab.map(z => `<div class="fline"><span>${z.termin.slice(8)}.${z.termin.slice(5, 7)}. ${esc(z.titel)}${z.hinweis ? `<small>${esc(z.hinweis)}</small>` : ''}</span><b>${fiE2(z)}</b></div>`).join('')}</details>` : ''}`; }).join('') || '<div class="empty">Keine weiteren Zahlungen geplant.</div>'}</div>`;
 }
+/* Hinweiszeile: die nächste Zahlung oder Aufgabe, die Stefan selbst machen muss */
+function fiNaechste() {
+  const z = (data.fZ || []).filter(z => (z.art === 'ueberweisung' || z.art === 'aufgabe') && !z.erledigt_am).sort((a, b) => a.termin.localeCompare(b.termin))[0]; if (!z) return '';
+  return `<div class="card" style="padding:12px 22px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;font-size:13.5px"><span><b>Als Nächstes am ${z.termin.slice(8)}.${z.termin.slice(5, 7)}.</b> ${esc(z.titel)}${z.betrag != null ? ' · ' + fiE2(z) : ''}</span><button type="button" class="chip" onclick="document.getElementById('fi-zp').scrollIntoView({ behavior: 'smooth' })">Zum Zahlungsplan</button></div>`;
+}
 function renderFinanzen(el) {
   fiTip(); const ms = fiMonate();
   if (!ms.length) { el.innerHTML = '<div class="card"><div class="empty">Noch keine Monatsdaten vorhanden.</div></div>'; return; }
-  if (!ms.includes(fiMonat)) fiMonat = ms[ms.length - 1];
-  const jahr = fiMonat.slice(0, 4), jm = ms.filter(m => m.startsWith(jahr)), jahre = [...new Set(ms.map(m => m.slice(0, 4)))], sel = fiKum ? jm.filter(m => m <= fiMonat) : [fiMonat];
+  if (!ms.includes(fiMonat)) fiStart();
+  const jahr = fiMonat.slice(0, 4), jm = ms.filter(m => m.startsWith(jahr)), jahre = [...new Set(ms.map(m => m.slice(0, 4)))], kum = fiModus !== 'monat', sel = fiModus === 'jahr' ? jm : kum ? jm.filter(m => m <= fiMonat) : [fiMonat], ende = sel[sel.length - 1];
+  const plan = !fiIstMonate().some(m => sel.includes(m)), hatBudget = data.fB.some(b => +b.jahr === +jahr);
   const bj = fiBudgetJahr(+jahr), vergleich = bj !== +jahr, info = data.fM.find(m => m.monat === fiMonat) || {};
   const ein = fiSum(sel, x => x.bereich === 'Einnahmen'), einS = fiSollSum(bj, sel, b => b.bereich === 'Einnahmen'), aus = fiAus(sel), ausS = fiSollSum(bj, sel, b => FI_AUS.includes(b.bereich)), rest = ein - aus;
   const tilg = fiSum(sel, x => x.bereich === 'Tilgung'), tilgS = fiSollSum(bj, sel, b => b.bereich === 'Tilgung'), eigen = fiSum(sel, x => x.bereich === 'Eigene Konten');
-  const kr = data.fM.filter(m => m.kredit_stand != null && m.monat <= fiMonat).pop(), krV = kr && data.fM.filter(m => m.kredit_stand != null && m.monat < (fiKum ? jahr + '-01' : kr.monat)).pop();
+  const kr = data.fM.filter(m => m.kredit_stand != null && m.monat <= ende).pop(), krV = kr && data.fM.filter(m => m.kredit_stand != null && m.monat < (kum ? jahr + '-01' : kr.monat)).pop();
+  const krPlan = data.fM.find(m => m.monat === ende && m.kredit_plan != null);
   const letzter = new Date(+jahr, +fiMonat.slice(5), 0).getDate(), teil = info.stand_bis && +info.stand_bis.slice(8) < letzter;
   const gruppe = ber => {
     const bs = data.fB.filter(b => +b.jahr === bj && b.bereich === ber), ks = [...new Set([...bs.map(b => b.kategorie), ...data.fI.filter(x => sel.includes(x.monat) && x.bereich === ber).map(x => x.kategorie)])];
+    if (plan) { const pz = bs.map(b => ({ k: b.kategorie, soll: sel.reduce((t, m) => t + fiSoll(b, +m.slice(5)), 0) })).filter(o => o.soll > 0).sort((a, b) => b.soll - a.soll), mx = Math.max(...pz.map(o => o.soll), 1);
+      return pz.length ? `<div class="fgrp"><span>${ber === 'Variabel' ? 'Variable Ausgaben' : ber}</span><span>${fiE(pz.reduce((s, o) => s + o.soll, 0))}</span></div>${pz.map(o => fiPlanZeile(o.k, o.soll, mx, sel.length)).join('')}` : ''; }
     const z = ks.map(k => ({ k, ist: fiSum(sel, x => x.kategorie === k), soll: fiSollSum(bj, sel, b => b.kategorie === k) })).filter(o => Math.abs(o.ist) >= .5 || o.soll > 0);
     if (ber === 'Variabel') z.sort((a, b) => (b.ist - b.soll) - (a.ist - a.soll));
     return z.length ? `<div class="fgrp"><span>${ber === 'Variabel' ? 'Variable Ausgaben' : ber}</span><span>${fiE(z.reduce((s, o) => s + o.ist, 0))} / ${fiE(z.reduce((s, o) => s + o.soll, 0))}</span></div>${z.map(o => fiZeile(o.k, o.ist, o.soll)).join('')}` : '';
   };
-  const zr = fiKum ? 'Jahr bis ' + FI_ML[+fiMonat.slice(5) - 1] : fiName(fiMonat);
+  const zr = fiModus === 'jahr' ? 'Ganzes Jahr ' + jahr : kum ? 'Jahr bis ' + FI_ML[+fiMonat.slice(5) - 1] : fiName(fiMonat);
   el.innerHTML = `
-  <div class="filters">${jahre.length > 1 ? `<span class="seg" style="margin-left:0">${jahre.map(j => `<button type="button" class="${j === jahr ? 'on' : ''}" onclick="fiSetJahr('${j}')">${j}</button>`).join('')}</span>` : ''}${jm.map(m => `<button type="button" class="chip ${m === fiMonat ? 'on' : ''}" onclick="fiSetMonat('${m}')">${FI_M[+m.slice(5) - 1]}</button>`).join('')}
-    <span class="seg"><button type="button" class="${fiKum ? '' : 'on'}" onclick="fiKum=false;renderCurrent()">Monat</button><button type="button" class="${fiKum ? 'on' : ''}" onclick="fiKum=true;renderCurrent()">Jahr bisher</button></span></div>
-  <div class="kpis">
+  <div class="filters">${jahre.length > 1 ? `<span class="seg" style="margin-left:0">${jahre.map(j => `<button type="button" class="${j === jahr ? 'on' : ''}" onclick="fiSetJahr('${j}')">${j}</button>`).join('')}</span>` : ''}${jm.map(m => `<button type="button" class="chip ${m === fiMonat && fiModus !== 'jahr' ? 'on' : ''}" onclick="fiSetMonat('${m}')">${FI_M[+m.slice(5) - 1]}</button>`).join('')}
+    <span class="seg">${[['monat', 'Monat'], ['bisher', 'Jahr bisher'], ...(hatBudget ? [['jahr', 'Ganzes Jahr']] : [])].map(([k, t]) => `<button type="button" class="${fiModus === k ? 'on' : ''}" onclick="fiSetModus('${k}')">${t}</button>`).join('')}</span></div>
+  ${plan ? `<div class="kpis">
+    <div class="kpi"><div class="eyebrow">Einnahmen geplant</div><div class="v">${fiE(einS)}</div><div class="s">${sel.length > 1 ? 'Ø ' + fiE(einS / sel.length) + ' pro Monat' : 'Netto'}</div></div>
+    <div class="kpi"><div class="eyebrow">Ausgaben geplant</div><div class="v">${fiE(ausS)}</div><div class="s">Mit Kreditraten und Steuer</div></div>
+    <div class="kpi ${einS < ausS ? 'alert' : ''}"><div class="eyebrow">Übrig geplant</div><div class="v">${fiE(einS - ausS)}</div><div class="s">${tilgS ? 'Davon ' + fiE(tilgS) + ' Sondertilgung' : 'Einnahmen minus Ausgaben'}</div></div>
+    <div class="kpi"><div class="eyebrow">Restschuld geplant</div><div class="v">${krPlan ? fiE(krPlan.kredit_plan) : '–'}</div><div class="s">${krPlan ? 'Ende ' + fiName(ende) : ''}${kr ? ' · zuletzt ' + fiE(kr.kredit_stand) : ''}</div></div>
+  </div>` : `<div class="kpis">
     <div class="kpi"><div class="eyebrow">Einnahmen</div><div class="v">${fiE(ein)}</div><div class="s">Plan ${fiE(einS)}</div></div>
     <div class="kpi ${aus > ausS ? 'alert' : ''}"><div class="eyebrow">Ausgaben</div><div class="v">${fiE(aus)}</div><div class="s">${fiE(Math.abs(aus - ausS))} ${aus > ausS ? 'über' : 'unter'} Budget (${fiE(ausS)})</div></div>
     <div class="kpi ${rest < 0 ? 'alert' : ''}"><div class="eyebrow">Übrig</div><div class="v">${fiE(rest)}</div><div class="s">Einnahmen minus Ausgaben</div></div>
-    <div class="kpi"><div class="eyebrow">Restschuld</div><div class="v">${kr ? fiE(kr.kredit_stand) : '–'}</div><div class="s">${kr ? (krV ? fiE(kr.kredit_stand - krV.kredit_stand) + (fiKum ? ' seit Jahresbeginn' : ' zum Vormonat') : 'Stand ' + fiName(kr.monat)) + (kr.kredit_plan != null ? ' · Plan ' + fiE(kr.kredit_plan) : '') : 'Noch kein Stand'}</div></div>
-  </div>
-  <div class="muted" style="font-size:12.5px;margin:-4px 0 14px">${zr}${teil ? ` · Buchungen bis ${fmtDate(info.stand_bis)}` : ''}${vergleich ? ` · Für ${jahr} gab es kein Budget, zum Vergleich dient das Budget ${bj}.` : ''}</div>
-  ${fiZahlungsplan()}
+    <div class="kpi"><div class="eyebrow">Restschuld</div><div class="v">${kr ? fiE(kr.kredit_stand) : '–'}</div><div class="s">${kr ? (krV ? fiE(kr.kredit_stand - krV.kredit_stand) + (kum ? ' seit Jahresbeginn' : ' zum Vormonat') : 'Stand ' + fiName(kr.monat)) + (kr.kredit_plan != null ? ' · Plan ' + fiE(kr.kredit_plan) : '') : 'Noch kein Stand'}</div></div>
+  </div>`}
+  <div class="muted" style="font-size:12.5px;margin:-4px 0 14px">${plan ? 'Budget ' + jahr + ' · ' : ''}${zr}${plan ? ' · Noch keine Umsätze gebucht' : ''}${teil && fiModus !== 'jahr' ? ` · Buchungen bis ${fmtDate(info.stand_bis)}` : ''}${vergleich ? ` · Für ${jahr} gab es kein Budget, zum Vergleich dient das Budget ${bj}.` : ''}</div>
+  ${fiNaechste()}
   <div class="fgrid">
-    <div class="card" style="margin:0"><div class="card-head"><h3>Budget je <i>Kategorie</i></h3><span class="dim" style="font-size:12px">Ist / Budget</span></div>
-      ${['Variabel', 'Fixkosten', 'Kredite', 'Steuer'].map(gruppe).join('')}</div>
+    <div class="card" style="margin:0"><div class="card-head"><h3>Budget je <i>Kategorie</i></h3><span class="dim" style="font-size:12px">${plan ? (sel.length > 1 ? 'Summe · Ø pro Monat' : 'Budget') : 'Ist / Budget'}</span></div>
+      ${(plan ? ['Einnahmen', 'Fixkosten', 'Kredite', 'Variabel', 'Steuer', 'Tilgung'] : ['Variabel', 'Fixkosten', 'Kredite', 'Steuer']).map(gruppe).join('')}</div>
     <div>
       <div class="card"><div class="card-head"><h3>Ausgaben <i>${jahr}</i></h3><span class="dim" style="font-size:12px">€ pro Monat</span></div>${fiBalken(jahr, bj)}<div class="fleg"><span><i style="border-top:8px solid var(--orange);border-radius:2px;vertical-align:-1px"></i>Ausgaben</span><span><i style="border-color:var(--text);opacity:.6"></i>Budget${vergleich ? ' ' + bj : ''}</span></div></div>
       <div class="card"><div class="card-head"><h3>Restschuld und <i>Plan</i></h3><span class="dim" style="font-size:12px">${esc((data.fK[0] || {}).name || 'Kredit')} · €</span></div>${fiKredit()}</div>
-      <div class="card"><div class="card-head"><h3>Weitere <i>Bewegungen</i></h3></div>
+      ${plan ? '' : `<div class="card"><div class="card-head"><h3>Weitere <i>Bewegungen</i></h3></div>
         <div class="fline"><span>Sondertilgung<small>Plan ${fiE(tilgS)}</small></span><b>${fiE(tilg)}</b></div>
         <div class="fline"><span>${eigen < 0 ? 'Von eigenen Konten geholt' : 'Auf eigene Konten überwiesen'}<small>Zählt nicht als Ausgabe</small></span><b>${fiE(Math.abs(eigen))}</b></div>
-        <div class="fline"><span>Girokonto<small>${teil ? 'Stand ' + fmtDate(info.stand_bis) : 'Ende ' + fiName(fiMonat)}</small></span><b>${fiE(info.giro_ende)}</b></div></div>
+        <div class="fline"><span>Girokonto<small>${teil ? 'Stand ' + fmtDate(info.stand_bis) : 'Ende ' + fiName(fiMonat)}</small></span><b>${fiE(info.giro_ende)}</b></div></div>`}
       <div class="card" data-fold="fi-kredite"><div class="card-head"><h3>Alle <i>Kredite</i></h3></div>${data.fK.map(k => `<div class="fline"><span>${esc(k.name)}<small>${[k.zinssatz != null ? Number(k.zinssatz).toLocaleString('de-DE') + ' %' : 'Zinssatz fehlt', 'Rate ' + Number(k.rate).toLocaleString('de-DE', { minimumFractionDigits: 2 }) + ' €', k.stand_am ? 'Stand ' + fmtDate(k.stand_am) : ''].filter(Boolean).join(' · ')}</small>${k.notiz ? `<small>${esc(k.notiz)}</small>` : ''}</span><b>${k.restschuld != null ? fiE(k.restschuld) : `<span class="dim">${/leasing/i.test(k.name) ? 'Leasing' : 'Restschuld fehlt'}</span>`}</b></div>`).join('')}</div>
     </div>
-  </div>`;
+  </div>
+  <div id="fi-zp" style="margin-top:16px;scroll-margin-top:12px">${fiZahlungsplan()}</div>`;
 }
 
 /* ================= ZIELE: beruflich · privat · finanziell ================= */
