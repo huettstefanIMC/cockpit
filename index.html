@@ -1631,17 +1631,18 @@ function litSuggestions() {
   return pool.length ? pool.concat(open.filter(x => !pool.includes(x))) : open;
 }
 function litWeekStart() { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; }
+const LIT_ZIEL = 3; // Texte pro Woche
+// Serie: Wochen in Folge mit erreichtem Wochenziel; die laufende Woche zählt, sobald das Ziel erreicht ist, und unterbricht vorher nicht
 function litStreak() {
-  const days = new Set(data.lit.filter(x => x.gelesen_am).map(x => x.gelesen_am));
-  const d = new Date(); d.setHours(12, 0, 0, 0);
-  if (!days.has(isoDay(d))) d.setDate(d.getDate() - 1);
-  let n = 0;
-  for (let i = 0; i < 400; i++) {
-    const wd = d.getDay();
-    if (wd !== 0 && wd !== 6) { if (days.has(isoDay(d))) n++; else break; }
-    else if (days.has(isoDay(d))) n++;
-    d.setDate(d.getDate() - 1);
-  }
+  const ws = litWeekStart();
+  const reached = back => {
+    const a = new Date(ws), e = new Date(ws);
+    a.setDate(a.getDate() - 7 * back); e.setDate(e.getDate() - 7 * back + 7);
+    const von = isoDay(a), bis = isoDay(e);
+    return data.lit.filter(x => x.gelesen_am && x.gelesen_am >= von && x.gelesen_am < bis).length >= LIT_ZIEL;
+  };
+  let n = reached(0) ? 1 : 0;
+  for (let i = 1; i < 260 && reached(i); i++) n++;
   return n;
 }
 function litTodayHtml(compact) {
@@ -1675,8 +1676,8 @@ function renderLesen(el) {
   const wdNow = (new Date().getDay() + 6) % 7;
   el.innerHTML = litTodayHtml(false) + `
   <div class="kpis">
-    <div class="kpi"><div class="eyebrow">Diese Woche</div><div class="v">${week.length}<small> / 3</small></div><div class="s">Ziel: drei Texte pro Woche</div></div>
-    <div class="kpi"><div class="eyebrow">Serie</div><div class="v">${streak}<small> ${streak === 1 ? 'Tag' : 'Tage'}</small></div><div class="s">Arbeitstage in Folge (Wochenende pausiert)</div></div>
+    <div class="kpi"><div class="eyebrow">Diese Woche</div><div class="v">${week.length}<small> / ${LIT_ZIEL}</small></div><div class="s">Ziel: ${LIT_ZIEL} Texte pro Woche</div></div>
+    <div class="kpi"><div class="eyebrow">Serie</div><div class="v">${streak}<small> ${streak === 1 ? 'Woche' : 'Wochen'}</small></div><div class="s">in Folge mit erreichtem Wochenziel</div></div>
     <div class="kpi"><div class="eyebrow">Offen</div><div class="v">${open.length}</div><div class="s">${open.filter(x => x.prioritaet === 'jetzt').length} mit Priorität „Jetzt“ · ${open.filter(x => x.status === 'Am Lesen').length} angefangen</div></div>
     <div class="kpi"><div class="eyebrow">Gelesen</div><div class="v">${L.length - open.length}<small> / ${L.length}</small></div><div class="s">${L.filter(x => x.kernaussage).length} mit Exzerpt</div></div>
   </div>
