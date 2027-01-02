@@ -1675,7 +1675,7 @@ function renderLesen(el) {
   const wdNow = (new Date().getDay() + 6) % 7;
   el.innerHTML = litTodayHtml(false) + `
   <div class="kpis">
-    <div class="kpi"><div class="eyebrow">Diese Woche</div><div class="v">${week.length}<small> / 5</small></div><div class="s">Ziel: ein Text pro Arbeitstag</div></div>
+    <div class="kpi"><div class="eyebrow">Diese Woche</div><div class="v">${week.length}<small> / 3</small></div><div class="s">Ziel: drei Texte pro Woche</div></div>
     <div class="kpi"><div class="eyebrow">Serie</div><div class="v">${streak}<small> ${streak === 1 ? 'Tag' : 'Tage'}</small></div><div class="s">Arbeitstage in Folge (Wochenende pausiert)</div></div>
     <div class="kpi"><div class="eyebrow">Offen</div><div class="v">${open.length}</div><div class="s">${open.filter(x => x.prioritaet === 'jetzt').length} mit Priorität „Jetzt“ · ${open.filter(x => x.status === 'Am Lesen').length} angefangen</div></div>
     <div class="kpi"><div class="eyebrow">Gelesen</div><div class="v">${L.length - open.length}<small> / ${L.length}</small></div><div class="s">${L.filter(x => x.kernaussage).length} mit Exzerpt</div></div>
