@@ -1605,11 +1605,11 @@ const LIT_CLUSTER = [
 // Wochenrhythmus: Wochentag (0 = So) -> Thema und Cluster; Joker = alles Offene, "jetzt" zuerst
 // Fokusphase (ab 07.12.2026): alle Arbeitstage Experience Sampling – Vorbereitung Prätest Learning Traces (Jänner 2027) und Methodenpaper
 const LIT_WOCHE = {
-  1: { t: 'ESM · Methodik', cl: ['Experience Sampling'] },
-  2: { t: 'ESM · Methodik', cl: ['Experience Sampling'] },
-  3: { t: 'ESM · Anwendungen', cl: ['Experience Sampling'] },
-  4: { t: 'ESM · Anwendungen', cl: ['Experience Sampling'] },
-  5: { t: 'ESM · Rückstau', cl: ['Experience Sampling'] },
+  1: { t: 'ESM-Fokus', cl: ['Experience Sampling'] },
+  2: { t: 'ESM-Fokus', cl: ['Experience Sampling'] },
+  3: { t: 'ESM-Fokus', cl: ['Experience Sampling'] },
+  4: { t: 'ESM-Fokus', cl: ['Experience Sampling'] },
+  5: { t: 'ESM-Fokus', cl: ['Experience Sampling'] },
   6: { t: 'Wochenende · optional', cl: null },
   0: { t: 'Wochenende · optional', cl: null }
 };
@@ -1624,9 +1624,9 @@ function litRank(a, b) {
   const st = x => x.status === 'Am Lesen' ? 0 : 1, pr = x => (LIT_PRIO[x.prioritaet] || LIT_PRIO.bald)[2];
   return st(a) - st(b) || pr(a) - pr(b) || (a.sort || 0) - (b.sort || 0) || String(a.created_at || '').localeCompare(String(b.created_at || ''));
 }
-function litSuggestions() {
+function litSuggestions(wd = new Date().getDay()) {
   const open = data.lit.filter(x => x.status !== 'Gelesen').sort(litRank);
-  const w = LIT_WOCHE[new Date().getDay()];
+  const w = LIT_WOCHE[wd];
   const pool = w.cl ? open.filter(x => w.cl.includes(litCl(x.cluster).k)) : open;
   return pool.length ? pool.concat(open.filter(x => !pool.includes(x))) : open;
 }
@@ -1672,8 +1672,9 @@ function renderLesen(el) {
   const L = data.lit, ws = litWeekStart(), today = litTodayIso();
   const week = L.filter(x => x.gelesen_am && new Date(x.gelesen_am + 'T12:00:00') >= ws);
   const open = L.filter(x => x.status !== 'Gelesen'), streak = litStreak();
-  const dayDone = i => { const d = new Date(ws); d.setDate(d.getDate() + i); return L.some(x => x.gelesen_am === isoDay(d)); };
-  const wdNow = (new Date().getDay() + 6) % 7;
+  // Wochenplan: gelesene Texte dieser Woche, danach die nächsten aus der Lesereihenfolge (ohne feste Tage)
+  const done = [...week].sort((a, b) => a.gelesen_am.localeCompare(b.gelesen_am));
+  const slots = done.concat(litSuggestions(1).slice(0, Math.max(0, LIT_ZIEL - done.length)));
   el.innerHTML = litTodayHtml(false) + `
   <div class="kpis">
     <div class="kpi"><div class="eyebrow">Diese Woche</div><div class="v">${week.length}<small> / ${LIT_ZIEL}</small></div><div class="s">Ziel: ${LIT_ZIEL} Texte pro Woche</div></div>
@@ -1681,11 +1682,11 @@ function renderLesen(el) {
     <div class="kpi"><div class="eyebrow">Offen</div><div class="v">${open.length}</div><div class="s">${open.filter(x => x.prioritaet === 'jetzt').length} mit Priorität „Jetzt“ · ${open.filter(x => x.status === 'Am Lesen').length} angefangen</div></div>
     <div class="kpi"><div class="eyebrow">Gelesen</div><div class="v">${L.length - open.length}<small> / ${L.length}</small></div><div class="s">${L.filter(x => x.kernaussage).length} mit Exzerpt</div></div>
   </div>
-  <div class="card"><div class="card-head"><h3>Wochen<i>rhythmus</i></h3><span class="num">Mo – Fr</span></div>
-    <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px">${[1, 2, 3, 4, 5].map((wd, i) => `<div style="border:1px solid ${i === wdNow ? 'var(--orange)' : 'var(--line-2)'};border-radius:10px;padding:10px;${i === wdNow ? 'background:rgba(255,158,27,.07)' : ''}">
-      <div style="display:flex;justify-content:space-between;font:500 11px var(--mono);letter-spacing:.06em;color:var(--dim)"><span>${['MO', 'DI', 'MI', 'DO', 'FR'][i]}</span><span style="color:var(--green)">${dayDone(i) ? '✓' : ''}</span></div>
-      <div style="font-size:13px;margin-top:4px">${esc(LIT_WOCHE[wd].t)}</div></div>`).join('')}</div>
-    <div class="dim" style="font-size:12px;margin-top:10px"><b style="color: var(--orange-t)">Fokusphase ESM:</b> Bis zum Prätest von Learning Traces (Jänner 2027) schlägt der Plan an allen Arbeitstagen nur Experience-Sampling-Papers vor – in der festgelegten Lesereihenfolge. Sind alle ESM-Texte gelesen, kommt wieder das Wichtigste aus den übrigen Clustern. Bücher am besten in Kapitel teilen – ein Kapitel zählt wie ein Paper.</div>
+  <div class="card"><div class="card-head"><h3>Wochen<i>plan</i></h3><span class="num">${LIT_ZIEL} Texte · Tage frei wählbar</span></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px">${slots.map((x, i) => { const g = i < done.length, nx = i === done.length; return `<div style="border:1px solid ${nx ? 'var(--orange)' : 'var(--line-2)'};border-radius:10px;padding:10px;${nx ? 'background:rgba(255,158,27,.07)' : ''}">
+      <div style="display:flex;justify-content:space-between;font:500 11px var(--mono);letter-spacing:.06em;color:var(--dim)"><span>TEXT ${i + 1}</span><span style="color:${g ? 'var(--green)' : 'var(--dim)'}">${g ? '✓ ' + new Date(x.gelesen_am + 'T12:00:00').toLocaleDateString('de-DE', { weekday: 'short' }) : nx ? 'als Nächstes' : ''}</span></div>
+      <div style="font-size:13px;margin-top:4px">${litCite(x)}</div><div class="dim" style="font-size:12px;margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(x.titel)}</div></div>`; }).join('')}</div>
+    <div class="dim" style="font-size:12px;margin-top:10px"><b style="color: var(--orange-t)">Fokusphase ESM:</b> Bis zum Prätest von Learning Traces (Jänner 2027) schlägt der Plan von Montag bis Freitag nur Experience-Sampling-Papers vor – in der festgelegten Lesereihenfolge. Sind alle ESM-Texte gelesen, kommt wieder das Wichtigste aus den übrigen Clustern. Bücher am besten in Kapitel teilen – ein Kapitel zählt wie ein Paper.</div>
   </div>
   <div class="card-head" style="margin:22px 2px 12px"><h3>Cluster <i>&amp; Fortschritt</i></h3><span class="num">${LIT_SPUREN.join(' · ')}</span></div>
   <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-bottom:18px">${LIT_CLUSTER.filter(c => c.k !== 'Sonstiges' || L.some(x => litCl(x.cluster).k === 'Sonstiges')).map(c => {
